@@ -663,5 +663,8 @@
  "Adicionado como {0}": "已添加为{0}",
  "Marcado como {0}": "已标记为{0}",
  "Ep. {0} marcado": "已标记第{0}集",
- "Cap. {0} marcado": "已标记第{0}章"
+ "Cap. {0} marcado": "已标记第{0}章",
+ "Links do AniList": "AniList 链接",
+ "Abrir links do AniList no app": "在应用中打开 AniList 链接",
+ "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "在 Android 中开启“打开支持的链接”并勾选 anilist.co。"
 }

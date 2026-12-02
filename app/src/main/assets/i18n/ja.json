@@ -663,5 +663,8 @@
  "Adicionado como {0}": "{0}として追加",
  "Marcado como {0}": "{0}にしました",
  "Ep. {0} marcado": "第{0}話を記録",
- "Cap. {0} marcado": "第{0}章を記録"
+ "Cap. {0} marcado": "第{0}章を記録",
+ "Links do AniList": "AniListのリンク",
+ "Abrir links do AniList no app": "AniListのリンクをアプリで開く",
+ "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "Androidで「対応リンクを開く」をオンにして anilist.co を選択してください。"
 }

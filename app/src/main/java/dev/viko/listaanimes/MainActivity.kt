@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /** Obra a abrir (vinda de uma notificação). */
-    private val openMedia = mutableStateOf<Int?>(null)
+    private val openLink = mutableStateOf<dev.viko.listaanimes.domain.AppLink?>(null)
     private val container get() = (application as App).container
     private var latest: Settings? = null
     /** null até os selos carregarem. */
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
             ListaAnimesTheme(settings.theme, settings.accent, settings.materialYou, settings.oled) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
-                        AppRoot(openMedia = openMedia.value, onMediaOpened = { openMedia.value = null })
+                        AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
                         if (intro) dev.viko.listaanimes.ui.components.IntroOverlay(onDone = { intro = false })
                     }
@@ -95,10 +95,12 @@ class MainActivity : ComponentActivity() {
         intent.data?.let { uri ->
             if (container.auth.handleRedirect(uri)) {
                 lifecycleScope.launch { runCatching { container.lists.fullSync() } }
+            } else {
+                dev.viko.listaanimes.domain.AniListLink.parse(uri.scheme, uri.host, uri.pathSegments)?.let { openLink.value = it }
             }
         }
         val id = intent.getIntExtra(EXTRA_MEDIA_ID, -1)
-        if (id > 0) openMedia.value = id
+        if (id > 0) openLink.value = dev.viko.listaanimes.domain.AppLink.Media(id)
     }
 
     /** Android 12+: o splash do sistema segue o tema escolhido no app. */

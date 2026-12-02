@@ -663,5 +663,8 @@
  "Adicionado como {0}": "Hinzugefügt als {0}",
  "Marcado como {0}": "Markiert als {0}",
  "Ep. {0} marcado": "Folge {0} markiert",
- "Cap. {0} marcado": "Kap. {0} markiert"
+ "Cap. {0} marcado": "Kap. {0} markiert",
+ "Links do AniList": "AniList-Links",
+ "Abrir links do AniList no app": "AniList-Links in der App öffnen",
+ "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "Aktiviere in Android \"Unterstützte Links öffnen\" und wähle anilist.co."
 }
