@@ -675,5 +675,8 @@
  "Selecionar": "Sélectionner",
  "Mudar status": "Changer le statut",
  "Remover {0} da lista?": "Retirer {0} de la liste ?",
- "{0} selecionadas": "{0} sélectionnées"
+ "{0} selecionadas": "{0} sélectionnées",
+ "Parados há mais de um mês": "En pause depuis plus d'un mois",
+ "parado há {0} dias": "en pause depuis {0} jours",
+ "Largar": "Abandonner"
 }
