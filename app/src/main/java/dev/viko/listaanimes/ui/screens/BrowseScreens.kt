@@ -6,6 +6,8 @@ import dev.viko.listaanimes.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -418,6 +420,13 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     var kind by remember { mutableStateOf(if (initialKind == MediaKind.ANIME) SearchKind.ANIME else SearchKind.MANGA) }
     var q by remember { mutableStateOf("") }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val container = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val recents by container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
+    val latestQ by androidx.compose.runtime.rememberUpdatedState(q)
+    // O que estava digitado ao sair da tela (ou ao tocar em buscar no teclado) entra no histórico.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { container.appScope.launch { container.settings.addRecentSearch(latestQ) } }
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(q, kind) {
@@ -442,7 +451,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             placeholder = { Text(t("Buscar")) },
             trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Default.Close, t("Limpar")) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {}),
+            keyboardActions = KeyboardActions(onSearch = { container.appScope.launch { container.settings.addRecentSearch(q) } }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).focusRequester(focus),
             shape = RoundedCornerShape(4.dp),
         )
@@ -450,7 +459,10 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             labels.forEach { (k, label) -> Pill(label, kind == k, { kind = k }) }
         }
         val text = q.trim()
-        if (text.length < 2) EmptyState(t("Digite pelo menos duas letras."))
+        if (text.length < 2 && recents.isNotEmpty()) RecentSearchChips(recents, onPick = { q = it }, onRemove = { r ->
+            container.appScope.launch { container.settings.removeRecentSearch(r) }
+        })
+        else if (text.length < 2) EmptyState(t("Digite pelo menos duas letras."))
         else if (kind == SearchKind.ANIME || kind == SearchKind.MANGA) PagedList(vm, nav)
         else PersonList(people, text to kind) { h ->
             when (kind) {
@@ -462,6 +474,27 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     }
 }
 
+
+@Composable
+private fun RecentSearchChips(recents: List<String>, onPick: (String) -> Unit, onRemove: (String) -> Unit) {
+    val p = AppTheme.palette
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(t("Buscas recentes"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary, modifier = Modifier.padding(bottom = 8.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            recents.forEach { r ->
+                Row(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).clickable { onPick(r) }.padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(r, style = MaterialTheme.typography.bodyMedium)
+                    IconButton(onClick = { onRemove(r) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, t("Remover"), tint = p.textTertiary, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun GridButton() {
