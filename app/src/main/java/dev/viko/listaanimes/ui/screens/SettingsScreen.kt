@@ -255,6 +255,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         SwitchRow(t("Obra relacionada adicionada"), s.notifyRelated) { enableNotification(it) { v -> c.settings.setNotifyRelated(v) } }
                         SwitchRow(t("Mudança em obra da lista"), s.notifyDataChange) { enableNotification(it) { v -> c.settings.setNotifyDataChange(v) } }
                         SwitchRow(t("Social (curtidas, respostas, seguidores, menções)"), s.notifySocial) { enableNotification(it) { v -> c.settings.setNotifySocial(v) } }
+                        SwitchRow(t("Alguém que sigo terminou uma obra da minha lista"), s.notifyFriendsDone) { enableNotification(it) { v -> c.settings.setNotifyFriendsDone(v) } }
                     }
                 }
                 SettingsCategory.BACKUP -> {
@@ -392,7 +393,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.SCORES -> listOfNotNull(s.primaryScore.label, s.secondaryScore?.label).joinToString(" · ")
     SettingsCategory.SOCIAL -> if (s.forumByCategory) t("Fórum por categoria") else t("Fórum em lista única")
     SettingsCategory.STREAMING -> if (s.myServices.isEmpty()) t("Nenhum marcado") else s.myServices.sorted().take(3).joinToString(", ") + if (s.myServices.size > 3) "…" else ""
-    SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de 4 ligadas", it) }
+    SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial, s.notifyFriendsDone).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de {1} ligadas", it, 5) }
     SettingsCategory.BACKUP -> t("Exportar e importar")
     SettingsCategory.ABOUT -> t("Versão {0}", BuildConfig.VERSION_NAME)
 }
