@@ -651,5 +651,8 @@
  "Baixar": "下载",
  "Não foi possível compartilhar a imagem.": "无法分享图片。",
  "Capa": "封面",
- "Ver todas ({0})": "查看全部 ({0})"
+ "Ver todas ({0})": "查看全部 ({0})",
+ "Curtido por": "点赞的人",
+ "Ninguém curtiu ainda.": "还没有人点赞。",
+ "Não foi possível carregar.": "无法加载。"
 }

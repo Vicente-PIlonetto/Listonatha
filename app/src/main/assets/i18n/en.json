@@ -651,5 +651,8 @@
  "Baixar": "Download",
  "Não foi possível compartilhar a imagem.": "Could not share the image.",
  "Capa": "Cover",
- "Ver todas ({0})": "See all ({0})"
+ "Ver todas ({0})": "See all ({0})",
+ "Curtido por": "Liked by",
+ "Ninguém curtiu ainda.": "No likes yet.",
+ "Não foi possível carregar.": "Could not load."
 }

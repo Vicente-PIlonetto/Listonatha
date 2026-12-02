@@ -149,3 +149,16 @@ query UserStats($id: Int!) {
     }
   }
 }
+
+query ActivityLikes($id: Int!) {
+  Activity(id: $id) {
+    __typename
+    ... on ListActivity { likes { ...UserRef } }
+    ... on TextActivity { likes { ...UserRef } }
+    ... on MessageActivity { likes { ...UserRef } }
+  }
+}
+
+query ReplyLikes($id: Int!) {
+  ActivityReply(id: $id) { likes { ...UserRef } }
+}
