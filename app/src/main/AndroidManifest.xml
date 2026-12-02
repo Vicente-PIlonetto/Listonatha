@@ -57,6 +57,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${authScheme}" android:host="auth" />
             </intent-filter>
+            <!-- Links do AniList abrem no app (o usuário liga em "Abrir links compatíveis"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="anilist.co" />
+                <data android:host="www.anilist.co" />
+                <data android:pathPrefix="/anime/" />
+                <data android:pathPrefix="/manga/" />
+                <data android:pathPrefix="/character/" />
+                <data android:pathPrefix="/studio/" />
+                <data android:pathPrefix="/user/" />
+            </intent-filter>
         </activity>
         <!-- Ícones do app: só um alias fica ativo (Configurações > Aparência > Ícone). -->
         <activity-alias

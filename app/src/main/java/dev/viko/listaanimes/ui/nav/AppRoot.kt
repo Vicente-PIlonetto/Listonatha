@@ -188,7 +188,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTra
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun AppRoot(openMedia: Int?, onMediaOpened: () -> Unit) {
+fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> Unit) {
     val c = LocalContainer.current
     val session by c.auth.state.collectAsStateWithLifecycle()
     if (session == SessionState.LOGGED_OUT) {
@@ -234,8 +234,15 @@ fun AppRoot(openMedia: Int?, onMediaOpened: () -> Unit) {
         }
     }
 
-    LaunchedEffect(openMedia) {
-        if (openMedia != null) { nav.detail(openMedia); onMediaOpened() }
+    LaunchedEffect(openLink) {
+        when (openLink) {
+            null -> return@LaunchedEffect
+            is dev.viko.listaanimes.domain.AppLink.Media -> nav.detail(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.Character -> nav.character(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.Studio -> nav.studio(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.User -> nav.profileByName(openLink.name)
+        }
+        onLinkOpened()
     }
 
     CompositionLocalProvider(

@@ -663,5 +663,8 @@
  "Adicionado como {0}": "Добавлено: {0}",
  "Marcado como {0}": "Отмечено: {0}",
  "Ep. {0} marcado": "Эп. {0} отмечен",
- "Cap. {0} marcado": "Гл. {0} отмечена"
+ "Cap. {0} marcado": "Гл. {0} отмечена",
+ "Links do AniList": "Ссылки AniList",
+ "Abrir links do AniList no app": "Открывать ссылки AniList в приложении",
+ "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "В Android включите «Открывать поддерживаемые ссылки» и отметьте anilist.co."
 }

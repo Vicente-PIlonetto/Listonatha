@@ -226,6 +226,13 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.SOCIAL -> {
+                    Group(t("Links do AniList")) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        Column(Modifier.fillMaxWidth().clickable { openLinkSettings(ctx) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text(t("Abrir links do AniList no app"), style = MaterialTheme.typography.bodyLarge)
+                            Text(t("No Android, ative \"Abrir links compatíveis\" e marque anilist.co."), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary)
+                        }
+                    }
                     Group(t("Fórum")) {
                         SwitchRow(t("Separar o fórum por categoria"), s.forumByCategory) { v -> scope.launch { c.settings.setForumByCategory(v) } }
                     }
@@ -280,6 +287,17 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { (v, label) -> Pill(label, v == selected, { onSelect(v) }) }
+    }
+}
+
+/** Tela do Android onde o usuário deixa o app abrir links anilist.co. */
+private fun openLinkSettings(ctx: android.content.Context) {
+    val uri = android.net.Uri.parse("package:" + ctx.packageName)
+    val details = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+    val byDefault = if (android.os.Build.VERSION.SDK_INT >= 31) android.content.Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, uri) else null
+    // Alguns sistemas (ex.: MIUI) não têm a tela de links; cai na tela do app.
+    listOfNotNull(byDefault, details).firstOrNull { i ->
+        runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 }
 

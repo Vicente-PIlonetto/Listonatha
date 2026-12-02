@@ -663,5 +663,8 @@
  "Adicionado como {0}": "Añadido como {0}",
  "Marcado como {0}": "Marcado como {0}",
  "Ep. {0} marcado": "Ep. {0} marcado",
- "Cap. {0} marcado": "Cap. {0} marcado"
+ "Cap. {0} marcado": "Cap. {0} marcado",
+ "Links do AniList": "Enlaces de AniList",
+ "Abrir links do AniList no app": "Abrir enlaces de AniList en la app",
+ "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "En Android, activa \"Abrir enlaces compatibles\" y marca anilist.co."
 }
