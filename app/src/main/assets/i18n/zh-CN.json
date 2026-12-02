@@ -659,5 +659,9 @@
  "Early adopter": "早期用户",
  "Apoiador": "支持者",
  "Ícone CCL": "CCL 图标",
- "Só para early adopters. Substitui o ícone da cor.": "仅限早期用户。替换颜色图标。"
+ "Só para early adopters. Substitui o ícone da cor.": "仅限早期用户。替换颜色图标。",
+ "Adicionado como {0}": "已添加为{0}",
+ "Marcado como {0}": "已标记为{0}",
+ "Ep. {0} marcado": "已标记第{0}集",
+ "Cap. {0} marcado": "已标记第{0}章"
 }

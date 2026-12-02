@@ -2,6 +2,12 @@ package dev.viko.listaanimes.ui.nav
 
 import androidx.compose.animation.core.animateFloat
 import dev.viko.listaanimes.i18n.t
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -294,6 +300,7 @@ fun AppRoot(openMedia: Int?, onMediaOpened: () -> Unit) {
                         }
                     }
                 }
+            UndoBar(c.lists, tabBarVisible = route == null || route in tabRoutes)
         }
 
         quick?.let { m ->
@@ -469,4 +476,31 @@ private fun NavGraphBuilder.graph(nav: Nav) {
 /** Abre o login do AniList no navegador. */
 fun startLogin(context: android.content.Context, c: AppContainer) {
     context.startActivity(Intent(Intent.ACTION_VIEW, c.auth.authorizeUrl()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** Barra "Ep. 8 marcado · Desfazer" que some sozinha depois de alguns segundos. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.listaanimes.data.repo.ListRepository, tabBarVisible: Boolean) {
+    val offer by lists.undo.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val p = AppTheme.palette
+    val o = offer
+    LaunchedEffect(o?.id) { o?.let { kotlinx.coroutines.delay(5000); lists.dismissUndo(it.id) } }
+    AnimatedVisibility(
+        visible = o != null,
+        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+            .navigationBarsPadding().padding(bottom = if (tabBarVisible) 88.dp else 16.dp, start = 16.dp, end = 16.dp),
+        enter = slideInVertically { it / 2 } + fadeIn(), exit = fadeOut(tween(150)),
+    ) {
+        var last by remember { mutableStateOf(o) }
+        if (o != null) last = o
+        val shown = last ?: return@AnimatedVisibility
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(shown.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+            TextButton(onClick = { scope.launch { lists.undo(shown.id) } }) { Text(t("Desfazer"), color = p.accent) }
+        }
+    }
 }

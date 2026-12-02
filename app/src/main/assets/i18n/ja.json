@@ -659,5 +659,9 @@
  "Early adopter": "アーリーアダプター",
  "Apoiador": "サポーター",
  "Ícone CCL": "CCLアイコン",
- "Só para early adopters. Substitui o ícone da cor.": "アーリーアダプター限定。カラーアイコンの代わりになります。"
+ "Só para early adopters. Substitui o ícone da cor.": "アーリーアダプター限定。カラーアイコンの代わりになります。",
+ "Adicionado como {0}": "{0}として追加",
+ "Marcado como {0}": "{0}にしました",
+ "Ep. {0} marcado": "第{0}話を記録",
+ "Cap. {0} marcado": "第{0}章を記録"
 }
