@@ -107,7 +107,8 @@ fun ProfileHeader(
             Column(Modifier.weight(1f).padding(bottom = 6.dp)) {
                 Text(
                     name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.headlineSmall.merge(TextStyle(brush = brush)),
+                    // Nome em cor sólida (a primeira cor do perfil); o degradê fica só no anel do avatar.
+                    style = MaterialTheme.typography.headlineSmall, color = cols.first(),
                 )
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                 if (selos.isNotEmpty()) SeloRow(selos)

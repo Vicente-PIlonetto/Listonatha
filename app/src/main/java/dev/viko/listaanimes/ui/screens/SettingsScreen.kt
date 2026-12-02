@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.StarOutline
@@ -357,19 +357,18 @@ enum class SettingsCategory(
     val route: String,
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val color: Long,
 ) {
-    ACCOUNT("conta", t("Contas"), androidx.compose.material.icons.Icons.Outlined.AccountCircle, 0xFF4FB3F0),
-    PROFILE("perfil", t("Personalizar perfil"), androidx.compose.material.icons.Icons.Outlined.AutoAwesome, 0xFFC063FF),
-    APPEARANCE("aparencia", t("Aparência"), androidx.compose.material.icons.Icons.Outlined.Palette, 0xFFF2A65E),
-    LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList, 0xFF6FD07A),
-    CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt, 0xFFE0457B),
-    SCORES("notas", t("Sistemas de nota"), androidx.compose.material.icons.Icons.Outlined.StarOutline, 0xFFF0CC4F),
-    SOCIAL("social", t("Social e fórum"), androidx.compose.material.icons.Icons.Outlined.Forum, 0xFF5B8DEF),
-    STREAMING("streaming", t("Meus serviços de streaming"), androidx.compose.material.icons.Icons.Outlined.LiveTv, 0xFFEC6F82),
-    NOTIFICATIONS("notificacoes", t("Notificações"), androidx.compose.material.icons.Icons.Outlined.Notifications, 0xFF4FB3F0),
-    BACKUP("backup", t("Backup"), androidx.compose.material.icons.Icons.Outlined.CloudSync, 0xFF8FA3B8),
-    ABOUT("sobre", t("Sobre"), androidx.compose.material.icons.Icons.Outlined.Info, 0xFF8FA3B8);
+    ACCOUNT("conta", t("Contas"), androidx.compose.material.icons.Icons.Outlined.AccountCircle),
+    PROFILE("perfil", t("Personalizar perfil"), androidx.compose.material.icons.Icons.Outlined.Brush),
+    APPEARANCE("aparencia", t("Aparência"), androidx.compose.material.icons.Icons.Outlined.Palette),
+    LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList),
+    CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt),
+    SCORES("notas", t("Sistemas de nota"), androidx.compose.material.icons.Icons.Outlined.StarOutline),
+    SOCIAL("social", t("Social e fórum"), androidx.compose.material.icons.Icons.Outlined.Forum),
+    STREAMING("streaming", t("Meus serviços de streaming"), androidx.compose.material.icons.Icons.Outlined.LiveTv),
+    NOTIFICATIONS("notificacoes", t("Notificações"), androidx.compose.material.icons.Icons.Outlined.Notifications),
+    BACKUP("backup", t("Backup"), androidx.compose.material.icons.Icons.Outlined.CloudSync),
+    ABOUT("sobre", t("Sobre"), androidx.compose.material.icons.Icons.Outlined.Info);
 
     companion object {
         fun groups(): List<Pair<String, List<SettingsCategory>>> = listOf(
@@ -401,15 +400,14 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
 @Composable
 private fun CategoryRow(k: SettingsCategory, summary: String, modifier: Modifier, onClick: () -> Unit) {
     val p = AppTheme.palette
-    val col = androidx.compose.ui.graphics.Color(k.color)
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(col.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) { androidx.compose.material3.Icon(k.icon, null, tint = col, modifier = Modifier.size(22.dp)) }
+        // Ícone simples, numa cor só (sem quadradinhos coloridos).
+        androidx.compose.foundation.layout.Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(k.icon, null, tint = p.textSecondary, modifier = Modifier.size(22.dp))
+        }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(k.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))

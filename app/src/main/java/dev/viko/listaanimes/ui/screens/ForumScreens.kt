@@ -364,7 +364,6 @@ private fun categoryIcon(id: Int): androidx.compose.ui.graphics.vector.ImageVect
     }
 }
 
-private val CATEGORY_COLORS = listOf(0xFF5B8DEF, 0xFFE0457B, 0xFF4CB782, 0xFFF2A65E, 0xFF9A8CF0, 0xFF3DB4F2, 0xFFEC6F82, 0xFFF0CC4F)
 
 /** Categorias do fórum em cartões coloridos. */
 @Composable
@@ -375,20 +374,15 @@ private fun ForumCategoryGrid(onPick: (Int) -> Unit) {
         items(cats.chunked(2).size) { r ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 cats.chunked(2)[r].forEachIndexed { j, (id, name) ->
-                    val col = androidx.compose.ui.graphics.Color(CATEGORY_COLORS[(r * 2 + j) % CATEGORY_COLORS.size])
-                    Box(
-                        Modifier.weight(1f).padding(vertical = 5.dp).height(88.dp).clip(RoundedCornerShape(18.dp))
-                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(col.copy(alpha = 0.35f), col.copy(alpha = 0.12f))))
-                            .clickable { onPick(id) }.padding(14.dp).enterAnimation(r),
+                    // Cartão plano: ícone e nome, sem degradê nem ícone gigante girado ao fundo.
+                    Row(
+                        Modifier.weight(1f).padding(vertical = 5.dp).clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt)
+                            .clickable { onPick(id) }.padding(horizontal = 14.dp, vertical = 16.dp).enterAnimation(r),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val icon = categoryIcon(id)
-                        Icon(icon, null, tint = col.copy(alpha = 0.25f),
-                            modifier = Modifier.align(Alignment.TopEnd).size(46.dp).graphicsLayer { rotationZ = -12f })
-                        Column(Modifier.align(Alignment.BottomStart)) {
-                            Icon(icon, null, tint = col, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.height(4.dp))
-                            Text(name, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1)
-                        }
+                        Icon(categoryIcon(id), null, tint = p.accent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(name, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1)
                     }
                 }
                 if (cats.chunked(2)[r].size == 1) Spacer(Modifier.weight(1f))

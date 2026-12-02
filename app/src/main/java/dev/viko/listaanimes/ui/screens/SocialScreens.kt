@@ -187,14 +187,8 @@ fun SocialScreen(nav: Nav) {
                 Column(Modifier.padding(top = 6.dp)) {
                     // Atalhos grandes: fórum e pessoas.
                     Row(Modifier.padding(horizontal = 12.dp).enterAnimation(0), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SocialShortcut(
-                            t("Fórum"), t("Tópicos e discussões"), Icons.Outlined.Forum,
-                            listOf(p.accent, p.accent.copy(alpha = 0.55f)), Modifier.weight(1.25f),
-                        ) { nav.forum() }
-                        SocialShortcut(
-                            t("Pessoas"), t("Buscar e seguir"), Icons.Outlined.PersonSearch,
-                            listOf(androidx.compose.ui.graphics.Color(0xFF5B8DEF), androidx.compose.ui.graphics.Color(0xFF8A6CF0)), Modifier.weight(1f),
-                        ) { nav.userSearch() }
+                        SocialShortcut(t("Fórum"), t("Tópicos e discussões"), Icons.Outlined.Forum, Modifier.weight(1f)) { nav.forum() }
+                        SocialShortcut(t("Pessoas"), t("Buscar e seguir"), Icons.Outlined.PersonSearch, Modifier.weight(1f)) { nav.userSearch() }
                     }
                     // Escrever um status.
                     Row(
@@ -217,23 +211,22 @@ fun SocialScreen(nav: Nav) {
     }
 }
 
+/** Atalho do Social: cartão plano, ícone na cor de destaque, sem degradê nem marca d'água. */
 @Composable
 private fun SocialShortcut(
     title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    colors: List<androidx.compose.ui.graphics.Color>, modifier: Modifier = Modifier, onClick: () -> Unit,
+    modifier: Modifier = Modifier, onClick: () -> Unit,
 ) {
-    Box(
-        modifier.height(92.dp).clip(RoundedCornerShape(20.dp))
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(colors))
-            .pressable(onClick = onClick),
+    val p = AppTheme.palette
+    Row(
+        modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 2.dp).size(64.dp).graphicsLayer { rotationZ = -12f })
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), maxLines = 1)
+        Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = p.text)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
         }
     }
 }

@@ -421,8 +421,9 @@ private fun PersonList(vm: PersonSearchViewModel, expected: Pair<String, SearchK
 fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     val vm = appViewModel(key = "search") { PagedBrowseViewModel(it) }
     val people = appViewModel(key = "search-people") { PersonSearchViewModel(it) }
-    var kind by remember { mutableStateOf(if (initialKind == MediaKind.ANIME) SearchKind.ANIME else SearchKind.MANGA) }
-    var q by remember { mutableStateOf("") }
+    // Sobrevivem a girar a tela.
+    var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (initialKind == MediaKind.ANIME) SearchKind.ANIME else SearchKind.MANGA) }
+    var q by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var filters by remember { mutableStateOf(dev.viko.listaanimes.domain.SearchFilters()) }
     var filterSheet by remember { mutableStateOf(false) }
     val media = kind == SearchKind.ANIME || kind == SearchKind.MANGA
