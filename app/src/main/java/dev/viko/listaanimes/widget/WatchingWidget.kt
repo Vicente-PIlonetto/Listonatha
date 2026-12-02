@@ -59,14 +59,19 @@ private val Bg = Color(0xFF1B1A18)
 private val Fg = Color(0xFFEDE8DF)
 private val Dim = Color(0xFF9A948A)
 private val Accent = Color(0xFFE0457B)
-/** Altura do número de episódios e do botão +1 embaixo da capa. */
-private val BELOW_COVER = 58.dp
-private val TITLE_H = 18.dp
+/** Altura do nome + linha de episódios e +1 embaixo da capa (com o respiro da célula). */
+private val BELOW_COVER = 52.dp
+/** Título "Assistindo" e o espaço até as capas. */
+private val HEADER_H = 26.dp
 
 /** Widget "Assistindo": capas do que está em andamento, com +1 em cada uma. */
 class WatchingWidget : GlanceAppWidget() {
-    // Redesenha no tamanho real do widget: as capas acompanham a largura e a altura que o lançador dá.
-    override val sizeMode = androidx.glance.appwidget.SizeMode.Exact
+    // O MIUI não informa o tamanho real do widget ao app. No Android 12+ o lançador escolhe sozinho,
+    // entre estes tamanhos prontos, o maior que cabe; cada um tem o arranjo de capas calculado para ele.
+    override val sizeMode = androidx.glance.appwidget.SizeMode.Responsive(
+        // O Android aceita no máximo 16 tamanhos: 2 larguras × 7 alturas.
+        listOf(250, 320).flatMap { w -> listOf(110, 150, 190, 230, 270, 310, 350).map { h -> androidx.compose.ui.unit.DpSize(w.dp, h.dp) } }.toSet(),
+    )
 
     private data class Item(val entry: ListEntry, val media: Media, val cover: Bitmap?, val canIncrement: Boolean)
 
@@ -96,42 +101,47 @@ class WatchingWidget : GlanceAppWidget() {
                 Text(t("Nada em andamento."), style = TextStyle(color = ColorProvider(Dim), fontSize = 12.sp), modifier = GlanceModifier.padding(top = 8.dp))
                 return@Column
             }
-            // Capa 2:3 pelo espaço que sobra: largura de uma coluna, sem passar da altura livre.
+            // O arranjo (fileiras × colunas × quantas obras) que deixa as capas maiores no espaço que o lançador deu.
             val size = androidx.glance.LocalSize.current
-            val cols = maxOf(items.size, 3)
-            val colW = (size.width - 20.dp) / cols - 6.dp
-            val free = size.height - 20.dp - 26.dp - BELOW_COVER
-            // Com folga na altura, o nome da obra aparece embaixo da capa.
-            val showTitle = free - colW * 1.5f >= TITLE_H
-            val coverH = minOf(colW * 1.5f, if (showTitle) free - TITLE_H else free).coerceAtLeast(48.dp)
-            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                items.forEach { (item, title) ->
-                    Column(GlanceModifier.width(colW + 6.dp).padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEDIA_ID, item.media.id))
-                        if (item.cover != null) Image(
-                            ImageProvider(item.cover), title, contentScale = ContentScale.Crop,
-                            modifier = GlanceModifier.fillMaxWidth().height(coverH).cornerRadius(8.dp).clickable(open),
-                        ) else Box(GlanceModifier.fillMaxWidth().height(coverH).cornerRadius(8.dp).background(ColorProvider(Dim)).clickable(open)) {}
-                        if (showTitle) Text(title, maxLines = 1, style = TextStyle(color = ColorProvider(Fg), fontSize = 11.sp), modifier = GlanceModifier.padding(top = 4.dp))
-                        val total = item.media.episodes?.let { "/$it" }.orEmpty()
-                        Text("${item.entry.progress}$total", style = TextStyle(color = ColorProvider(Dim), fontSize = 11.sp), modifier = GlanceModifier.padding(top = 4.dp))
-                        if (item.canIncrement) Box(
-                            GlanceModifier.fillMaxWidth().padding(top = 4.dp).cornerRadius(8.dp).background(ColorProvider(Accent.copy(alpha = 0.2f)))
-                                .clickable(actionRunCallback<PlusOneAction>(actionParametersOf(PlusOneAction.MEDIA to item.media.id))),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("+1", style = TextStyle(color = ColorProvider(Accent), fontSize = 13.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(vertical = 4.dp)) }
+            val grid = dev.viko.listaanimes.domain.WidgetLayout.pick(
+                items.size, (size.width - 20.dp).value, (size.height - 20.dp - HEADER_H).value, BELOW_COVER.value,
+            ) ?: return@Column
+            val cellW = (size.width - 20.dp) / grid.cols
+            Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                items.take(grid.count).chunked(grid.cols).forEach { row ->
+                    Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        row.forEach { (item, title) -> Cell(context, item, title, cellW, grid.coverW.dp, grid.coverH.dp) }
                     }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun Cell(context: Context, item: Item, title: String, cellW: androidx.compose.ui.unit.Dp, coverW: androidx.compose.ui.unit.Dp, coverH: androidx.compose.ui.unit.Dp) {
+        Column(GlanceModifier.width(cellW).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEDIA_ID, item.media.id))
+            val coverMod = GlanceModifier.width(coverW).height(coverH).cornerRadius(8.dp).clickable(open)
+            if (item.cover != null) Image(ImageProvider(item.cover), title, contentScale = ContentScale.Crop, modifier = coverMod)
+            else Box(coverMod.background(ColorProvider(Dim))) {}
+            Text(title, maxLines = 1, style = TextStyle(color = ColorProvider(Fg), fontSize = 11.sp), modifier = GlanceModifier.width(coverW).padding(top = 3.dp))
+            // Episódios e +1 na mesma linha, embaixo da capa.
+            Row(GlanceModifier.width(coverW).padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                val total = item.media.episodes?.let { "/$it" }.orEmpty()
+                Text("${item.entry.progress}$total", style = TextStyle(color = ColorProvider(Dim), fontSize = 11.sp), modifier = GlanceModifier.defaultWeight())
+                if (item.canIncrement) Box(
+                    GlanceModifier.cornerRadius(8.dp).background(ColorProvider(Accent.copy(alpha = 0.2f)))
+                        .clickable(actionRunCallback<PlusOneAction>(actionParametersOf(PlusOneAction.MEDIA to item.media.id))),
+                    contentAlignment = Alignment.Center,
+                ) { Text("+1", style = TextStyle(color = ColorProvider(Accent), fontSize = 12.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(horizontal = 10.dp, vertical = 3.dp)) }
             }
         }
     }
 
     private suspend fun loadCover(context: Context, url: String?): Bitmap? {
         url ?: return null
-        // RGB_565 e tamanho pequeno: as quatro capas cabem com folga no limite do widget (~1 MB).
-        val req = ImageRequest.Builder(context).data(url).size(150, 216).allowHardware(false).allowRgb565(true).build()
+        // RGB_565 e tamanho moderado: as seis capas cabem no limite do widget (~1 MB).
+        val req = ImageRequest.Builder(context).data(url).size(180, 260).allowHardware(false).allowRgb565(true).build()
         return (SingletonImageLoader.get(context).execute(req) as? SuccessResult)?.image?.toBitmap()
     }
 

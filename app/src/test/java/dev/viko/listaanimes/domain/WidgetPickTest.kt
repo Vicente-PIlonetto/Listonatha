@@ -10,5 +10,5 @@ class WidgetPickTest {
         listOf(3, 1),
         WidgetPick.watching(listOf(e(1, ListStatus.CURRENT, 10), e(2, ListStatus.COMPLETED, 99), e(3, ListStatus.REPEATING, 20), e(4, ListStatus.PLANNING, 50))).map { it.mediaId },
     )
-    @Test fun capsAtMax() = assertEquals(4, WidgetPick.watching((1..9).map { e(it, ListStatus.CURRENT, it.toLong()) }).size)
+    @Test fun capsAtMax() = assertEquals(6, WidgetPick.watching((1..9).map { e(it, ListStatus.CURRENT, it.toLong()) }).size)
 }
