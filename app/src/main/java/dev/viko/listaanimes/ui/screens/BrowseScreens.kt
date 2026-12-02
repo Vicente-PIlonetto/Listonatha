@@ -141,13 +141,14 @@ private fun PagedList(vm: PagedBrowseViewModel, nav: Nav, hideOnList: Boolean = 
     val state = rememberLazyListState()
     EndReached(state) { vm.nextPage() }
     val shown = if (hideOnList) items.filter { it.id !in onList } else items
+    val cols = dev.viko.listaanimes.ui.components.gridColumns()
     LazyColumn(Modifier.fillMaxSize(), state = state) {
         item { header() }
         item { RateLimitNotice() }
         error?.let { item { MessageBar(it) } }
         if (grid) {
-            items(shown.chunked(3), key = { "g-${it.first().id}" }) { row ->
-                dev.viko.listaanimes.ui.components.GridRow(row, 3) { m ->
+            items(shown.chunked(cols), key = { "g-${it.first().id}" }) { row ->
+                dev.viko.listaanimes.ui.components.GridRow(row, cols) { m ->
                     val k = dev.viko.listaanimes.ui.components.coverKey("b", m.id)
                     dev.viko.listaanimes.ui.components.PosterGridCell(m, k) { nav.detail(m.id, k) }
                 }

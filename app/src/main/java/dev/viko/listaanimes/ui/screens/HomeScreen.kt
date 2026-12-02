@@ -182,6 +182,7 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
             }
         }
     }
+    val cols = dev.viko.listaanimes.ui.components.gridColumns()
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             LinkRow(if (kind == MediaKind.ANIME) t("Lista completa de anime") else t("Lista completa de mangá"), list?.size?.toString()) { nav.list(kind) }
@@ -205,9 +206,9 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
         val items = grouped[selected].orEmpty()
         if (items.isEmpty()) item(key = "empty-$selected") { EmptyState(t("Nada aqui.")) }
         if (s.gridLayout) {
-            itemsIndexed(items.chunked(3), key = { _, it -> "g-${selected.name}-${it.first().entry.mediaId}" }) { i, rowItems ->
+            itemsIndexed(items.chunked(cols), key = { _, it -> "g-${selected.name}-${it.first().entry.mediaId}" }) { i, rowItems ->
                 Box(Modifier.animateItem().enterAnimation(i)) {
-                    dev.viko.listaanimes.ui.components.GridRow(rowItems, 3) { row ->
+                    dev.viko.listaanimes.ui.components.GridRow(rowItems, cols) { row ->
                         val k = dev.viko.listaanimes.ui.components.coverKey("home", row.entry.mediaId)
                         dev.viko.listaanimes.ui.components.EntryGridCell(
                             row.entry, row.media!!, row.special?.position, k, showPlusOne = true,

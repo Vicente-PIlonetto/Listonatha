@@ -2,6 +2,10 @@ package dev.viko.listaanimes.ui.nav
 
 import androidx.compose.animation.core.animateFloat
 import dev.viko.listaanimes.i18n.t
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import dev.viko.listaanimes.ui.components.isLandscape
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
@@ -277,17 +281,51 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
             ),
         ) {
-            SharedTransitionLayout {
-                CompositionLocalProvider(LocalSharedScope provides this) {
-                    NavHost(
-                        controller, startDestination = "home",
-                        enterTransition = { enter() }, exitTransition = { exit() },
-                        popEnterTransition = { popEnter() }, popExitTransition = { popExit() },
-                    ) { graph(nav) }
+            val landscape = isLandscape()
+            val showTabs = route == null || route in tabRoutes
+            fun goTab(r: String) = controller.navigate(r) {
+                popUpTo(controller.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            Row(Modifier.fillMaxSize()) {
+                // Na horizontal, as abas ficam numa barra lateral: a de baixo comeria um quarto da altura.
+                if (landscape && showTabs) {
+                    androidx.compose.material3.NavigationRail(
+                        containerColor = p.background,
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars).only(WindowInsetsSides.Vertical)),
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        tabs.forEach { t ->
+                            val selected = route == t.route
+                            androidx.compose.material3.NavigationRailItem(
+                                selected = selected, onClick = { goTab(t.route) },
+                                icon = { TabIcon(t, selected) }, label = { Text(t.label) },
+                                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                                    selectedIconColor = p.accent, selectedTextColor = p.accent,
+                                    unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
+                                    indicatorColor = p.accent.copy(alpha = 0.16f),
+                                ),
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                    androidx.compose.material3.VerticalDivider(color = p.divider, thickness = 0.5.dp)
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    SharedTransitionLayout {
+                        CompositionLocalProvider(LocalSharedScope provides this) {
+                            NavHost(
+                                controller, startDestination = "home",
+                                enterTransition = { enter() }, exitTransition = { exit() },
+                                popEnterTransition = { popEnter() }, popExitTransition = { popExit() },
+                            ) { graph(nav) }
+                        }
+                    }
                 }
             }
                 AnimatedVisibility(
-                    visible = route == null || route in tabRoutes,
+                    visible = showTabs && !landscape,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
                     enter = slideInVertically(spring(dampingRatio = 0.9f, stiffness = 500f)) { it } + fadeIn(),
                     exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(120)),
@@ -299,23 +337,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                 val selected = route == t.route
                                 NavigationBarItem(
                                     selected = selected,
-                                    onClick = {
-                                        controller.navigate(t.route) {
-                                            popUpTo(controller.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-                                        // Ícone pula ao ser escolhido.
-                                        val scale = remember { androidx.compose.animation.core.Animatable(1f) }
-                                        LaunchedEffect(selected) {
-                                            if (selected) { scale.snapTo(0.7f); scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f)) }
-                                        }
-                                        androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) { s ->
-                                            Icon(if (s) t.selectedIcon else t.icon, null, tint = if (s) p.accent else p.textTertiary)
-                                        }
-                                    },
+                                    onClick = { goTab(t.route) },
+                                    icon = { TabIcon(t, selected) },
                                     label = { Text(t.label) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = p.accent, selectedTextColor = p.accent,
@@ -327,7 +350,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                         }
                     }
                 }
-            UndoBar(c.lists, tabBarVisible = route == null || route in tabRoutes)
+            UndoBar(c.lists, tabBarVisible = showTabs && !landscape)
         }
 
         quick?.let { m ->
@@ -390,7 +413,7 @@ private fun NavGraphBuilder.screen(
             ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
             // Espaço fixo da barra de baixo (80dp + barra de navegação do sistema).
             Box(
-                Modifier.fillMaxSize().padding(bottom = 81.dp).navigationBarsPadding().graphicsLayer {
+                Modifier.fillMaxSize().padding(bottom = if (isLandscape()) 0.dp else 81.dp).navigationBarsPadding().graphicsLayer {
                     alpha = v
                     translationY = (1f - v) * 18.dp.toPx()
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
@@ -536,5 +559,18 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
             Text(shown.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
             TextButton(onClick = { scope.launch { lists.undo(shown.id) } }) { Text(t("Desfazer"), color = p.accent) }
         }
+    }
+}
+
+/** Ícone da aba, que pula ao ser escolhido. */
+@Composable
+private fun TabIcon(t: Tab, selected: Boolean) {
+    val p = AppTheme.palette
+    val scale = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(selected) {
+        if (selected) { scale.snapTo(0.7f); scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f)) }
+    }
+    androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) { s ->
+        Icon(if (s) t.selectedIcon else t.icon, null, tint = if (s) p.accent else p.textTertiary)
     }
 }
