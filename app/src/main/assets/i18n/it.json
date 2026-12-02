@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Studio non trovato",
  "Todas": "Tutte",
  "Na minha lista": "Nella mia lista",
- "Fora da lista": "Non nella mia lista"
+ "Fora da lista": "Non nella mia lista",
+ "Imagem salva na Galeria.": "Immagine salvata nella Galleria.",
+ "Não foi possível salvar a imagem.": "Impossibile salvare l'immagine.",
+ "Sem permissão para salvar.": "Nessun permesso per salvare.",
+ "Baixar": "Scarica",
+ "Não foi possível compartilhar a imagem.": "Impossibile condividere l'immagine.",
+ "Capa": "Copertina"
 }

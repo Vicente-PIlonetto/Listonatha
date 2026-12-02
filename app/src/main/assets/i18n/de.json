@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Studio nicht gefunden",
  "Todas": "Alle",
  "Na minha lista": "Auf meiner Liste",
- "Fora da lista": "Nicht auf meiner Liste"
+ "Fora da lista": "Nicht auf meiner Liste",
+ "Imagem salva na Galeria.": "Bild in der Galerie gespeichert.",
+ "Não foi possível salvar a imagem.": "Bild konnte nicht gespeichert werden.",
+ "Sem permissão para salvar.": "Keine Berechtigung zum Speichern.",
+ "Baixar": "Herunterladen",
+ "Não foi possível compartilhar a imagem.": "Bild konnte nicht geteilt werden.",
+ "Capa": "Cover"
 }

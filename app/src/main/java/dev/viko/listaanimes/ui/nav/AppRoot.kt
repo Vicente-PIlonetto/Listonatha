@@ -128,6 +128,8 @@ class Nav(private val c: NavHostController) {
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
     fun studio(id: Int) = c.navigate("studio/$id")
+    fun image(cover: String, banner: String?, startOnBanner: Boolean, name: String) =
+        c.navigate("image?c=${Uri.encode(cover)}&b=${Uri.encode(banner.orEmpty())}&sb=${if (startOnBanner) 1 else 0}&n=${Uri.encode(name)}")
     fun reviewEditor(mediaId: Int) = c.navigate("review/$mediaId")
     fun reviewRead(id: Int) = c.navigate("reviewRead/$id")
     fun myReviews() = c.navigate("myReviews")
@@ -412,6 +414,17 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     )) {
         val a = it.arguments!!
         GenreTagScreen(nav, MediaKind.valueOf(a.getString("kind")!!), a.getString("genre")?.takeIf { g -> g.isNotBlank() }, a.getString("tag")?.takeIf { t -> t.isNotBlank() })
+    }
+    screen("image?c={c}&b={b}&sb={sb}&n={n}", listOf(
+        navArgument("c") { type = NavType.StringType; defaultValue = "" },
+        navArgument("b") { type = NavType.StringType; defaultValue = "" },
+        navArgument("sb") { type = NavType.IntType; defaultValue = 0 },
+        navArgument("n") { type = NavType.StringType; defaultValue = "" },
+    )) {
+        val a = it.arguments!!
+        dev.viko.listaanimes.ui.screens.ImageViewerScreen(
+            nav, a.getString("c").orEmpty(), a.getString("b")?.takeIf { b -> b.isNotBlank() }, a.getInt("sb") == 1, a.getString("n").orEmpty(),
+        )
     }
     screen("studio/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StudioScreen(nav, it.arguments!!.getInt("id"))

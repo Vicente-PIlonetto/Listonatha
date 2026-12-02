@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "未找到工作室",
  "Todas": "全部",
  "Na minha lista": "在我的列表中",
- "Fora da lista": "不在列表中"
+ "Fora da lista": "不在列表中",
+ "Imagem salva na Galeria.": "图片已保存到相册。",
+ "Não foi possível salvar a imagem.": "无法保存图片。",
+ "Sem permissão para salvar.": "没有保存权限。",
+ "Baixar": "下载",
+ "Não foi possível compartilhar a imagem.": "无法分享图片。",
+ "Capa": "封面"
 }

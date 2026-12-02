@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Студия не найдена",
  "Todas": "Все",
  "Na minha lista": "В моём списке",
- "Fora da lista": "Не в списке"
+ "Fora da lista": "Не в списке",
+ "Imagem salva na Galeria.": "Изображение сохранено в галерее.",
+ "Não foi possível salvar a imagem.": "Не удалось сохранить изображение.",
+ "Sem permissão para salvar.": "Нет разрешения на сохранение.",
+ "Baixar": "Скачать",
+ "Não foi possível compartilhar a imagem.": "Не удалось поделиться изображением.",
+ "Capa": "Обложка"
 }

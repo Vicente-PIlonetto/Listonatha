@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Studio not found",
  "Todas": "All",
  "Na minha lista": "On my list",
- "Fora da lista": "Not on my list"
+ "Fora da lista": "Not on my list",
+ "Imagem salva na Galeria.": "Image saved to Gallery.",
+ "Não foi possível salvar a imagem.": "Could not save the image.",
+ "Sem permissão para salvar.": "No permission to save.",
+ "Baixar": "Download",
+ "Não foi possível compartilhar a imagem.": "Could not share the image.",
+ "Capa": "Cover"
 }

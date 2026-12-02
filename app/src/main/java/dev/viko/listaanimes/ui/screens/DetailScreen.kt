@@ -198,7 +198,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         },
         state = listState,
     ) {
-        item { Header(media, detail, coverKey ?: dev.viko.listaanimes.ui.components.coverKey("detail", media.id), listState, onBack = nav::back) }
+        item { Header(media, detail, coverKey ?: dev.viko.listaanimes.ui.components.coverKey("detail", media.id), listState, onBack = nav::back, onImage = { b -> media.coverLarge?.let { c -> nav.image(c, media.banner, b, "listonatha-${media.id}") } }) }
         error?.let { item { MessageBar(it) } }
         message?.let { item { MessageBar(it) } }
         item {
@@ -278,7 +278,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
 }
 
 @Composable
-private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listState: androidx.compose.foundation.lazy.LazyListState, onBack: () -> Unit) {
+private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listState: androidx.compose.foundation.lazy.LazyListState, onBack: () -> Unit, onImage: (banner: Boolean) -> Unit) {
     val s = LocalSettings.current
     val p = AppTheme.palette
     Box(Modifier.fillMaxWidth().height(330.dp).clipToBounds()) {
@@ -299,6 +299,8 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
             0f to p.background.copy(alpha = 0.15f), 0.45f to p.background.copy(alpha = 0.55f), 1f to p.background,
         )))
+        // Só a faixa acima da capa e do título abre o banner (ou a capa) em tela cheia; o resto do cabeçalho não reage.
+        Box(Modifier.fillMaxWidth().height(140.dp).clickable { onImage(media.banner != null) })
         IconButton(
             onClick = onBack, modifier = Modifier.statusBarsPadding().padding(8.dp),
             colors = IconButtonDefaults.iconButtonColors(containerColor = p.background.copy(alpha = 0.7f)),
@@ -310,7 +312,7 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
             colors = IconButtonDefaults.iconButtonColors(containerColor = p.background.copy(alpha = 0.7f)),
         ) { Icon(Icons.Outlined.Share, t("Compartilhar")) }
         Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-            Cover(media.coverLarge, 118.dp, placeholder = media.coverColor, adult = media.isAdult, sharedKey = coverKey)
+            Cover(media.coverLarge, 118.dp, Modifier.clickable { onImage(false) }, placeholder = media.coverColor, adult = media.isAdult, sharedKey = coverKey)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f).enterAnimation(1)) {
                 Text(media.title(s.titleLanguage), style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
