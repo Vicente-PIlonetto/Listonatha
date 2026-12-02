@@ -27,11 +27,16 @@ class MainActivity : ComponentActivity() {
     private val openMedia = mutableStateOf<Int?>(null)
     private val container get() = (application as App).container
     private var latest: Settings? = null
+    /** null até os selos carregarem. */
+    private var earlyAdopter: Boolean? = null
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
         super.onStop()
-        latest?.let { s -> runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark) } }
+        latest?.let { s ->
+            val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl) }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +45,9 @@ class MainActivity : ComponentActivity() {
         // Segura o splash até ler as configurações (evita piscar claro → escuro).
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
+        lifecycleScope.launch {
+            container.mySelos.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it }
+        }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
                 if (firstSettings.value == null) firstSettings.value = s

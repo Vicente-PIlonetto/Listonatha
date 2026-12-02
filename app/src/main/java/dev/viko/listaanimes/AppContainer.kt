@@ -15,6 +15,7 @@ import dev.viko.listaanimes.data.repo.ReviewRepository
 import dev.viko.listaanimes.data.repo.ScheduleRepository
 import dev.viko.listaanimes.data.settings.SettingsRepository
 import dev.viko.listaanimes.data.sync.WorkScheduler
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +38,8 @@ class AppContainer(private val context: Context) {
     val backup = BackupManager(context, db, settings)
     val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
+    /** Selos da conta logada (nome vem do perfil em cache). */
+    val mySelos = selos.selosOf(media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name })
 
     fun isOnline(): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false

@@ -9,10 +9,13 @@ import dev.viko.listaanimes.data.settings.Accent
 object AppIcon {
     private fun alias(accent: Accent, dark: Boolean) = ".Icon_${accent.name.lowercase()}_${if (dark) "d" else "l"}"
 
-    fun apply(context: Context, accent: Accent, dark: Boolean) {
+    private const val CCL = ".Icon_ccl"
+
+    /** [ccl]: ícone CCL dos early adopters no lugar do ícone da cor. */
+    fun apply(context: Context, accent: Accent, dark: Boolean, ccl: Boolean = false) {
         val pm = context.packageManager
-        val target = alias(accent, dark)
-        val all = Accent.entries.flatMap { a -> listOf(alias(a, false), alias(a, true)) }
+        val target = if (ccl) CCL else alias(accent, dark)
+        val all = Accent.entries.flatMap { a -> listOf(alias(a, false), alias(a, true)) } + CCL
         val name = { a: String -> ComponentName(context.packageName, context.packageName + a) }
         // Nada a fazer se já é o ativo (evita o lançador recarregar à toa).
         val current = all.firstOrNull { a ->
