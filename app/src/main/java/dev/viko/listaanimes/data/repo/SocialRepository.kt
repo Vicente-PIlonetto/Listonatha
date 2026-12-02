@@ -28,6 +28,7 @@ import dev.viko.listaanimes.graphql.UserProfileQuery
 import dev.viko.listaanimes.graphql.fragment.ActivityFields
 import dev.viko.listaanimes.graphql.fragment.ReplyFields
 import dev.viko.listaanimes.graphql.fragment.ThreadRow
+import dev.viko.listaanimes.graphql.type.ActivityType
 import dev.viko.listaanimes.graphql.type.LikeableType
 import dev.viko.listaanimes.graphql.type.MediaType
 import dev.viko.listaanimes.graphql.type.ThreadSort
@@ -43,12 +44,14 @@ class SocialRepository(private val api: AniListApi) {
 
     // ---------- Feed e atividades ----------
 
-    suspend fun feed(page: Int, following: Boolean, userId: Int? = null): Paged<ActivityItem> {
+    /** [postsOnly]: só postagens (status de texto e mensagens no perfil), sem as atualizações de lista. */
+    suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,
             following = if (userId == null && following) Optional.present(true) else Optional.Absent,
             global = if (userId == null && !following) Optional.present(true) else Optional.Absent,
             userId = Optional.presentIfNotNull(userId),
+            types = if (postsOnly) Optional.present(listOf(ActivityType.TEXT, ActivityType.MESSAGE)) else Optional.Absent,
         ))).Page
         return Paged(p?.activities.orEmpty().mapNotNull { it?.activityFields?.toItem() }, p?.pageInfo?.hasNextPage == true)
     }
