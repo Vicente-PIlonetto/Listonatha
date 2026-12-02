@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "эп. {0} через {1}",
  "faltam {0} ep.": "осталось {0} эп.",
  "faltam {0} cap.": "осталось {0} гл.",
- "Assistindo": "Смотрю"
+ "Assistindo": "Смотрю",
+ "Selecionar": "Выбрать",
+ "Mudar status": "Изменить статус",
+ "Remover {0} da lista?": "Убрать {0} из списка?",
+ "{0} selecionadas": "Выбрано: {0}"
 }
