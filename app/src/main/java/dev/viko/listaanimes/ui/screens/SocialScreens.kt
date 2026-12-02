@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.PersonAddAlt1
+import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
@@ -526,9 +528,15 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 },
                 trailing = {
                     if (mine) TextButton(onClick = { nav.customize() }) { Text(t("Personalizar"), color = p.accent) }
-                    else if (pr.isFollowing) OutlinedButton(onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp)) { Text(t("Seguindo"), color = p.text) }
-                    else Button(onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background)) { Text(t("Seguir")) }
+                    // Só ícone: o texto "Seguindo" não cabia ao lado do nome. O nome do botão fica para leitores de tela.
+                    else if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
+                    ) { Icon(Icons.Filled.HowToReg, t("Seguindo"), tint = p.accent) }
+                    else androidx.compose.material3.FilledIconButton(
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                        colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = p.accent, contentColor = p.background),
+                    ) { Icon(Icons.Outlined.PersonAddAlt1, t("Seguir")) }
                 },
                 below = {
                     dev.viko.listaanimes.ui.components.FollowStats(
