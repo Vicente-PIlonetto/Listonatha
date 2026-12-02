@@ -640,5 +640,9 @@
  "Abrir lista completa de mangá": "Open full manga list",
  "Staff": "Staff",
  "Estúdios": "Studios",
- "Favoritos · {0}": "Favorites · {0}"
+ "Favoritos · {0}": "Favorites · {0}",
+ "Estúdio não encontrado": "Studio not found",
+ "Todas": "All",
+ "Na minha lista": "On my list",
+ "Fora da lista": "Not on my list"
 }

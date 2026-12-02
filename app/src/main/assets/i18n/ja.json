@@ -640,5 +640,9 @@
  "Abrir lista completa de mangá": "マンガの全リストを開く",
  "Staff": "スタッフ",
  "Estúdios": "スタジオ",
- "Favoritos · {0}": "お気に入り · {0}"
+ "Favoritos · {0}": "お気に入り · {0}",
+ "Estúdio não encontrado": "スタジオが見つかりません",
+ "Todas": "すべて",
+ "Na minha lista": "リストにある",
+ "Fora da lista": "リストにない"
 }

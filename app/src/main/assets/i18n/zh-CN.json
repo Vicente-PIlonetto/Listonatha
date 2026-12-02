@@ -640,5 +640,9 @@
  "Abrir lista completa de mangá": "打开完整漫画列表",
  "Staff": "制作人员",
  "Estúdios": "工作室",
- "Favoritos · {0}": "收藏 · {0}"
+ "Favoritos · {0}": "收藏 · {0}",
+ "Estúdio não encontrado": "未找到工作室",
+ "Todas": "全部",
+ "Na minha lista": "在我的列表中",
+ "Fora da lista": "不在列表中"
 }

@@ -189,3 +189,13 @@ query SearchStudios($search: String!, $page: Int!) {
     studios(search: $search, sort: [SEARCH_MATCH]) { id name favourites }
   }
 }
+
+query StudioDetail($id: Int!, $page: Int!) {
+  Studio(id: $id) {
+    id name favourites
+    media(page: $page, perPage: 30, sort: [START_DATE_DESC], isMain: true) {
+      pageInfo { hasNextPage }
+      nodes { ...MediaCore }
+    }
+  }
+}
