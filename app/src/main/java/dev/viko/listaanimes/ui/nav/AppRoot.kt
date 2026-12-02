@@ -241,6 +241,13 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
             is dev.viko.listaanimes.domain.AppLink.Character -> nav.character(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Studio -> nav.studio(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.User -> nav.profileByName(openLink.name)
+            dev.viko.listaanimes.domain.AppLink.Search -> nav.search(MediaKind.ANIME)
+            dev.viko.listaanimes.domain.AppLink.MyList -> nav.list(MediaKind.ANIME)
+            dev.viko.listaanimes.domain.AppLink.Schedule -> controller.navigate("schedule") {
+                popUpTo(controller.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
         onLinkOpened()
     }

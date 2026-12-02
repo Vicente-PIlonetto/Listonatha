@@ -59,7 +59,9 @@ class MainActivity : ComponentActivity() {
             v.view.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
         }
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        // Recriar a tela (tema, rotação) não reabre o link ou atalho que abriu o app.
+        if (savedInstanceState == null) handleIntent(intent)
+        runCatching { dev.viko.listaanimes.ui.Shortcuts.publish(this) }
         setContent {
             val first = firstSettings.value ?: return@setContent
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = first)
@@ -87,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
@@ -99,6 +102,7 @@ class MainActivity : ComponentActivity() {
                 dev.viko.listaanimes.domain.AniListLink.parse(uri.scheme, uri.host, uri.pathSegments)?.let { openLink.value = it }
             }
         }
+        dev.viko.listaanimes.domain.AppShortcut.fromExtra(intent.getStringExtra(dev.viko.listaanimes.domain.AppShortcut.EXTRA))?.let { openLink.value = it }
         val id = intent.getIntExtra(EXTRA_MEDIA_ID, -1)
         if (id > 0) openLink.value = dev.viko.listaanimes.domain.AppLink.Media(id)
     }
