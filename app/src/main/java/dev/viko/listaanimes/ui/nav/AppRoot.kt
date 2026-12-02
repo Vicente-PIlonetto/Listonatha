@@ -127,6 +127,7 @@ class Nav(private val c: NavHostController) {
     fun genres(kind: MediaKind, genre: String? = null, tag: String? = null) =
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
+    fun studio(id: Int) = c.navigate("studio/$id")
     fun reviewEditor(mediaId: Int) = c.navigate("review/$mediaId")
     fun reviewRead(id: Int) = c.navigate("reviewRead/$id")
     fun myReviews() = c.navigate("myReviews")
@@ -411,6 +412,9 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     )) {
         val a = it.arguments!!
         GenreTagScreen(nav, MediaKind.valueOf(a.getString("kind")!!), a.getString("genre")?.takeIf { g -> g.isNotBlank() }, a.getString("tag")?.takeIf { t -> t.isNotBlank() })
+    }
+    screen("studio/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+        dev.viko.listaanimes.ui.screens.StudioScreen(nav, it.arguments!!.getInt("id"))
     }
     screen("character/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.CharacterScreen(nav, it.arguments!!.getInt("id"))

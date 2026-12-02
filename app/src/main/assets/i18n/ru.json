@@ -640,5 +640,9 @@
  "Abrir lista completa de mangá": "Открыть полный список манги",
  "Staff": "Персонал",
  "Estúdios": "Студии",
- "Favoritos · {0}": "Избранное · {0}"
+ "Favoritos · {0}": "Избранное · {0}",
+ "Estúdio não encontrado": "Студия не найдена",
+ "Todas": "Все",
+ "Na minha lista": "В моём списке",
+ "Fora da lista": "Не в списке"
 }

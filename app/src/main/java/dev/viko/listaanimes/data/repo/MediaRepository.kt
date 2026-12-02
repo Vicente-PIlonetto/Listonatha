@@ -128,6 +128,7 @@ class MediaRepository(
             siteUrl = m.siteUrl,
             endDate = m.endDate?.let { FuzzyDate(it.year, it.month, it.day) },
             studios = m.studios?.edges.orEmpty().filterNotNull().filter { it.isMain }.mapNotNull { it.node?.name },
+            studioRefs = m.studios?.edges.orEmpty().filterNotNull().filter { it.isMain }.mapNotNull { e -> e.node?.let { StudioRef(it.id, it.name) } },
             staff = m.staff?.edges.orEmpty().filterNotNull().mapNotNull { e ->
                 val n = e.node?.name?.full ?: return@mapNotNull null
                 StaffCredit(n, e.role.orEmpty())
@@ -259,6 +260,12 @@ class MediaRepository(
             Paged(p?.studios.orEmpty().filterNotNull().map { PersonHit(it.id, it.name, null, t("Favoritos · {0}", it.favourites), "https://anilist.co/studio/${it.id}") }, p?.pageInfo?.hasNextPage == true)
         }
         else -> Paged(emptyList(), false)
+    }
+
+    suspend fun studio(id: Int, page: Int): StudioPage {
+        val s = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StudioDetailQuery(id, page))).Studio ?: error(t("Estúdio não encontrado"))
+        val items = allowed(s.media?.nodes.orEmpty().filterNotNull().map { it.mediaCore.toMedia() })
+        return StudioPage(s.id, s.name, s.favourites ?: 0, items, s.media?.pageInfo?.hasNextPage == true)
     }
 
     suspend fun character(id: Int): CharacterInfo {

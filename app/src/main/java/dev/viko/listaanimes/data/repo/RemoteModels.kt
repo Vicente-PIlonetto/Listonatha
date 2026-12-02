@@ -5,6 +5,7 @@ import dev.viko.listaanimes.domain.Media
 import kotlinx.serialization.Serializable
 
 @Serializable data class StaffCredit(val name: String, val role: String)
+@Serializable data class StudioRef(val id: Int, val name: String)
 @Serializable data class TagRef(val name: String, val rank: Int, val spoiler: Boolean)
 @Serializable data class StreamLink(val site: String, val url: String, val language: String?, val color: String?, val icon: String? = null)
 @Serializable data class RelationRef(val type: String, val media: Media)
@@ -39,6 +40,7 @@ data class MediaDetail(
     val siteUrl: String? = null,
     val endDate: FuzzyDate? = null,
     val studios: List<String> = emptyList(),
+    val studioRefs: List<StudioRef> = emptyList(),
     val staff: List<StaffCredit> = emptyList(),
     val tags: List<TagRef> = emptyList(),
     val links: List<StreamLink> = emptyList(),
@@ -97,3 +99,6 @@ enum class SearchKind { ANIME, MANGA, CHARACTER, STAFF, STUDIO }
 
 /** Resultado de busca de personagem, staff ou estúdio. */
 data class PersonHit(val id: Int, val name: String, val image: String?, val subtitle: String?, val url: String?)
+
+/** Uma página de obras de um estúdio. */
+data class StudioPage(val id: Int, val name: String, val favourites: Int, val items: List<Media>, val hasNext: Boolean)

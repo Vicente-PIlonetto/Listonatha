@@ -215,7 +215,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             NextEpisode(media)
             Spacer(Modifier.height(8.dp))
         }
-        item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }) }
+        item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }, onStudio = { nav.studio(it) }) }
         if (friends.isNotEmpty()) item { FriendsSection(friends, media.kind) { nav.profile(it) } }
         detail?.let { d ->
             if (d.description.isNotBlank()) item { Synopsis(d.description) }
@@ -473,7 +473,7 @@ private fun NextEpisode(media: Media) {
 }
 
 @Composable
-private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, onTag: (String) -> Unit) {
+private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, onTag: (String) -> Unit, onStudio: (Int) -> Unit) {
     val p = AppTheme.palette
     val rows = buildList {
         add(t("Formato") to Labels.format(media.format))
@@ -486,7 +486,8 @@ private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, 
         add(t("Status") to Labels.releaseStatus(media.status))
         if (media.season != null && media.seasonYear != null) add(t("Temporada") to "${Labels.season(media.season)} ${media.seasonYear}")
         else media.startYear?.let { add(t("Ano") to "$it") }
-        d?.studios?.takeIf { it.isNotEmpty() }?.let { add(t("Estúdio") to it.joinToString(", ")) }
+        // Com ids (cache novo) o estúdio vira link logo abaixo; sem ids, fica como texto.
+        if (d?.studioRefs.isNullOrEmpty()) d?.studios?.takeIf { it.isNotEmpty() }?.let { add(t("Estúdio") to it.joinToString(", ")) }
         if (media.kind == MediaKind.MANGA) d?.staff?.filter { it.role.contains("Story", true) || it.role.contains("Art", true) }
             ?.takeIf { it.isNotEmpty() }?.let { add(t("Autores") to it.joinToString(", ") { s -> s.name }) }
         d?.source?.let { add(t("Origem") to Labels.source(it)) }
@@ -497,6 +498,17 @@ private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, 
             Row {
                 Text(k, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.width(96.dp))
                 Text(v, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            }
+        }
+        d?.studioRefs?.takeIf { it.isNotEmpty() }?.let { studios ->
+            Row {
+                Text(t("Estúdio"), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.width(96.dp))
+                androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    studios.forEach { st ->
+                        Text(st.name, style = MaterialTheme.typography.bodySmall, color = p.accent,
+                            modifier = Modifier.clickable { onStudio(st.id) })
+                    }
+                }
             }
         }
     }

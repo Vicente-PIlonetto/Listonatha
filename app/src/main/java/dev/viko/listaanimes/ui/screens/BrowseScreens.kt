@@ -160,7 +160,7 @@ private fun PagedList(vm: PagedBrowseViewModel, nav: Nav, hideOnList: Boolean = 
 }
 
 @Composable
-private fun EndReached(state: LazyListState, onEnd: () -> Unit) {
+internal fun EndReached(state: LazyListState, onEnd: () -> Unit) {
     val reached by remember { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 5 } }
     LaunchedEffect(state) { snapshotFlow { reached }.distinctUntilChanged().filter { it }.collect { onEnd() } }
 }
@@ -455,6 +455,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
         else PersonList(people, text to kind) { h ->
             when (kind) {
                 SearchKind.CHARACTER -> nav.character(h.id)
+                SearchKind.STUDIO -> nav.studio(h.id)
                 else -> h.url?.let { u -> runCatching { uri.openUri(u) } }
             }
         }
