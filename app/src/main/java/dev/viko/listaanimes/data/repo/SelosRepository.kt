@@ -13,6 +13,10 @@ import java.net.URL
 class SelosRepository(private val settings: SettingsRepository) {
     val selos: Flow<Selos> = settings.selosJson.map { it?.let(Selos::parse) ?: Selos.EMPTY }
 
+    /** Selos do usuário cujo nome vem de [name]. */
+    fun selosOf(name: Flow<String?>): Flow<Set<dev.viko.listaanimes.domain.Selo>> =
+        kotlinx.coroutines.flow.combine(selos, name) { s, n -> s.of(n) }
+
     /** Baixa no máximo uma vez por dia; sem rede ou com erro, fica a última cópia. */
     suspend fun refreshIfStale(now: Long = System.currentTimeMillis()) {
         if (now - settings.selosFetchedAt() < DAY_MS) return

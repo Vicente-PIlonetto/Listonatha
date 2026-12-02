@@ -185,6 +185,10 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     Group(t("Ícone do app")) {
                         Box(Modifier.padding(vertical = 12.dp)) { IconPicker(s.iconAccent, s.accent, s.iconDark) { a -> scope.launch { c.settings.setIconAccent(a) } } }
                         SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconDark(v) } }
+                        val mySelos by c.mySelos.collectAsStateWithLifecycle(initialValue = emptySet())
+                        if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
+                            SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }
+                        }
                     }
                 }
                 SettingsCategory.LISTS -> {

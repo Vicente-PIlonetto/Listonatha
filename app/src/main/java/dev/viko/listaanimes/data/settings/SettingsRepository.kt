@@ -55,6 +55,8 @@ data class Settings(
     val iconAccent: Accent? = null,
     /** Ícone com fundo escuro. */
     val iconDark: Boolean = false,
+    /** Ícone CCL (só vale para early adopters). */
+    val iconCcl: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
@@ -107,6 +109,7 @@ class SettingsRepository(private val context: Context) {
         val askScore = booleanPreferencesKey("ask_score_complete")
         val iconAccent = stringPreferencesKey("icon_accent")
         val iconDark = booleanPreferencesKey("icon_dark")
+        val iconCcl = booleanPreferencesKey("icon_ccl")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
@@ -148,6 +151,7 @@ class SettingsRepository(private val context: Context) {
             askScoreOnComplete = p[K.askScore] ?: true,
             iconAccent = p[K.iconAccent]?.let { v -> Accent.entries.firstOrNull { it.name == v } },
             iconDark = p[K.iconDark] ?: false,
+            iconCcl = p[K.iconCcl] ?: false,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
@@ -205,6 +209,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAskScoreOnComplete(v: Boolean) = context.dataStore.edit { it[K.askScore] = v }
     suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
+    suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
     suspend fun setBlurAdult(v: Boolean) = context.dataStore.edit { it[K.blurAdult] = v }
     suspend fun setBlockedGenres(v: Set<String>) = context.dataStore.edit { it[K.blockedGenres] = v }
@@ -257,6 +262,7 @@ class SettingsRepository(private val context: Context) {
         it[K.askScore] = s.askScoreOnComplete
         if (s.iconAccent == null) it.remove(K.iconAccent) else it[K.iconAccent] = s.iconAccent.name
         it[K.iconDark] = s.iconDark
+        it[K.iconCcl] = s.iconCcl
         it[K.showAdult] = s.showAdult
         it[K.blurAdult] = s.blurAdult
         it[K.blockedGenres] = s.blockedGenres
