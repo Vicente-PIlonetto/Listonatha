@@ -514,34 +514,35 @@ private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, 
             }
         }
     }
-    // Gêneros em chips; tags em lista com a relevância (%). Tocar abre a busca filtrada.
-    if (media.genres.isNotEmpty()) {
+    // Gêneros e tags em chips compactos; cada tag traz a relevância (%). Tocar abre a busca filtrada.
+    val tags = d?.tags?.filter { !it.spoiler }?.sortedByDescending { it.rank }.orEmpty()
+    if (media.genres.isNotEmpty() || tags.isNotEmpty()) {
+        var all by remember { mutableStateOf(false) }
+        val shown = if (all) tags else tags.take(TAGS_SHOWN)
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).enterAnimation(4),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             media.genres.forEach { g -> FilterChip(g, accent = true) { onGenre(g) } }
+            shown.forEach { tag -> TagChip(tag.name, tag.rank) { onTag(tag.name) } }
+            if (!all && tags.size > TAGS_SHOWN) FilterChip("+${tags.size - TAGS_SHOWN}", accent = false) { all = true }
         }
     }
-    val tags = d?.tags?.filter { !it.spoiler }?.sortedByDescending { it.rank }.orEmpty()
-    if (tags.isNotEmpty()) {
-        var all by remember { mutableStateOf(false) }
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).enterAnimation(4)) {
-            Text(t("Tags"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
-            (if (all) tags else tags.take(10)).forEachIndexed { i, tag ->
-                if (i > 0) androidx.compose.material3.HorizontalDivider(color = p.divider, thickness = 0.5.dp)
-                Row(
-                    Modifier.fillMaxWidth().clickable { onTag(tag.name) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(tag.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("${tag.rank}%", style = Mono.style(13), color = p.textSecondary)
-                }
-            }
-            if (!all && tags.size > 10) androidx.compose.material3.TextButton(onClick = { all = true }) {
-                Text(t("Ver todas ({0})", tags.size), color = p.accent)
-            }
-        }
+}
+
+private const val TAGS_SHOWN = 12
+
+/** Chip de tag: nome e a porcentagem de relevância, ex. "Space 100%". */
+@Composable
+private fun TagChip(name: String, rank: Int, onClick: () -> Unit) {
+    val p = AppTheme.palette
+    Row(
+        Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(name, style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
+        Spacer(Modifier.width(6.dp))
+        Text("$rank%", style = Mono.style(11), color = p.textTertiary)
     }
 }
 
