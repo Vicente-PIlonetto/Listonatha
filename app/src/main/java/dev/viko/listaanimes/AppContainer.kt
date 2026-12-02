@@ -36,6 +36,7 @@ class AppContainer(private val context: Context) {
     val notifications = NotificationRepository(db, api, settings, json)
     val backup = BackupManager(context, db, settings)
     val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
+    val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
 
     fun isOnline(): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false

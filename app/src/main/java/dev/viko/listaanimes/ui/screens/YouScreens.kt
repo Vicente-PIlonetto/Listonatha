@@ -133,7 +133,9 @@ fun YouScreen(nav: Nav) {
             item(key = "head") {
                 val a = entries.count { it.entry.kind == MediaKind.ANIME }
                 val m = entries.count { it.entry.kind == MediaKind.MANGA }
+                val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
                 dev.viko.listaanimes.ui.components.ProfileHeader(
+                    selos = selos.of(profile?.name),
                     name = profile?.name ?: t("Você"),
                     avatar = dev.viko.listaanimes.ui.components.resolveAvatar(ctx, style, profile?.avatar),
                     banner = dev.viko.listaanimes.ui.components.resolveBanner(ctx, style, profile?.banner),

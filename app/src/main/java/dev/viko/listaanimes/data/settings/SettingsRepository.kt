@@ -117,6 +117,8 @@ class SettingsRepository(private val context: Context) {
         val nRelated = booleanPreferencesKey("notify_related")
         val nData = booleanPreferencesKey("notify_data_change")
         val scheduleAll = booleanPreferencesKey("schedule_show_all")
+        val selosJson = stringPreferencesKey("selos_json")
+        val selosAt = androidx.datastore.preferences.core.longPreferencesKey("selos_at")
         val collapsed = stringSetPreferencesKey("home_collapsed")
         val sortAnime = stringPreferencesKey("list_sort_anime")
         val sortManga = stringPreferencesKey("list_sort_manga")
@@ -213,6 +215,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyRelated(v: Boolean) = context.dataStore.edit { it[K.nRelated] = v }
     suspend fun setNotifyDataChange(v: Boolean) = context.dataStore.edit { it[K.nData] = v }
     suspend fun setScheduleShowAll(v: Boolean) = context.dataStore.edit { it[K.scheduleAll] = v }
+
+    /** Última cópia do selos.json e quando foi baixada (ms). */
+    val selosJson: Flow<String?> = context.dataStore.data.map { it[K.selosJson] }
+    suspend fun selosFetchedAt(): Long = context.dataStore.data.first()[K.selosAt] ?: 0L
+    suspend fun setSelos(json: String, at: Long) = context.dataStore.edit { it[K.selosJson] = json; it[K.selosAt] = at }
     /** Ordenação escolhida na lista completa (nome do ListSort), uma por tipo. */
     suspend fun listSort(kind: dev.viko.listaanimes.domain.MediaKind): String? =
         context.dataStore.data.first()[if (kind == dev.viko.listaanimes.domain.MediaKind.ANIME) K.sortAnime else K.sortManga]
