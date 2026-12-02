@@ -177,10 +177,35 @@ class ListRepository(
         }
     }
 
+    // ---------- Desfazer ----------
+
+    /** Última mudança rápida (+1, status, adicionar) que ainda dá para desfazer. */
+    data class UndoOffer(val mediaId: Int, val label: String, val before: ListEntry?, val beforeSpecial: Int?, val after: ListEntry, val id: Long = System.nanoTime())
+
+    private val _undo = kotlinx.coroutines.flow.MutableStateFlow<UndoOffer?>(null)
+    val undo: kotlinx.coroutines.flow.StateFlow<UndoOffer?> = _undo
+
+    private fun offerUndo(before: ListEntry?, beforeSpecial: Int?, after: ListEntry) {
+        val label = dev.viko.listaanimes.domain.UndoText.label(before, after) ?: return
+        _undo.value = UndoOffer(after.mediaId, label, before, beforeSpecial, after)
+    }
+
+    fun dismissUndo(id: Long) { if (_undo.value?.id == id) _undo.value = null }
+
+    /** Volta a entrada ao que era (ou tira da lista, se tinha acabado de entrar). */
+    suspend fun undo(id: Long) {
+        val offer = _undo.value?.takeIf { it.id == id } ?: return
+        _undo.value = null
+        if (!dev.viko.listaanimes.domain.UndoText.stillApplies(offer.after, db.entries().get(offer.mediaId))) return
+        if (offer.before == null) remove(offer.mediaId) else save(offer.before, offer.beforeSpecial)
+    }
+
     // ---------- Edição local + fila ----------
 
     /** Grava localmente, põe na fila e tenta enviar. [special] = posição 1–12, ou null para remover a especial. */
     suspend fun save(entry: ListEntry, special: Int? = null) {
+        // Qualquer gravação (nota, editor, edição em massa) encerra o desfazer pendente; +1 e status rápido abrem um novo depois.
+        _undo.value = null
         val e = if (special != null) entry.copy(scoreRaw = SpecialScores.compress(special)) else entry
         db.withTransaction {
             db.entries().upsert(e.copy(updatedAt = now()))
@@ -193,12 +218,14 @@ class ListRepository(
         requestFlush()
     }
 
-    suspend fun increment(mediaId: Int): ListEntry? {
+    suspend fun increment(mediaId: Int, offer: Boolean = true): ListEntry? {
         val entry = db.entries().get(mediaId) ?: return null
         val media = db.media().get(mediaId) ?: return null
         if (!ProgressRules.canIncrement(entry, media)) return entry
         val updated = ProgressRules.increment(entry, media, today(), now())
+        val sp = db.specials().get(mediaId)?.position
         saveKeepingSpecial(updated)
+        if (offer) offerUndo(entry, sp, updated)
         return updated
     }
 
@@ -223,8 +250,12 @@ class ListRepository(
     suspend fun add(media: Media, status: ListStatus) {
         val existing = db.media().get(media.id)
         db.media().upsert(media.copy(isFavourite = media.isFavourite || existing?.isFavourite == true))
-        val base = db.entries().get(media.id) ?: ListEntry(mediaId = media.id, kind = media.kind, status = status, createdAt = now())
-        saveKeepingSpecial(ProgressRules.applyStatus(base, media, status, today(), now()))
+        val before = db.entries().get(media.id)
+        val sp = db.specials().get(media.id)?.position
+        val base = before ?: ListEntry(mediaId = media.id, kind = media.kind, status = status, createdAt = now())
+        val after = ProgressRules.applyStatus(base, media, status, today(), now())
+        saveKeepingSpecial(after)
+        offerUndo(before, sp, after)
     }
 
     suspend fun remove(mediaId: Int) {
