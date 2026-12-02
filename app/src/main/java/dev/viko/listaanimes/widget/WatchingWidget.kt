@@ -33,6 +33,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -58,9 +59,15 @@ private val Bg = Color(0xFF1B1A18)
 private val Fg = Color(0xFFEDE8DF)
 private val Dim = Color(0xFF9A948A)
 private val Accent = Color(0xFFE0457B)
+/** Altura do número de episódios e do botão +1 embaixo da capa. */
+private val BELOW_COVER = 58.dp
+private val TITLE_H = 18.dp
 
 /** Widget "Assistindo": capas do que está em andamento, com +1 em cada uma. */
 class WatchingWidget : GlanceAppWidget() {
+    // Redesenha no tamanho real do widget: as capas acompanham a largura e a altura que o lançador dá.
+    override val sizeMode = androidx.glance.appwidget.SizeMode.Exact
+
     private data class Item(val entry: ListEntry, val media: Media, val cover: Bitmap?, val canIncrement: Boolean)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -89,15 +96,24 @@ class WatchingWidget : GlanceAppWidget() {
                 Text(t("Nada em andamento."), style = TextStyle(color = ColorProvider(Dim), fontSize = 12.sp), modifier = GlanceModifier.padding(top = 8.dp))
                 return@Column
             }
-            Spacer(GlanceModifier.height(8.dp))
-            Row(GlanceModifier.fillMaxWidth()) {
+            // Capa 2:3 pelo espaço que sobra: largura de uma coluna, sem passar da altura livre.
+            val size = androidx.glance.LocalSize.current
+            val cols = maxOf(items.size, 3)
+            val colW = (size.width - 20.dp) / cols - 6.dp
+            val free = size.height - 20.dp - 26.dp - BELOW_COVER
+            // Com folga na altura, o nome da obra aparece embaixo da capa.
+            val showTitle = free - colW * 1.5f >= TITLE_H
+            val coverH = minOf(colW * 1.5f, if (showTitle) free - TITLE_H else free).coerceAtLeast(48.dp)
+            Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 items.forEach { (item, title) ->
-                    Column(GlanceModifier.defaultWeight().padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(GlanceModifier.width(colW + 6.dp).padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEDIA_ID, item.media.id))
                         if (item.cover != null) Image(
                             ImageProvider(item.cover), title, contentScale = ContentScale.Crop,
-                            modifier = GlanceModifier.fillMaxWidth().height(92.dp).cornerRadius(8.dp).clickable(open),
-                        ) else Box(GlanceModifier.fillMaxWidth().height(92.dp).cornerRadius(8.dp).background(ColorProvider(Dim)).clickable(open)) {}
+                            modifier = GlanceModifier.fillMaxWidth().height(coverH).cornerRadius(8.dp).clickable(open),
+                        ) else Box(GlanceModifier.fillMaxWidth().height(coverH).cornerRadius(8.dp).background(ColorProvider(Dim)).clickable(open)) {}
+                        if (showTitle) Text(title, maxLines = 1, style = TextStyle(color = ColorProvider(Fg), fontSize = 11.sp), modifier = GlanceModifier.padding(top = 4.dp))
                         val total = item.media.episodes?.let { "/$it" }.orEmpty()
                         Text("${item.entry.progress}$total", style = TextStyle(color = ColorProvider(Dim), fontSize = 11.sp), modifier = GlanceModifier.padding(top = 4.dp))
                         if (item.canIncrement) Box(
@@ -107,6 +123,7 @@ class WatchingWidget : GlanceAppWidget() {
                         ) { Text("+1", style = TextStyle(color = ColorProvider(Accent), fontSize = 13.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(vertical = 4.dp)) }
                     }
                 }
+            }
             }
         }
     }
