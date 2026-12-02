@@ -681,5 +681,13 @@
  "Largar": "Abbrechen",
  "Sai hoje": "Heute neu",
  "Alguém que sigo terminou uma obra da minha lista": "Jemand, dem ich folge, hat etwas von meiner Liste beendet",
- "{0} terminou {1}": "{0} hat {1} beendet"
+ "{0} terminou {1}": "{0} hat {1} beendet",
+ "Você e {0}": "Du und {0}",
+ "{0} em comum": "{0} gemeinsam",
+ "Onde vocês mais discordam": "Wo ihr am meisten abweicht",
+ "Nenhuma obra com nota dos dois.": "Kein Titel von beiden bewertet.",
+ "{0} amou e você não tem": "{0} liebt es, nicht auf deiner Liste",
+ "Nada por aqui.": "Nichts hier.",
+ "você": "du",
+ "Comparar listas": "Listen vergleichen"
 }

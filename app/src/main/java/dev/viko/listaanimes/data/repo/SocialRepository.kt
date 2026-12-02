@@ -150,7 +150,7 @@ class SocialRepository(private val api: AniListApi) {
         return col?.lists.orEmpty().filterNotNull().flatMap { it.entries.orEmpty().filterNotNull() }.mapNotNull { e ->
             val m = e.media?.mediaCore?.toMedia() ?: return@mapNotNull null
             EntryWithMedia(e.entryFields.toEntry(kind), m, null)
-        }
+        }.distinctBy { it.entry.mediaId } // listas personalizadas repetem obras (chaves duplicadas derrubam a tela)
     }
 
     suspend fun toggleFollow(userId: Int): Boolean =
