@@ -216,7 +216,6 @@
  " cap.": " ch.",
  "Abrir": "Open",
  "Remover nota": "Remove score",
- "Toque na metade esquerda para meia estrela.": "Tap the left half for a half star.",
  "{0} estrelas": "{0} stars",
  "{0} mês": "{0} mo",
  "Descurtir": "Unlike",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "See all ({0})",
  "Curtido por": "Liked by",
  "Ninguém curtiu ainda.": "No likes yet.",
- "Não foi possível carregar.": "Could not load."
+ "Não foi possível carregar.": "Could not load.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Tap or drag. The left half counts as half a star."
 }

@@ -216,7 +216,6 @@
  " cap.": "章",
  "Abrir": "開く",
  "Remover nota": "スコアを削除",
- "Toque na metade esquerda para meia estrela.": "左半分をタップすると半分の星。",
  "{0} estrelas": "星{0}",
  "{0} mês": "{0}か月",
  "Descurtir": "いいね取り消し",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "すべて表示 ({0})",
  "Curtido por": "いいねした人",
  "Ninguém curtiu ainda.": "まだいいねはありません。",
- "Não foi possível carregar.": "読み込めませんでした。"
+ "Não foi possível carregar.": "読み込めませんでした。",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "タップまたはドラッグ。左半分で半星になります。"
 }

@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -247,22 +249,40 @@ private fun FacesRow(items: List<Triple<Int, String, Int>>, selectedLevel: Int?,
 @Composable
 private fun StarPicker(halves: Int, onPick: (Int) -> Unit) {
     val p = AppTheme.palette
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val current by androidx.compose.runtime.rememberUpdatedState(halves)
+    val pick by androidx.compose.runtime.rememberUpdatedState(onPick)
     Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-        for (i in 1..5) {
-            val icon = when {
-                halves >= i * 2 -> Icons.Filled.Star
-                halves == i * 2 - 1 -> Icons.AutoMirrored.Filled.StarHalf
-                else -> Icons.Filled.StarOutline
+        // Toque ou arraste: a fileira inteira é uma régua de meias estrelas.
+        Row(Modifier.pointerInput(Unit) {
+            fun at(x: Float) {
+                val v = Scores.starHalvesAt(x, size.width.toFloat())
+                if (v != current) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); pick(v) }
             }
-            Icon(
-                icon, null, tint = if (halves > 0) p.text else p.textTertiary,
-                modifier = Modifier.size(48.dp).pointerInput(i) {
-                    detectTapGestures { pos -> onPick(if (pos.x < size.width / 2) i * 2 - 1 else i * 2) }
-                },
-            )
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                at(down.position.x)
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val ch = e.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!ch.pressed) break
+                    ch.consume()
+                    at(ch.position.x)
+                }
+            }
+        }) {
+            for (i in 1..5) {
+                val icon = when {
+                    halves >= i * 2 -> Icons.Filled.Star
+                    halves == i * 2 - 1 -> Icons.AutoMirrored.Filled.StarHalf
+                    else -> Icons.Filled.StarOutline
+                }
+                Icon(icon, null, tint = if (halves > 0) p.text else p.textTertiary, modifier = Modifier.size(48.dp))
+            }
         }
     }
-    Text(t("Toque na metade esquerda para meia estrela."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary,
+    Text(t("Toque ou arraste. A metade esquerda vale meia estrela."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center)
 }
 

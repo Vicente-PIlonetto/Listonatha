@@ -216,7 +216,6 @@
  " cap.": " 话",
  "Abrir": "打开",
  "Remover nota": "删除评分",
- "Toque na metade esquerda para meia estrela.": "点左半边为半颗星。",
  "{0} estrelas": "{0}星",
  "{0} mês": "{0}个月",
  "Descurtir": "取消赞",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "查看全部 ({0})",
  "Curtido por": "点赞的人",
  "Ninguém curtiu ainda.": "还没有人点赞。",
- "Não foi possível carregar.": "无法加载。"
+ "Não foi possível carregar.": "无法加载。",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "点击或拖动。左半边为半颗星。"
 }

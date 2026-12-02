@@ -44,6 +44,9 @@ object Scores {
 
     fun starHalves(raw: Int): Int = (raw / 10.0).roundHalfUp().coerceIn(1, 10)
 
+    /** Meias estrelas (1..10) sob o dedo, com [x] medido desde o início da fileira de [width] de largura. */
+    fun starHalvesAt(x: Float, width: Float): Int = kotlin.math.ceil(x / width * 10).toInt().coerceIn(1, 10)
+
     fun starsText(halves: Int): String = if (halves % 2 == 0) "${halves / 2}" else "${halves / 2},5"
 
     private val smileyValues = listOf(35 to (2 to t("Triste")), 60 to (4 to t("Neutra")), 85 to (6 to t("Feliz")))

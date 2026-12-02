@@ -216,7 +216,6 @@
  " cap.": " cap.",
  "Abrir": "Apri",
  "Remover nota": "Rimuovi voto",
- "Toque na metade esquerda para meia estrela.": "Tocca la metà sinistra per mezza stella.",
  "{0} estrelas": "{0} stelle",
  "{0} mês": "{0} mesi",
  "Descurtir": "Non mi piace più",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "Vedi tutte ({0})",
  "Curtido por": "Piace a",
  "Ninguém curtiu ainda.": "Ancora nessun mi piace.",
- "Não foi possível carregar.": "Impossibile caricare."
+ "Não foi possível carregar.": "Impossibile caricare.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Tocca o trascina. La metà sinistra vale mezza stella."
 }

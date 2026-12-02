@@ -216,7 +216,6 @@
  " cap.": " ch.",
  "Abrir": "Ouvrir",
  "Remover nota": "Retirer la note",
- "Toque na metade esquerda para meia estrela.": "Touchez la moitié gauche pour une demi-étoile.",
  "{0} estrelas": "{0} étoiles",
  "{0} mês": "{0} mois",
  "Descurtir": "Je n'aime plus",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "Tout voir ({0})",
  "Curtido por": "Aimé par",
  "Ninguém curtiu ainda.": "Pas encore de j'aime.",
- "Não foi possível carregar.": "Impossible de charger."
+ "Não foi possível carregar.": "Impossible de charger.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Touchez ou glissez. La moitié gauche vaut une demi-étoile."
 }
