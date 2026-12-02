@@ -675,5 +675,8 @@
  "Selecionar": "Seleziona",
  "Mudar status": "Cambia stato",
  "Remover {0} da lista?": "Rimuovere {0} dalla lista?",
- "{0} selecionadas": "{0} selezionate"
+ "{0} selecionadas": "{0} selezionate",
+ "Parados há mais de um mês": "Fermi da più di un mese",
+ "parado há {0} dias": "fermo da {0} giorni",
+ "Largar": "Abbandona"
 }

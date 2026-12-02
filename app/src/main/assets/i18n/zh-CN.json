@@ -675,5 +675,8 @@
  "Selecionar": "选择",
  "Mudar status": "更改状态",
  "Remover {0} da lista?": "从列表移除{0}项？",
- "{0} selecionadas": "已选{0}项"
+ "{0} selecionadas": "已选{0}项",
+ "Parados há mais de um mês": "一个多月没动",
+ "parado há {0} dias": "已停{0}天",
+ "Largar": "弃坑"
 }

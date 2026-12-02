@@ -7,6 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
+import dev.viko.listaanimes.ui.theme.AppTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.animation.AnimatedVisibility
@@ -107,6 +113,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     fun setProgress(id: Int, v: Int) = viewModelScope.launch { c.lists.setProgress(id, v) }
     fun toggleSection(key: String) = viewModelScope.launch { c.settings.toggleCollapsed(key) }
     fun toggleGrid(v: Boolean) = viewModelScope.launch { c.settings.setGridLayout(v) }
+    fun setStatus(m: dev.viko.listaanimes.domain.Media, st: ListStatus) = viewModelScope.launch { c.lists.add(m, st) }
 }
 
 @Composable
@@ -182,6 +189,8 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
         }
         val grouped = groupedMemo
         if (list == null || grouped == null) { item { dev.viko.listaanimes.ui.components.SkeletonRows() }; return@LazyColumn }
+        val stalled = dev.viko.listaanimes.domain.Stalled.find(list.mapNotNull { r -> r.media?.let { r.entry to it } }, nowEpoch())
+        if (stalled.isNotEmpty()) item(key = "stalled") { StalledCard(stalled, kind, onStatus = vm::setStatus, onOpen = { nav.detail(it) }) }
         item(key = "tabs") {
             androidx.compose.foundation.lazy.LazyRow(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -243,5 +252,35 @@ private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boo
         Text(st.label(kind), style = MaterialTheme.typography.labelLarge, color = if (selected) col else p.text)
         Spacer(Modifier.width(6.dp))
         Text("$count", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = if (selected) col else p.textTertiary)
+    }
+}
+
+/** "Parados": em andamento sem mexer há um mês. Começa fechado; dá para pausar ou largar dali mesmo. */
+@Composable
+private fun StalledCard(
+    rows: List<Pair<dev.viko.listaanimes.domain.ListEntry, dev.viko.listaanimes.domain.Media>>,
+    kind: MediaKind,
+    onStatus: (dev.viko.listaanimes.domain.Media, ListStatus) -> Unit,
+    onOpen: (Int) -> Unit,
+) {
+    val p = AppTheme.palette
+    val s = LocalSettings.current
+    var open by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt)) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(t("Parados há mais de um mês"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text("${rows.size}", style = dev.viko.listaanimes.ui.theme.Mono.style(13), color = p.textSecondary)
+            Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = p.textTertiary)
+        }
+        if (open) rows.forEach { (e, m) ->
+            Row(Modifier.fillMaxWidth().clickable { onOpen(m.id) }.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(m.title(s.titleLanguage), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(t("parado há {0} dias", (nowEpoch() - e.updatedAt) / 86400), style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
+                }
+                androidx.compose.material3.TextButton(onClick = { onStatus(m, ListStatus.PAUSED) }) { Text(ListStatus.PAUSED.label(kind), color = p.accent) }
+                androidx.compose.material3.TextButton(onClick = { onStatus(m, ListStatus.DROPPED) }) { Text(t("Largar"), color = p.textSecondary) }
+            }
+        }
     }
 }

@@ -675,5 +675,8 @@
  "Selecionar": "Выбрать",
  "Mudar status": "Изменить статус",
  "Remover {0} da lista?": "Убрать {0} из списка?",
- "{0} selecionadas": "Выбрано: {0}"
+ "{0} selecionadas": "Выбрано: {0}",
+ "Parados há mais de um mês": "Не трогали больше месяца",
+ "parado há {0} dias": "не трогали {0} дн.",
+ "Largar": "Бросить"
 }
