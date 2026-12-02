@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Studio introuvable",
  "Todas": "Toutes",
  "Na minha lista": "Dans ma liste",
- "Fora da lista": "Hors de ma liste"
+ "Fora da lista": "Hors de ma liste",
+ "Imagem salva na Galeria.": "Image enregistrée dans la Galerie.",
+ "Não foi possível salvar a imagem.": "Impossible d'enregistrer l'image.",
+ "Sem permissão para salvar.": "Pas d'autorisation pour enregistrer.",
+ "Baixar": "Télécharger",
+ "Não foi possível compartilhar a imagem.": "Impossible de partager l'image.",
+ "Capa": "Couverture"
 }

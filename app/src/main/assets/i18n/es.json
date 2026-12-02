@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "Estudio no encontrado",
  "Todas": "Todas",
  "Na minha lista": "En mi lista",
- "Fora da lista": "Fuera de mi lista"
+ "Fora da lista": "Fuera de mi lista",
+ "Imagem salva na Galeria.": "Imagen guardada en la Galería.",
+ "Não foi possível salvar a imagem.": "No se pudo guardar la imagen.",
+ "Sem permissão para salvar.": "Sin permiso para guardar.",
+ "Baixar": "Descargar",
+ "Não foi possível compartilhar a imagem.": "No se pudo compartir la imagen.",
+ "Capa": "Portada"
 }

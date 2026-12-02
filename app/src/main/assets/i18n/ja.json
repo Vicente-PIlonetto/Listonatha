@@ -644,5 +644,11 @@
  "Estúdio não encontrado": "スタジオが見つかりません",
  "Todas": "すべて",
  "Na minha lista": "リストにある",
- "Fora da lista": "リストにない"
+ "Fora da lista": "リストにない",
+ "Imagem salva na Galeria.": "ギャラリーに保存しました。",
+ "Não foi possível salvar a imagem.": "画像を保存できませんでした。",
+ "Sem permissão para salvar.": "保存の権限がありません。",
+ "Baixar": "ダウンロード",
+ "Não foi possível compartilhar a imagem.": "画像を共有できませんでした。",
+ "Capa": "カバー"
 }
