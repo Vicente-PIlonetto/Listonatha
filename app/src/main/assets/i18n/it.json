@@ -681,5 +681,13 @@
  "Largar": "Abbandona",
  "Sai hoje": "Esce oggi",
  "Alguém que sigo terminou uma obra da minha lista": "Qualcuno che seguo ha finito un'opera della mia lista",
- "{0} terminou {1}": "{0} ha finito {1}"
+ "{0} terminou {1}": "{0} ha finito {1}",
+ "Você e {0}": "Tu e {0}",
+ "{0} em comum": "{0} in comune",
+ "Onde vocês mais discordam": "Dove non siete d'accordo",
+ "Nenhuma obra com nota dos dois.": "Nessuna opera votata da entrambi.",
+ "{0} amou e você não tem": "{0} ha amato, non è nella tua lista",
+ "Nada por aqui.": "Niente qui.",
+ "você": "tu",
+ "Comparar listas": "Confronta liste"
 }

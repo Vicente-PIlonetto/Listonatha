@@ -134,6 +134,7 @@ class Nav(private val c: NavHostController) {
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
     fun studio(id: Int) = c.navigate("studio/$id")
+    fun compare(userId: Int, name: String) = c.navigate("compare/$userId?name=${Uri.encode(name)}")
     fun image(cover: String, banner: String?, startOnBanner: Boolean, name: String) =
         c.navigate("image?c=${Uri.encode(cover)}&b=${Uri.encode(banner.orEmpty())}&sb=${if (startOnBanner) 1 else 0}&n=${Uri.encode(name)}")
     fun reviewEditor(mediaId: Int) = c.navigate("review/$mediaId")
@@ -448,6 +449,10 @@ private fun NavGraphBuilder.graph(nav: Nav) {
             nav, a.getString("c").orEmpty(), a.getString("b")?.takeIf { b -> b.isNotBlank() }, a.getInt("sb") == 1, a.getString("n").orEmpty(),
         )
     }
+    screen("compare/{userId}?name={name}", listOf(
+        navArgument("userId") { type = NavType.IntType },
+        navArgument("name") { type = NavType.StringType; defaultValue = "" },
+    )) { dev.viko.listaanimes.ui.screens.CompareScreen(nav, it.arguments!!.getInt("userId"), it.arguments!!.getString("name").orEmpty()) }
     screen("studio/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StudioScreen(nav, it.arguments!!.getInt("id"))
     }

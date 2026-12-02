@@ -550,6 +550,9 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
+            if (pr.id != me && !vm.secret) TextButton(onClick = { nav.compare(pr.id, pr.name) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(t("Comparar listas"), color = p.accent)
+            }
             Spacer(Modifier.height(12.dp))
             error?.let { MessageBar(it) }
             // Cinco abas não cabem em telas estreitas: a fileira rola para o lado.

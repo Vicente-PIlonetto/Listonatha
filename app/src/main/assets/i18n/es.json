@@ -681,5 +681,13 @@
  "Largar": "Abandonar",
  "Sai hoje": "Sale hoy",
  "Alguém que sigo terminou uma obra da minha lista": "Alguien que sigo terminó algo de mi lista",
- "{0} terminou {1}": "{0} terminó {1}"
+ "{0} terminou {1}": "{0} terminó {1}",
+ "Você e {0}": "Tú y {0}",
+ "{0} em comum": "{0} en común",
+ "Onde vocês mais discordam": "Donde más discrepan",
+ "Nenhuma obra com nota dos dois.": "Ninguna obra con nota de los dos.",
+ "{0} amou e você não tem": "{0} lo amó y no lo tienes",
+ "Nada por aqui.": "Nada por aquí.",
+ "você": "tú",
+ "Comparar listas": "Comparar listas"
 }

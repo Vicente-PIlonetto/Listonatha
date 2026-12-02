@@ -681,5 +681,13 @@
  "Largar": "中断",
  "Sai hoje": "今日放送",
  "Alguém que sigo terminou uma obra da minha lista": "フォロー中の人が私のリストの作品を完了",
- "{0} terminou {1}": "{0}さんが{1}を完了"
+ "{0} terminou {1}": "{0}さんが{1}を完了",
+ "Você e {0}": "あなたと{0}",
+ "{0} em comum": "共通 {0}件",
+ "Onde vocês mais discordam": "評価が最も違う作品",
+ "Nenhuma obra com nota dos dois.": "二人とも評価した作品はありません。",
+ "{0} amou e você não tem": "{0}さんが高評価、あなたは未登録",
+ "Nada por aqui.": "ここには何もありません。",
+ "você": "あなた",
+ "Comparar listas": "リストを比較"
 }

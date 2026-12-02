@@ -681,5 +681,13 @@
  "Largar": "弃坑",
  "Sai hoje": "今日更新",
  "Alguém que sigo terminou uma obra da minha lista": "关注的人看完了我列表中的作品",
- "{0} terminou {1}": "{0} 看完了 {1}"
+ "{0} terminou {1}": "{0} 看完了 {1}",
+ "Você e {0}": "你和{0}",
+ "{0} em comum": "共同 {0} 部",
+ "Onde vocês mais discordam": "分歧最大的作品",
+ "Nenhuma obra com nota dos dois.": "没有两人都评分的作品。",
+ "{0} amou e você não tem": "{0} 很爱而你没有",
+ "Nada por aqui.": "这里什么都没有。",
+ "você": "你",
+ "Comparar listas": "比较列表"
 }

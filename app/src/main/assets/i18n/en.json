@@ -681,5 +681,13 @@
  "Largar": "Drop",
  "Sai hoje": "Airing today",
  "Alguém que sigo terminou uma obra da minha lista": "Someone I follow finished something on my list",
- "{0} terminou {1}": "{0} finished {1}"
+ "{0} terminou {1}": "{0} finished {1}",
+ "Você e {0}": "You and {0}",
+ "{0} em comum": "{0} in common",
+ "Onde vocês mais discordam": "Where you disagree most",
+ "Nenhuma obra com nota dos dois.": "No title scored by both of you.",
+ "{0} amou e você não tem": "{0} loved, not on your list",
+ "Nada por aqui.": "Nothing here.",
+ "você": "you",
+ "Comparar listas": "Compare lists"
 }
