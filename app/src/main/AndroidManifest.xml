@@ -255,6 +255,15 @@
             </intent-filter>
         </activity-alias>
         <profileable android:shell="true" />
+        <receiver
+            android:name=".widget.WatchingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_assistindo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_assistindo" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.arquivos"

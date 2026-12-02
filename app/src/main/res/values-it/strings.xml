@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_assistindo">In visione</string>
+    <string name="widget_assistindo_desc">Quello che stai guardando, con +1 dalla schermata Home.</string>
+</resources>

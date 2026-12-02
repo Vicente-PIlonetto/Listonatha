@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_assistindo">視聴中</string>
+    <string name="widget_assistindo_desc">視聴中の作品をホーム画面から+1できます。</string>
+</resources>

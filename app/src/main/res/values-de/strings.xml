@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_assistindo">Am Schauen</string>
+    <string name="widget_assistindo_desc">Was du gerade schaust, mit +1 direkt vom Startbildschirm.</string>
+</resources>

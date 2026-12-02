@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
         super.onStop()
+        // O widget acompanha o que mudou com o app aberto.
+        container.appScope.launch { dev.viko.listaanimes.widget.WatchingWidget.refresh(applicationContext) }
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
             runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl) }
