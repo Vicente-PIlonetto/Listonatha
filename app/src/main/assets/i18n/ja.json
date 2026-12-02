@@ -690,5 +690,11 @@
  "Nada por aqui.": "ここには何もありません。",
  "você": "あなた",
  "Comparar listas": "リストを比較",
- "Postagens": "投稿"
+ "Postagens": "投稿",
+ "Relevância": "関連度",
+ "Mais recentes": "新しい順",
+ "Ordenar por": "並び替え",
+ "Esconder o que já está na minha lista": "リストにある作品を隠す",
+ "Ver resultados": "結果を表示",
+ "Digite pelo menos duas letras ou use os filtros.": "2文字以上入力するか、フィルターを使ってください。"
 }

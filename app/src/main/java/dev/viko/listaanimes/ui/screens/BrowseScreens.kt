@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -420,6 +423,9 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     val people = appViewModel(key = "search-people") { PersonSearchViewModel(it) }
     var kind by remember { mutableStateOf(if (initialKind == MediaKind.ANIME) SearchKind.ANIME else SearchKind.MANGA) }
     var q by remember { mutableStateOf("") }
+    var filters by remember { mutableStateOf(dev.viko.listaanimes.domain.SearchFilters()) }
+    var filterSheet by remember { mutableStateOf(false) }
+    val media = kind == SearchKind.ANIME || kind == SearchKind.MANGA
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val container = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val recents by container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -430,15 +436,20 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    LaunchedEffect(q, kind) {
+    LaunchedEffect(q, kind, filters) {
         val text = q.trim()
-        if (text.length < 2) return@LaunchedEffect
         when (kind) {
-            SearchKind.ANIME, SearchKind.MANGA -> vm.load(
-                BrowseParams(if (kind == SearchKind.ANIME) MediaKind.ANIME else MediaKind.MANGA, listOf("SEARCH_MATCH", "POPULARITY_DESC"), search = text),
-                debounceMs = 450,
-            )
-            else -> people.load(text, kind, debounceMs = 450)
+            SearchKind.ANIME, SearchKind.MANGA -> if (filters.canSearch(text)) {
+                val search = text.takeIf { it.length >= 2 }
+                vm.load(
+                    BrowseParams(
+                        if (kind == SearchKind.ANIME) MediaKind.ANIME else MediaKind.MANGA, filters.sortKeys(search != null), search = search,
+                        formats = filters.formats.toList(), genres = filters.genres.toList(), tags = filters.tags.toList(), hideOnList = filters.hideOnList,
+                    ),
+                    debounceMs = 450,
+                )
+            }
+            else -> if (text.length >= 2) people.load(text, kind, debounceMs = 450)
         }
     }
     val labels = listOf(
@@ -446,7 +457,16 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
         SearchKind.STAFF to t("Staff"), SearchKind.STUDIO to t("Estúdios"),
     )
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Buscar"), onBack = nav::back) { if (kind == SearchKind.ANIME || kind == SearchKind.MANGA) GridButton() }
+        TopBar(t("Buscar"), onBack = nav::back) {
+            if (media) {
+                IconButton(onClick = { filterSheet = true }) {
+                    androidx.compose.material3.BadgedBox(badge = {
+                        if (filters.activeCount > 0) androidx.compose.material3.Badge(containerColor = AppTheme.palette.accent) { Text("${filters.activeCount}") }
+                    }) { Icon(Icons.Outlined.FilterList, t("Filtros"), tint = if (filters.activeCount > 0) AppTheme.palette.accent else AppTheme.palette.text) }
+                }
+                GridButton()
+            }
+        }
         OutlinedTextField(
             value = q, onValueChange = { q = it }, singleLine = true,
             placeholder = { Text(t("Buscar")) },
@@ -457,14 +477,20 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             shape = RoundedCornerShape(4.dp),
         )
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            labels.forEach { (k, label) -> Pill(label, kind == k, { kind = k }) }
+            labels.forEach { (k, label) ->
+                Pill(label, kind == k, {
+                    // Formatos são diferentes para anime e mangá.
+                    if ((k == SearchKind.ANIME || k == SearchKind.MANGA) && k != kind) filters = filters.copy(formats = emptySet())
+                    kind = k
+                })
+            }
         }
         val text = q.trim()
-        if (text.length < 2 && recents.isNotEmpty()) RecentSearchChips(recents, onPick = { q = it }, onRemove = { r ->
+        if (media && filters.canSearch(text)) PagedList(vm, nav)
+        else if (text.length < 2 && recents.isNotEmpty()) RecentSearchChips(recents, onPick = { q = it }, onRemove = { r ->
             container.appScope.launch { container.settings.removeRecentSearch(r) }
         })
-        else if (text.length < 2) EmptyState(t("Digite pelo menos duas letras."))
-        else if (kind == SearchKind.ANIME || kind == SearchKind.MANGA) PagedList(vm, nav)
+        else if (text.length < 2) EmptyState(if (media) t("Digite pelo menos duas letras ou use os filtros.") else t("Digite pelo menos duas letras."))
         else PersonList(people, text to kind) { h ->
             when (kind) {
                 SearchKind.CHARACTER -> nav.character(h.id)
@@ -473,7 +499,85 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             }
         }
     }
+    if (filterSheet) SearchFilterSheet(
+        if (kind == SearchKind.MANGA) MediaKind.MANGA else MediaKind.ANIME, filters,
+        onChange = { filters = it }, onDismiss = { filterSheet = false },
+    )
 }
+
+private val ANIME_FORMATS = listOf("TV", "TV_SHORT", "MOVIE", "OVA", "ONA", "SPECIAL", "MUSIC")
+private val MANGA_FORMATS = listOf("MANGA", "NOVEL", "ONE_SHOT")
+
+/** Folha de filtros da busca: ordem, formato, gêneros, tags e esconder o que já está na lista. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchFilterSheet(
+    kind: MediaKind,
+    filters: dev.viko.listaanimes.domain.SearchFilters,
+    onChange: (dev.viko.listaanimes.domain.SearchFilters) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val p = AppTheme.palette
+    val gvm = appViewModel { GenresViewModel(it) }
+    val genres by gvm.genres.collectAsStateWithLifecycle()
+    val tags by gvm.tags.collectAsStateWithLifecycle()
+    var tagQuery by remember { mutableStateOf("") }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss, containerColor = p.background,
+        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp), dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Filtros"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (filters.activeCount > 0) androidx.compose.material3.TextButton(onClick = { onChange(dev.viko.listaanimes.domain.SearchFilters()) }) {
+                    Text(t("Limpar"), color = p.accent)
+                }
+            }
+            FilterLabel(t("Ordenar por"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                dev.viko.listaanimes.domain.SearchSort.entries.forEach { o -> Pill(o.label, filters.sort == o, { onChange(filters.copy(sort = o)) }) }
+            }
+            FilterLabel(t("Formato"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (if (kind == MediaKind.ANIME) ANIME_FORMATS else MANGA_FORMATS).forEach { f ->
+                    Pill(Labels.format(f), f in filters.formats, { onChange(filters.copy(formats = filters.formats.toggle(f))) })
+                }
+            }
+            FilterLabel(t("Gêneros"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                genres.forEach { g -> Pill(g, g in filters.genres, { onChange(filters.copy(genres = filters.genres.toggle(g))) }) }
+            }
+            FilterLabel(t("Tags"))
+            OutlinedTextField(
+                tagQuery, { tagQuery = it }, placeholder = { Text(t("Procurar tag")) }, singleLine = true,
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), shape = RoundedCornerShape(14.dp),
+            )
+            val shownTags = (filters.tags.toList() + tags.map { it.name }.filter { tagQuery.isNotBlank() && it.contains(tagQuery.trim(), ignoreCase = true) && it !in filters.tags }.take(20))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                shownTags.forEach { tg -> Pill(tg, tg in filters.tags, { onChange(filters.copy(tags = filters.tags.toggle(tg))) }) }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(8.dp)).clickable { onChange(filters.copy(hideOnList = !filters.hideOnList)) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(t("Esconder o que já está na minha lista"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(
+                    checked = filters.hideOnList, onCheckedChange = { onChange(filters.copy(hideOnList = it)) },
+                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.background),
+                )
+            }
+            androidx.compose.material3.Button(
+                onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(12.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
+            ) { Text(t("Ver resultados")) }
+        }
+    }
+}
+
+@Composable
+private fun FilterLabel(text: String) =
+    Text(text, style = MaterialTheme.typography.labelMedium, color = AppTheme.palette.textSecondary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
 
 
 @Composable
