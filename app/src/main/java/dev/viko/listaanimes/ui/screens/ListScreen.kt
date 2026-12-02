@@ -69,7 +69,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class ListSort(val label: String) {
-    TITLE(t("Título")), SCORE(t("Nota")), PROGRESS(t("Progresso")), UPDATED(t("Última atualização")), STARTED(t("Data de início")), COMPLETED(t("Data de fim"))
+    TITLE(t("Título")), SCORE(t("Nota")), PROGRESS(t("Progresso")), UPDATED(t("Última atualização")), STARTED(t("Data de início")), COMPLETED(t("Data de fim")), AIRING_TODAY(t("Sai hoje"))
 }
 
 data class ListFilter(
@@ -99,6 +99,7 @@ object ListLogic {
         // Notas especiais no topo, na ordem exata (SSS+++ acima de tudo).
         ListSort.SCORE -> list.sortedWith(compareByDescending<EntryWithMedia> { Scores.sortKey(it.entry.scoreRaw, it.special?.position) }.thenBy { it.media!!.title(lang) })
         ListSort.PROGRESS -> list.sortedByDescending { it.entry.progress }
+        ListSort.AIRING_TODAY -> dev.viko.listaanimes.domain.ListOrdering.airingToday(list, System.currentTimeMillis() / 1000)
         ListSort.UPDATED -> list.sortedByDescending { it.entry.updatedAt }
         ListSort.STARTED -> list.sortedWith(compareByDescending { it.entry.startedAt.toLocalDate() })
         ListSort.COMPLETED -> list.sortedWith(compareByDescending { it.entry.completedAt.toLocalDate() })
@@ -211,7 +212,8 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
             Box {
                 IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, t("Ordenar")) }
                 DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    ListSort.entries.forEach {
+                    // "Sai hoje" só faz sentido para anime (mangá não tem horário de lançamento).
+                    ListSort.entries.filter { it != ListSort.AIRING_TODAY || kind == MediaKind.ANIME }.forEach {
                         DropdownMenuItem(
                             text = { Text(it.label, color = if (it == sort) AppTheme.palette.accent else AppTheme.palette.text) },
                             onClick = { vm.setSort(it); sortMenu = false },
