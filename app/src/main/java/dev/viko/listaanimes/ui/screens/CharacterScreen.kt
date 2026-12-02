@@ -37,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,10 +130,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 }
                 Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                     if (ch == null) Box(Modifier.size(120.dp, 170.dp).clip(RoundedCornerShape(12.dp)).shimmer())
-                    else AsyncImage(
-                        ch.image, ch.name, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(120.dp, 170.dp).clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt),
-                    )
+                    else CharacterPhoto(ch.id, ch.image, ch.name)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f).enterAnimation(1)) {
                         Text(ch?.name ?: "", style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -260,4 +259,26 @@ private fun roleLabel(r: String) = when (r) {
     "MAIN" -> dev.viko.listaanimes.i18n.tc("role", "Principal")
     "SUPPORTING" -> t("Secundário")
     else -> t("Figurante")
+}
+
+/** Easter egg: segurar a foto de um personagem específico mostra outra foto (só existe no APK, fora do repositório). */
+private const val EGG_CHARACTER = 89
+private const val EGG_ASSET = "secret/shinji_extra.jpg"
+
+@Composable
+private fun CharacterPhoto(id: Int, image: String?, name: String) {
+    val p = AppTheme.palette
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val egg = remember(id) { id == EGG_CHARACTER && runCatching { ctx.assets.list("secret")?.contains(EGG_ASSET.substringAfter('/')) == true }.getOrDefault(false) }
+    var pressed by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    androidx.compose.animation.Crossfade(
+        targetState = egg && pressed, animationSpec = androidx.compose.animation.core.tween(200), label = "foto",
+        modifier = Modifier.size(120.dp, 170.dp).clip(shape).background(p.surfaceAlt)
+            .then(if (egg) Modifier.pointerInput(Unit) {
+                detectTapGestures(onPress = { pressed = true; tryAwaitRelease(); pressed = false })
+            } else Modifier),
+    ) { alt ->
+        AsyncImage(if (alt) "file:///android_asset/$EGG_ASSET" else image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    }
 }
