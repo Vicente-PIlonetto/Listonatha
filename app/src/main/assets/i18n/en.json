@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "ep. {0} in {1}",
  "faltam {0} ep.": "{0} ep. left",
  "faltam {0} cap.": "{0} ch. left",
- "Assistindo": "Watching"
+ "Assistindo": "Watching",
+ "Selecionar": "Select",
+ "Mudar status": "Change status",
+ "Remover {0} da lista?": "Remove {0} from the list?",
+ "{0} selecionadas": "{0} selected"
 }

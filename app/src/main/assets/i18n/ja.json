@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "第{0}話まで{1}",
  "faltam {0} ep.": "残り{0}話",
  "faltam {0} cap.": "残り{0}章",
- "Assistindo": "視聴中"
+ "Assistindo": "視聴中",
+ "Selecionar": "選択",
+ "Mudar status": "ステータス変更",
+ "Remover {0} da lista?": "{0}件をリストから削除しますか？",
+ "{0} selecionadas": "{0}件選択"
 }

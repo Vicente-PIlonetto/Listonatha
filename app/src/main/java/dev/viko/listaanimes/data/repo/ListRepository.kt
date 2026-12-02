@@ -247,7 +247,7 @@ class ListRepository(
         ProgressRules.applyProgress(entry, media, value, today(), now())
 
     /** Adiciona à lista ou muda o status, com as datas e o progresso automáticos. */
-    suspend fun add(media: Media, status: ListStatus) {
+    suspend fun add(media: Media, status: ListStatus, offer: Boolean = true) {
         val existing = db.media().get(media.id)
         db.media().upsert(media.copy(isFavourite = media.isFavourite || existing?.isFavourite == true))
         val before = db.entries().get(media.id)
@@ -255,7 +255,7 @@ class ListRepository(
         val base = before ?: ListEntry(mediaId = media.id, kind = media.kind, status = status, createdAt = now())
         val after = ProgressRules.applyStatus(base, media, status, today(), now())
         saveKeepingSpecial(after)
-        offerUndo(before, sp, after)
+        if (offer) offerUndo(before, sp, after)
     }
 
     suspend fun remove(mediaId: Int) {

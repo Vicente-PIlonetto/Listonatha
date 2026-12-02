@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "ép. {0} dans {1}",
  "faltam {0} ep.": "encore {0} ép.",
  "faltam {0} cap.": "encore {0} ch.",
- "Assistindo": "En cours"
+ "Assistindo": "En cours",
+ "Selecionar": "Sélectionner",
+ "Mudar status": "Changer le statut",
+ "Remover {0} da lista?": "Retirer {0} de la liste ?",
+ "{0} selecionadas": "{0} sélectionnées"
 }

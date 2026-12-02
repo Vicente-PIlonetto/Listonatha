@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "ep. {0} tra {1}",
  "faltam {0} ep.": "mancano {0} ep.",
  "faltam {0} cap.": "mancano {0} cap.",
- "Assistindo": "In visione"
+ "Assistindo": "In visione",
+ "Selecionar": "Seleziona",
+ "Mudar status": "Cambia stato",
+ "Remover {0} da lista?": "Rimuovere {0} dalla lista?",
+ "{0} selecionadas": "{0} selezionate"
 }

@@ -22,6 +22,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -143,6 +148,12 @@ class ListViewModel(private val c: AppContainer, val kind: MediaKind, private va
     fun increment(id: Int) = viewModelScope.launch { c.lists.increment(id) }
     fun toggleGrid(v: Boolean) = viewModelScope.launch { c.settings.setGridLayout(v) }
     fun setProgress(id: Int, v: Int) = viewModelScope.launch { c.lists.setProgress(id, v) }
+
+    /** Várias de uma vez (seleção): sem a barra de desfazer, que só cobre uma obra. No escopo do app, para sair da tela no meio não cortar a metade. */
+    fun setStatusMany(rows: List<EntryWithMedia>, st: ListStatus) = c.appScope.launch {
+        rows.forEach { r -> r.media?.let { c.lists.add(it, st, offer = false) } }
+    }
+    fun removeMany(ids: Set<Int>) = c.appScope.launch { ids.forEach { c.lists.remove(it) } }
 }
 
 @Composable
@@ -168,17 +179,30 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
     var searching by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var filterSheet by remember { mutableStateOf(false) }
+    // null = fora do modo de seleção.
+    var selected by remember { mutableStateOf<Set<Int>?>(null) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = selected != null) { selected = null }
+    // O que saiu da lista (sync, outra tela) sai da seleção também.
+    LaunchedEffect(entries) {
+        val ids = entries?.map { it.entry.mediaId }?.toSet() ?: return@LaunchedEffect
+        selected = selected?.intersect(ids)
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(
             when {
+                selected != null -> t("{0} selecionadas", selected!!.size)
                 other != null && kind == MediaKind.ANIME -> t("Anime de {0}", other.name)
                 other != null -> t("Mangá de {0}", other.name)
                 kind == MediaKind.ANIME -> t("Anime")
                 else -> t("Mangá")
             },
-            onBack = nav::back,
+            onBack = { if (selected != null) selected = null else nav.back() },
         ) {
+            if (other == null && selected == null) IconButton(onClick = { selected = emptySet() }) {
+                Icon(Icons.Outlined.Checklist, t("Selecionar"))
+            }
             dev.viko.listaanimes.ui.components.LayoutToggle(s.gridLayout) { vm.toggleGrid(!s.gridLayout) }
             IconButton(onClick = { searching = !searching; if (!searching) vm.query.value = "" }) { Icon(Icons.Outlined.Search, t("Buscar na lista")) }
             IconButton(onClick = { filterSheet = true }) {
@@ -205,6 +229,18 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                 shape = RoundedCornerShape(4.dp),
             )
         }
+        selected?.let { sel ->
+            SelectionActions(kind, sel.size, onStatus = { st ->
+                vm.setStatusMany(entries.orEmpty().filter { it.entry.mediaId in sel }, st); selected = null
+            }, onRemove = { confirmRemove = true })
+        }
+        if (confirmRemove) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(t("Remover {0} da lista?", selected?.size ?: 0)) },
+            text = { Text(t("Não dá para desfazer.")) },
+            confirmButton = { TextButton(onClick = { selected?.let(vm::removeMany); selected = null; confirmRemove = false }) { Text(t("Remover")) } },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(t("Cancelar")) } },
+        )
         error?.let { MessageBar(it) }
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
             val all = entries ?: return@AppRefreshBox dev.viko.listaanimes.ui.components.SkeletonRows()
@@ -214,27 +250,30 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                 s.statusOrder.forEach { st ->
                     val group = filtered.filter { it.entry.status == st }
                     if (group.isEmpty()) return@forEach
-                    item(key = "h-$st") { dev.viko.listaanimes.ui.components.StatusHeader(st, kind, group.size) }
+                    item(key = "h-$st") {
+                        dev.viko.listaanimes.ui.components.StatusHeader(st, kind, group.size,
+                            onToggle = selected?.let { sel -> { selected = dev.viko.listaanimes.domain.Selection.toggleAll(sel, group.map { it.entry.mediaId }) } })
+                    }
                     val plus = (st == ListStatus.CURRENT || st == ListStatus.REPEATING) && other == null
                     if (s.gridLayout) {
                         items(group.chunked(3), key = { "g-${it.first().entry.mediaId}" }) { rowItems ->
                             dev.viko.listaanimes.ui.components.GridRow(rowItems, 3) { row ->
                                 val k = dev.viko.listaanimes.ui.components.coverKey("list", row.entry.mediaId)
-                                dev.viko.listaanimes.ui.components.EntryGridCell(
-                                    row.entry, row.media!!, row.special?.position, k, showPlusOne = plus,
-                                    onClick = { nav.detail(row.entry.mediaId, k) },
+                                Box(Modifier.selectedMark(selected?.contains(row.entry.mediaId) == true)) { dev.viko.listaanimes.ui.components.EntryGridCell(
+                                    row.entry, row.media!!, row.special?.position, k, showPlusOne = plus && selected == null,
+                                    onClick = { val sel = selected; if (sel != null) selected = dev.viko.listaanimes.domain.Selection.toggle(sel, row.entry.mediaId) else nav.detail(row.entry.mediaId, k) },
                                     onIncrement = { vm.increment(row.entry.mediaId) },
                                     onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
-                                )
+                                ) }
                             }
                         }
                     } else items(group, key = { it.entry.mediaId }) { row ->
                         val k = dev.viko.listaanimes.ui.components.coverKey("list", row.entry.mediaId)
-                        Column(Modifier.animateItem()) {
+                        Column(Modifier.animateItem().selectedMark(selected?.contains(row.entry.mediaId) == true)) {
                             EntryRow(
                                 entry = row.entry, media = row.media!!, special = row.special?.position,
-                                showScore = true, showPlusOne = plus, coverKey = k,
-                                onClick = { nav.detail(row.entry.mediaId, k) },
+                                showScore = true, showPlusOne = plus && selected == null, coverKey = k,
+                                onClick = { val sel = selected; if (sel != null) selected = dev.viko.listaanimes.domain.Selection.toggle(sel, row.entry.mediaId) else nav.detail(row.entry.mediaId, k) },
                                 onIncrement = { vm.increment(row.entry.mediaId) },
                                 onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
                             )
@@ -284,5 +323,30 @@ fun <T> FilterGroup(title: String, options: List<Pair<T, String>>, selected: Set
     Text(title, style = MaterialTheme.typography.labelMedium, color = AppTheme.palette.textSecondary, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { (v, label) -> Pill(label, v in selected, { onToggle(v) }, icon = icon?.invoke(v)) }
+    }
+}
+
+/** Destaque de obra selecionada. */
+@Composable
+private fun Modifier.selectedMark(on: Boolean): Modifier {
+    val p = AppTheme.palette
+    return if (on) this.clip(RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.16f)) else this
+}
+
+/** Ações da seleção: mudar o status de todas ou remover. */
+@Composable
+private fun SelectionActions(kind: MediaKind, count: Int, onStatus: (ListStatus) -> Unit, onRemove: () -> Unit) {
+    val p = AppTheme.palette
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Box {
+            TextButton(enabled = count > 0, onClick = { menu = true }) { Text(t("Mudar status"), color = if (count > 0) p.accent else p.textTertiary) }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                ListStatus.displayOrder.forEach { st ->
+                    DropdownMenuItem(text = { Text(st.label(kind)) }, onClick = { menu = false; onStatus(st) })
+                }
+            }
+        }
+        TextButton(enabled = count > 0, onClick = onRemove) { Text(t("Remover"), color = if (count > 0) p.textSecondary else p.textTertiary) }
     }
 }

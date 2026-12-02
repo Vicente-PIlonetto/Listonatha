@@ -671,5 +671,9 @@
  "ep. {0} em {1}": "第{0}集 {1}后",
  "faltam {0} ep.": "还剩{0}集",
  "faltam {0} cap.": "还剩{0}章",
- "Assistindo": "在看"
+ "Assistindo": "在看",
+ "Selecionar": "选择",
+ "Mudar status": "更改状态",
+ "Remover {0} da lista?": "从列表移除{0}项？",
+ "{0} selecionadas": "已选{0}项"
 }
