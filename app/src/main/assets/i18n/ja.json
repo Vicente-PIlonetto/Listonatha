@@ -651,5 +651,8 @@
  "Baixar": "ダウンロード",
  "Não foi possível compartilhar a imagem.": "画像を共有できませんでした。",
  "Capa": "カバー",
- "Ver todas ({0})": "すべて表示 ({0})"
+ "Ver todas ({0})": "すべて表示 ({0})",
+ "Curtido por": "いいねした人",
+ "Ninguém curtiu ainda.": "まだいいねはありません。",
+ "Não foi possível carregar.": "読み込めませんでした。"
 }

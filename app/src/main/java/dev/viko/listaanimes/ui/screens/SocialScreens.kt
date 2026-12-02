@@ -360,7 +360,7 @@ private fun ReplyRow(r: ReplyItem, mine: Boolean, onUser: (UserRef) -> Unit, onL
             MarkdownView(r.text, Modifier.padding(top = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (mine) TextButton(onClick = onDelete) { Text(t("Apagar"), color = p.textTertiary, style = MaterialTheme.typography.labelMedium) }
-                LikeButton(r.isLiked, r.likeCount, onLike)
+                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
             }
         }
     }

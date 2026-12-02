@@ -66,6 +66,18 @@ class SocialRepository(private val api: AniListApi) {
         api.run(api.apollo.mutation(ToggleLikeMutation(id, LikeableType.safeValueOf(target.name))))
     }
 
+    /** Quem curtiu uma atividade ou resposta. */
+    suspend fun likes(id: Int, target: LikeTarget): List<UserRef> = when (target) {
+        LikeTarget.ACTIVITY -> api.run(api.apollo.query(dev.viko.listaanimes.graphql.ActivityLikesQuery(id))).Activity?.let { a ->
+            a.onListActivity?.likes?.mapNotNull { it?.userRef?.toRef() }
+                ?: a.onTextActivity?.likes?.mapNotNull { it?.userRef?.toRef() }
+                ?: a.onMessageActivity?.likes?.mapNotNull { it?.userRef?.toRef() }
+        }.orEmpty()
+        LikeTarget.ACTIVITY_REPLY -> api.run(api.apollo.query(dev.viko.listaanimes.graphql.ReplyLikesQuery(id))).ActivityReply?.likes
+            .orEmpty().mapNotNull { it?.userRef?.toRef() }
+        else -> emptyList()
+    }
+
     suspend fun postStatus(text: String) {
         api.run(api.apollo.mutation(SaveTextActivityMutation(text = text.trim())))
     }

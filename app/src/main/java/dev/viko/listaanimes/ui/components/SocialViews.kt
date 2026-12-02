@@ -83,30 +83,60 @@ fun Avatar(url: Any?, size: Dp, modifier: Modifier = Modifier) {
     )
 }
 
-/** Coração que "pula" ao curtir. */
+/** De onde vem a lista de quem curtiu (atividade ou resposta) e para onde leva cada nome. */
+data class LikesSource(val id: Int, val target: dev.viko.listaanimes.data.repo.LikeTarget, val onUser: (UserRef) -> Unit)
+
+/** Coração que "pula" ao curtir. Com [likes], tocar no número abre a lista de quem curtiu. */
 @Composable
-fun LikeButton(liked: Boolean, count: Int, onToggle: () -> Unit) {
+fun LikeButton(liked: Boolean, count: Int, onToggle: () -> Unit, likes: LikesSource? = null) {
     val p = AppTheme.palette
     val scale = remember { Animatable(1f) }
     var first by remember { mutableStateOf(true) }
+    var showLikes by remember { mutableStateOf(false) }
     LaunchedEffect(liked) {
         if (first) { first = false; return@LaunchedEffect }
         scale.snapTo(0.6f)
         scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
     }
-    Row(
-        Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            if (liked) t("Descurtir") else t("Curtir"),
-            tint = if (liked) p.accent else p.textTertiary,
-            modifier = Modifier.size(17.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
-        )
+    Row(Modifier.clip(RoundedCornerShape(4.dp)), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.clickable(onClick = onToggle).padding(start = 8.dp, end = if (count > 0) 2.dp else 8.dp, top = 6.dp, bottom = 6.dp)) {
+            Icon(
+                if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                if (liked) t("Descurtir") else t("Curtir"),
+                tint = if (liked) p.accent else p.textTertiary,
+                modifier = Modifier.size(17.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+            )
+        }
         if (count > 0) {
-            Spacer(Modifier.width(4.dp))
-            AnimatedProgressText("$count", Mono.style(12), if (liked) p.accent else p.textTertiary)
+            Box(
+                Modifier.then(if (likes != null) Modifier.clickable { showLikes = true } else Modifier.clickable(onClick = onToggle))
+                    .padding(start = 2.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            ) { AnimatedProgressText("$count", Mono.style(12), if (liked) p.accent else p.textTertiary) }
+        }
+    }
+    if (showLikes && likes != null) LikesSheet(likes) { showLikes = false }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LikesSheet(src: LikesSource, onDismiss: () -> Unit) {
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val p = AppTheme.palette
+    var users by remember { mutableStateOf<List<UserRef>?>(null) }
+    var error by remember { mutableStateOf(false) }
+    LaunchedEffect(src.id) {
+        try { users = c.social.likes(src.id, src.target) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { error = true }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.background) {
+        Text(t("Curtido por"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        val list = users
+        when {
+            error -> MessageBar(t("Não foi possível carregar."))
+            list == null -> SkeletonRows(3)
+            list.isEmpty() -> EmptyState(t("Ninguém curtiu ainda."))
+            else -> androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(bottom = 24.dp)) {
+                items(list.size) { i -> UserRow(list[i]) { onDismiss(); src.onUser(list[i]) } }
+            }
         }
     }
 }
@@ -216,7 +246,7 @@ fun ActivityRow(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             ReplyCount(item.replyCount, onOpen)
-            LikeButton(item.isLiked, item.likeCount, onLike)
+            LikeButton(item.isLiked, item.likeCount, onLike, LikesSource(item.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY, onUser))
         }
     }
 }

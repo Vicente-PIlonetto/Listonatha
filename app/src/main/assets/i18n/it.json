@@ -651,5 +651,8 @@
  "Baixar": "Scarica",
  "Não foi possível compartilhar a imagem.": "Impossibile condividere l'immagine.",
  "Capa": "Copertina",
- "Ver todas ({0})": "Vedi tutte ({0})"
+ "Ver todas ({0})": "Vedi tutte ({0})",
+ "Curtido por": "Piace a",
+ "Ninguém curtiu ainda.": "Ancora nessun mi piace.",
+ "Não foi possível carregar.": "Impossibile caricare."
 }

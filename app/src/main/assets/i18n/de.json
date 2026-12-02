@@ -651,5 +651,8 @@
  "Baixar": "Herunterladen",
  "Não foi possível compartilhar a imagem.": "Bild konnte nicht geteilt werden.",
  "Capa": "Cover",
- "Ver todas ({0})": "Alle anzeigen ({0})"
+ "Ver todas ({0})": "Alle anzeigen ({0})",
+ "Curtido por": "Gefällt",
+ "Ninguém curtiu ainda.": "Noch keine Likes.",
+ "Não foi possível carregar.": "Konnte nicht geladen werden."
 }

@@ -651,5 +651,8 @@
  "Baixar": "Скачать",
  "Não foi possível compartilhar a imagem.": "Не удалось поделиться изображением.",
  "Capa": "Обложка",
- "Ver todas ({0})": "Показать все ({0})"
+ "Ver todas ({0})": "Показать все ({0})",
+ "Curtido por": "Понравилось",
+ "Ninguém curtiu ainda.": "Пока нет лайков.",
+ "Não foi possível carregar.": "Не удалось загрузить."
 }
