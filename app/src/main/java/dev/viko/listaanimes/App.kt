@@ -11,6 +11,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import dev.viko.listaanimes.data.sync.Notifier
 import dev.viko.listaanimes.data.sync.WorkScheduler
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 class App : Application(), SingletonImageLoader.Factory {
@@ -23,6 +24,7 @@ class App : Application(), SingletonImageLoader.Factory {
         container = AppContainer(this)
         Notifier.createChannels(this)
         WorkScheduler.schedulePeriodic(this)
+        container.appScope.launch { container.selos.refreshIfStale() }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

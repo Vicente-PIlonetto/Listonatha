@@ -1,6 +1,9 @@
 package dev.viko.listaanimes.ui.components
 
 import dev.viko.listaanimes.i18n.t
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VolunteerActivism
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,6 +82,7 @@ fun ProfileHeader(
     top: @Composable RowScope.() -> Unit = {},
     trailing: @Composable () -> Unit = {},
     below: @Composable () -> Unit = {},
+    selos: Set<dev.viko.listaanimes.domain.Selo> = emptySet(),
 ) {
     val p = AppTheme.palette
     val cols = color?.composeColors() ?: listOf(p.accent)
@@ -106,9 +110,32 @@ fun ProfileHeader(
                     style = MaterialTheme.typography.headlineSmall.merge(TextStyle(brush = brush)),
                 )
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                if (selos.isNotEmpty()) SeloRow(selos)
                 below()
             }
             Box(Modifier.padding(bottom = 6.dp)) { trailing() }
+        }
+    }
+}
+
+/** Selos de apoiador e early adopter ao lado do nome. */
+@Composable
+fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
+    val p = AppTheme.palette
+    Row(Modifier.padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        dev.viko.listaanimes.domain.Selo.entries.filter { it in selos }.forEach { selo ->
+            val (icon, label) = when (selo) {
+                dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> Icons.Outlined.WorkspacePremium to t("Early adopter")
+                dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
+            }
+            Row(
+                Modifier.clip(RoundedCornerShape(6.dp)).border(0.75.dp, p.accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(icon, null, tint = p.accent, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(label, style = MaterialTheme.typography.labelSmall, color = p.accent)
+            }
         }
     }
 }

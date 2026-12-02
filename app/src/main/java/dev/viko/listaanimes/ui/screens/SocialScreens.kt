@@ -508,7 +508,9 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val myStyle by c.settings.profileStyle.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.data.settings.ProfileStyle())
             val mine = pr.id == me
+            val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
             dev.viko.listaanimes.ui.components.ProfileHeader(
+                selos = if (vm.secret) emptySet() else selos.of(pr.name),
                 name = pr.name,
                 avatar = if (mine) dev.viko.listaanimes.ui.components.resolveAvatar(ctx, myStyle, pr.avatar) else pr.avatar,
                 banner = if (mine) dev.viko.listaanimes.ui.components.resolveBanner(ctx, myStyle, pr.banner) else pr.banner,
