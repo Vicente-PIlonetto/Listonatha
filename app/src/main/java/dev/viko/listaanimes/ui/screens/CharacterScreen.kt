@@ -264,6 +264,7 @@ private fun roleLabel(r: String) = when (r) {
 /** Easter egg: segurar a foto de um personagem específico mostra outra foto (só existe no APK, fora do repositório). */
 private const val EGG_CHARACTER = 89
 private const val EGG_ASSET = "secret/shinji_extra.jpg"
+private const val EGG_HOLD_MS = 3000L
 
 @Composable
 private fun CharacterPhoto(id: Int, image: String?, name: String) {
@@ -276,7 +277,15 @@ private fun CharacterPhoto(id: Int, image: String?, name: String) {
         targetState = egg && pressed, animationSpec = androidx.compose.animation.core.tween(200), label = "foto",
         modifier = Modifier.size(120.dp, 170.dp).clip(shape).background(p.surfaceAlt)
             .then(if (egg) Modifier.pointerInput(Unit) {
-                detectTapGestures(onPress = { pressed = true; tryAwaitRelease(); pressed = false })
+                // Só troca depois de segurar um bom tempo; soltar antes não mostra nada.
+                detectTapGestures(onPress = {
+                    kotlinx.coroutines.coroutineScope {
+                        val reveal = launch { kotlinx.coroutines.delay(EGG_HOLD_MS); pressed = true }
+                        tryAwaitRelease()
+                        reveal.cancel()
+                        pressed = false
+                    }
+                })
             } else Modifier),
     ) { alt ->
         AsyncImage(if (alt) "file:///android_asset/$EGG_ASSET" else image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
