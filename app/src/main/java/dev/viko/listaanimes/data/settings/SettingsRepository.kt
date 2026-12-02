@@ -121,6 +121,7 @@ class SettingsRepository(private val context: Context) {
         val nData = booleanPreferencesKey("notify_data_change")
         val scheduleAll = booleanPreferencesKey("schedule_show_all")
         val selosJson = stringPreferencesKey("selos_json")
+        val recentSearches = stringPreferencesKey("recent_searches")
         val selosAt = androidx.datastore.preferences.core.longPreferencesKey("selos_at")
         val collapsed = stringSetPreferencesKey("home_collapsed")
         val sortAnime = stringPreferencesKey("list_sort_anime")
@@ -220,6 +221,16 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyRelated(v: Boolean) = context.dataStore.edit { it[K.nRelated] = v }
     suspend fun setNotifyDataChange(v: Boolean) = context.dataStore.edit { it[K.nData] = v }
     suspend fun setScheduleShowAll(v: Boolean) = context.dataStore.edit { it[K.scheduleAll] = v }
+
+    /** Buscas recentes, mais nova primeiro (uma por linha). */
+    val recentSearches: Flow<List<String>> = context.dataStore.data.map { p -> p[K.recentSearches]?.split('\n')?.filter { it.isNotBlank() }.orEmpty() }
+    suspend fun addRecentSearch(q: String) = context.dataStore.edit { p ->
+        val cur = p[K.recentSearches]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+        p[K.recentSearches] = dev.viko.listaanimes.domain.RecentSearches.push(cur, q.replace('\n', ' ')).joinToString("\n")
+    }
+    suspend fun removeRecentSearch(q: String) = context.dataStore.edit { p ->
+        p[K.recentSearches] = p[K.recentSearches]?.split('\n')?.filter { it.isNotBlank() && it != q }.orEmpty().joinToString("\n")
+    }
 
     /** Última cópia do selos.json e quando foi baixada (ms). */
     val selosJson: Flow<String?> = context.dataStore.data.map { it[K.selosJson] }
