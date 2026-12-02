@@ -6,6 +6,21 @@ sealed interface AppLink {
     data class Character(val id: Int) : AppLink
     data class Studio(val id: Int) : AppLink
     data class User(val name: String) : AppLink
+    data object Search : AppLink
+    data object Schedule : AppLink
+    data object MyList : AppLink
+}
+
+/** Atalhos do ícone do app (segurar o ícone no lançador). [id] vai no extra do intent. */
+enum class AppShortcut(val id: String, val link: AppLink) {
+    SEARCH("buscar", AppLink.Search),
+    SCHEDULE("agenda", AppLink.Schedule),
+    MY_LIST("lista", AppLink.MyList);
+
+    companion object {
+        const val EXTRA = "atalho"
+        fun fromExtra(v: String?): AppLink? = entries.firstOrNull { it.id == v }?.link
+    }
 }
 
 /** Links anilist.co/{anime,manga,character,studio,user}/... viram destinos do app; o resto fica com o navegador. */
