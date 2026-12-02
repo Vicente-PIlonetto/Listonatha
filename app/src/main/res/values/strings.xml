@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Listonatha</string>
+    <string name="widget_assistindo">Assistindo</string>
+    <string name="widget_assistindo_desc">O que você está vendo, com +1 direto da tela inicial.</string>
 </resources>
