@@ -650,5 +650,6 @@
  "Sem permissão para salvar.": "保存の権限がありません。",
  "Baixar": "ダウンロード",
  "Não foi possível compartilhar a imagem.": "画像を共有できませんでした。",
- "Capa": "カバー"
+ "Capa": "カバー",
+ "Ver todas ({0})": "すべて表示 ({0})"
 }

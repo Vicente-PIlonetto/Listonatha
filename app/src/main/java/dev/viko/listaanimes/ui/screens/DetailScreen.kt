@@ -514,15 +514,33 @@ private fun InfoBlock(media: Media, d: MediaDetail?, onGenre: (String) -> Unit, 
             }
         }
     }
-    // Gêneros e tags: tocar abre a busca filtrada.
-    val tags = d?.tags?.filter { !it.spoiler }?.sortedByDescending { it.rank }?.take(12).orEmpty()
-    if (media.genres.isNotEmpty() || tags.isNotEmpty()) {
+    // Gêneros em chips; tags em lista com a relevância (%). Tocar abre a busca filtrada.
+    if (media.genres.isNotEmpty()) {
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).enterAnimation(4),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             media.genres.forEach { g -> FilterChip(g, accent = true) { onGenre(g) } }
-            tags.forEach { t -> FilterChip("#" + t.name, accent = false) { onTag(t.name) } }
+        }
+    }
+    val tags = d?.tags?.filter { !it.spoiler }?.sortedByDescending { it.rank }.orEmpty()
+    if (tags.isNotEmpty()) {
+        var all by remember { mutableStateOf(false) }
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).enterAnimation(4)) {
+            Text(t("Tags"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
+            (if (all) tags else tags.take(10)).forEachIndexed { i, tag ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = p.divider, thickness = 0.5.dp)
+                Row(
+                    Modifier.fillMaxWidth().clickable { onTag(tag.name) }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tag.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("${tag.rank}%", style = Mono.style(13), color = p.textSecondary)
+                }
+            }
+            if (!all && tags.size > 10) androidx.compose.material3.TextButton(onClick = { all = true }) {
+                Text(t("Ver todas ({0})", tags.size), color = p.accent)
+            }
         }
     }
 }
