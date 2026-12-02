@@ -281,7 +281,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
 private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listState: androidx.compose.foundation.lazy.LazyListState, onBack: () -> Unit, onImage: (banner: Boolean) -> Unit) {
     val s = LocalSettings.current
     val p = AppTheme.palette
-    Box(Modifier.fillMaxWidth().height(330.dp).clipToBounds()) {
+    Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(330.dp, 0.8f)).clipToBounds()) {
         // Fundo: banner (ou a própria capa) desfocado, com zoom e parallax ao rolar.
         AsyncImage(
             media.banner ?: media.coverLarge, null, contentScale = ContentScale.Crop,

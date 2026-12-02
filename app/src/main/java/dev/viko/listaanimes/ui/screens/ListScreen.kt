@@ -247,6 +247,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
             val all = entries ?: return@AppRefreshBox dev.viko.listaanimes.ui.components.SkeletonRows()
             val filtered = ListLogic.sort(ListLogic.apply(all, filter, query, s.titleLanguage), sort, s.titleLanguage)
+            val cols = dev.viko.listaanimes.ui.components.gridColumns()
             LazyColumn(Modifier.fillMaxSize()) {
                 if (filtered.isEmpty()) item { EmptyState(if (all.isEmpty()) t("Lista vazia.") else t("Nada encontrado com esses filtros.")) }
                 s.statusOrder.forEach { st ->
@@ -258,8 +259,8 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     }
                     val plus = (st == ListStatus.CURRENT || st == ListStatus.REPEATING) && other == null
                     if (s.gridLayout) {
-                        items(group.chunked(3), key = { "g-${it.first().entry.mediaId}" }) { rowItems ->
-                            dev.viko.listaanimes.ui.components.GridRow(rowItems, 3) { row ->
+                        items(group.chunked(cols), key = { "g-${it.first().entry.mediaId}" }) { rowItems ->
+                            dev.viko.listaanimes.ui.components.GridRow(rowItems, cols) { row ->
                                 val k = dev.viko.listaanimes.ui.components.coverKey("list", row.entry.mediaId)
                                 Box(Modifier.selectedMark(selected?.contains(row.entry.mediaId) == true)) { dev.viko.listaanimes.ui.components.EntryGridCell(
                                     row.entry, row.media!!, row.special?.position, k, showPlusOne = plus && selected == null,

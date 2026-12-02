@@ -294,7 +294,7 @@ fun SkeletonActivities(count: Int = 5) {
 @Composable
 fun SkeletonDetail() {
     Column {
-        Box(Modifier.fillMaxWidth().height(330.dp).shimmer()) {
+        Box(Modifier.fillMaxWidth().height(headerHeight(330.dp, 0.8f)).shimmer()) {
             Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.Bottom) {
                 Box(Modifier.width(118.dp).aspectRatio(2f / 3f).clip(CoverShape).background(AppTheme.palette.divider))
                 Spacer(Modifier.width(16.dp))
@@ -314,7 +314,7 @@ fun SkeletonDetail() {
 @Composable
 fun SkeletonProfile() {
     Column {
-        Box(Modifier.fillMaxWidth().height(190.dp).shimmer())
+        Box(Modifier.fillMaxWidth().height(headerHeight(190.dp, 0.4f)).shimmer())
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(92.dp).clip(RoundedCornerShape(22.dp)).shimmer())
             Spacer(Modifier.width(14.dp))

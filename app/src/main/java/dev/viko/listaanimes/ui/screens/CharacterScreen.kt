@@ -105,7 +105,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
 
     LazyColumn(Modifier.fillMaxSize().background(p.background)) {
         item(key = "head") {
-            Box(Modifier.fillMaxWidth().height(300.dp).clipToBounds()) {
+            Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(300.dp, 0.78f)).clipToBounds()) {
                 AsyncImage(
                     ch?.image, null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

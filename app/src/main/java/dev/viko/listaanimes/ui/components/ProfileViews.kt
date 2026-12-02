@@ -88,7 +88,7 @@ fun ProfileHeader(
     val cols = color?.composeColors() ?: listOf(p.accent)
     val brush = if (cols.size > 1) Brush.linearGradient(cols) else Brush.linearGradient(listOf(cols[0], cols[0]))
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(190.dp)) {
+        Box(Modifier.fillMaxWidth().height(headerHeight(190.dp, 0.4f))) {
             if (banner != null) {
                 AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().background(p.surfaceAlt))
             } else {

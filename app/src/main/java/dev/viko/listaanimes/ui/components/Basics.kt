@@ -434,3 +434,19 @@ fun PagerSegmented(pager: androidx.compose.foundation.pager.PagerState, options:
         position = pager.currentPage + pager.currentPageOffsetFraction,
     )
 }
+
+/** Tela deitada (horizontal). */
+@Composable
+fun isLandscape(): Boolean =
+    androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+/** Colunas da grade de capas: 3 no celular em pé; mais quando há largura (capas de ~120 dp, não gigantes). */
+@Composable
+fun gridColumns(): Int = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 130).coerceIn(3, 8)
+
+/** Altura de um topo com imagem: [portrait] em pé; na horizontal, no máximo [fraction] da altura da tela. */
+@Composable
+fun headerHeight(portrait: Dp, fraction: Float): Dp {
+    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    return if (isLandscape()) minOf(portrait, h * fraction) else portrait
+}
