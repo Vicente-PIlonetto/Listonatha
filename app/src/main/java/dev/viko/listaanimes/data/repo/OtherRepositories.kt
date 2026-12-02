@@ -103,6 +103,15 @@ class ReviewRepository(
         db.reviews().upsert(all)
     }
 
+    /** Reviews públicas de qualquer usuário, uma página por vez. Ficam no banco para o leitor abrir. */
+    suspend fun ofUser(userId: Int, page: Int): Pair<List<ReviewWithMedia>, Boolean> {
+        val p = api.run(api.apollo.query(MyReviewsQuery(userId, page))).Page ?: return emptyList<ReviewWithMedia>() to false
+        val uid = settings.viewerIdNow()
+        val rows = p.reviews.orEmpty().filterNotNull().map { ReviewWithMedia(it.reviewFields.toEntity(uid), it.media?.mediaCore?.toMedia()) }
+        db.reviews().upsert(rows.map { it.review })
+        return rows to (p.pageInfo?.hasNextPage == true)
+    }
+
     suspend fun publish(d: ReviewDraft): ReviewEntity {
         val uid = settings.viewerIdNow()
         val r = api.run(api.apollo.mutation(SaveReviewMutation(
