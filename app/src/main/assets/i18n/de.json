@@ -216,7 +216,6 @@
  " cap.": " Kap.",
  "Abrir": "Öffnen",
  "Remover nota": "Wertung entfernen",
- "Toque na metade esquerda para meia estrela.": "Tippe auf die linke Hälfte für einen halben Stern.",
  "{0} estrelas": "{0} Sterne",
  "{0} mês": "{0} Mon.",
  "Descurtir": "Gefällt mir nicht mehr",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "Alle anzeigen ({0})",
  "Curtido por": "Gefällt",
  "Ninguém curtiu ainda.": "Noch keine Likes.",
- "Não foi possível carregar.": "Konnte nicht geladen werden."
+ "Não foi possível carregar.": "Konnte nicht geladen werden.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Tippen oder ziehen. Die linke Hälfte zählt als halber Stern."
 }

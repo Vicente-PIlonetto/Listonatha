@@ -159,4 +159,14 @@ class ScoresTest {
         assertEquals("Gostei muito", t(89, ScoreSystem.SMILEY_7)) // A → 6
         assertEquals("4,5", t(89, ScoreSystem.STARS_5))
     }
+
+    @Test fun starHalvesFollowFinger() {
+        assertEquals(1, Scores.starHalvesAt(0f, 500f))
+        assertEquals(1, Scores.starHalvesAt(-20f, 500f))
+        assertEquals(1, Scores.starHalvesAt(49f, 500f))
+        assertEquals(2, Scores.starHalvesAt(51f, 500f))
+        assertEquals(5, Scores.starHalvesAt(250f, 500f))
+        assertEquals(10, Scores.starHalvesAt(499f, 500f))
+        assertEquals(10, Scores.starHalvesAt(700f, 500f))
+    }
 }

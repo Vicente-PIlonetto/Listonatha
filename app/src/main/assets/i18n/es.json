@@ -216,7 +216,6 @@
  " cap.": " cap.",
  "Abrir": "Abrir",
  "Remover nota": "Quitar nota",
- "Toque na metade esquerda para meia estrela.": "Toca la mitad izquierda para media estrella.",
  "{0} estrelas": "{0} estrellas",
  "{0} mês": "{0} mes",
  "Descurtir": "Ya no me gusta",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "Ver todas ({0})",
  "Curtido por": "Le gusta a",
  "Ninguém curtiu ainda.": "Aún no hay me gusta.",
- "Não foi possível carregar.": "No se pudo cargar."
+ "Não foi possível carregar.": "No se pudo cargar.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Toca o arrastra. La mitad izquierda vale media estrella."
 }

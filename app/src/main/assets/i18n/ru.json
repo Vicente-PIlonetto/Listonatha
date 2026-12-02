@@ -216,7 +216,6 @@
  " cap.": " гл.",
  "Abrir": "Открыть",
  "Remover nota": "Убрать оценку",
- "Toque na metade esquerda para meia estrela.": "Нажмите на левую половину для полузвезды.",
  "{0} estrelas": "{0} звёзд",
  "{0} mês": "{0} мес.",
  "Descurtir": "Не нравится",
@@ -654,5 +653,6 @@
  "Ver todas ({0})": "Показать все ({0})",
  "Curtido por": "Понравилось",
  "Ninguém curtiu ainda.": "Пока нет лайков.",
- "Não foi possível carregar.": "Не удалось загрузить."
+ "Não foi possível carregar.": "Не удалось загрузить.",
+ "Toque ou arraste. A metade esquerda vale meia estrela.": "Нажмите или проведите. Левая половина — ползвезды."
 }
