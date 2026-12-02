@@ -2,6 +2,13 @@ package dev.viko.listaanimes.ui.nav
 
 import androidx.compose.animation.core.animateFloat
 import dev.viko.listaanimes.i18n.t
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
@@ -264,7 +271,12 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     ) {
         // A barra de baixo fica por cima do conteúdo: animar a barra não força remedir a tela.
         // As abas reservam o espaço dela com um padding fixo (veja screen()).
-        Box(Modifier.fillMaxSize().background(p.background)) {
+        // Na horizontal, os botões do Android e o recorte da câmera ficam na lateral: nada da tela vai para baixo deles.
+        Box(
+            Modifier.fillMaxSize().background(p.background).windowInsetsPadding(
+                WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+            ),
+        ) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedScope provides this) {
                     NavHost(
@@ -384,7 +396,9 @@ private fun NavGraphBuilder.screen(
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 },
             ) { content(entry) }
-        } else content(entry)
+        } else if (route.startsWith("image")) content(entry) // tela cheia preta: os controles já evitam a barra
+        // Telas fora das abas: o fim da tela para acima dos botões do Android, em vez de ficar atrás deles.
+        else Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))) { content(entry) }
     }
 }
 
