@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -58,6 +59,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.BrowseParams
+import dev.viko.listaanimes.data.repo.PersonHit
+import dev.viko.listaanimes.data.repo.SearchKind
 import dev.viko.listaanimes.data.repo.SeasonRef
 import dev.viko.listaanimes.data.repo.TagInfo
 import dev.viko.listaanimes.domain.Labels
@@ -326,29 +329,135 @@ fun GenreTagScreen(nav: Nav, initialKind: MediaKind, initialGenre: String? = nul
     }
 }
 
+/** Busca paginada de personagens, staff e estúdios; os resultados valem só para o par (texto, tipo) carregado. */
+class PersonSearchViewModel(private val c: AppContainer) : ViewModel() {
+    val items = MutableStateFlow<List<PersonHit>>(emptyList())
+    val loading = MutableStateFlow(false)
+    val error = MutableStateFlow<String?>(null)
+    val done = MutableStateFlow(false)
+    val key = MutableStateFlow<Pair<String, SearchKind>?>(null)
+    private var page = 0
+    private var job: Job? = null
+
+    fun load(q: String, kind: SearchKind, debounceMs: Long = 0) {
+        val k = q to kind
+        if (k == key.value && items.value.isNotEmpty()) return
+        key.value = k
+        page = 0
+        items.value = emptyList()
+        done.value = false
+        error.value = null
+        job?.cancel()
+        job = viewModelScope.launch {
+            if (debounceMs > 0) delay(debounceMs)
+            nextPageInternal(k)
+        }
+    }
+
+    fun nextPage() {
+        val k = key.value ?: return
+        if (loading.value || done.value) return
+        job = viewModelScope.launch { nextPageInternal(k) }
+    }
+
+    private suspend fun nextPageInternal(k: Pair<String, SearchKind>) {
+        loading.value = true
+        try {
+            val r = c.media.searchPeople(k.second, k.first, page + 1)
+            if (key.value != k) return
+            page++
+            items.value = (items.value + r.items).distinctBy { it.id }
+            done.value = !r.hasNext
+            error.value = null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (key.value == k) error.value = e.toUserMessage()
+        } finally { if (key.value == k) loading.value = false }
+    }
+}
+
+@Composable
+private fun PersonList(vm: PersonSearchViewModel, expected: Pair<String, SearchKind>, onClick: (PersonHit) -> Unit) {
+    val key by vm.key.collectAsStateWithLifecycle()
+    val items by vm.items.collectAsStateWithLifecycle()
+    val loading by vm.loading.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
+    // Uma rolagem por aba: trocar de Personagens para Staff volta ao topo.
+    val state = remember(expected.second) { LazyListState() }
+    EndReached(state) { vm.nextPage() }
+    val shown = if (key == expected) items else emptyList()
+    LazyColumn(Modifier.fillMaxSize(), state = state) {
+        item { RateLimitNotice() }
+        if (key == expected) error?.let { item { MessageBar(it) } }
+        items(shown, key = { it.id }) { h ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onClick(h) }.padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (expected.second != SearchKind.STUDIO) {
+                    dev.viko.listaanimes.ui.components.Avatar(h.image, 44.dp)
+                    Spacer(Modifier.width(14.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(h.name, style = MaterialTheme.typography.bodyLarge)
+                    h.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary) }
+                }
+            }
+        }
+        val ready = key == expected
+        if (ready && !loading && shown.isEmpty() && error == null) item { EmptyState(t("Nada encontrado.")) }
+        if (!ready || loading) item { dev.viko.listaanimes.ui.components.SkeletonRows(if (shown.isEmpty()) 6 else 2) }
+    }
+}
+
 @Composable
 fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     val vm = appViewModel(key = "search") { PagedBrowseViewModel(it) }
-    var kind by remember { mutableStateOf(initialKind) }
+    val people = appViewModel(key = "search-people") { PersonSearchViewModel(it) }
+    var kind by remember { mutableStateOf(if (initialKind == MediaKind.ANIME) SearchKind.ANIME else SearchKind.MANGA) }
     var q by remember { mutableStateOf("") }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(q, kind) {
-        if (q.trim().length >= 2) vm.load(BrowseParams(kind, listOf("SEARCH_MATCH", "POPULARITY_DESC"), search = q.trim()), debounceMs = 450)
+        val text = q.trim()
+        if (text.length < 2) return@LaunchedEffect
+        when (kind) {
+            SearchKind.ANIME, SearchKind.MANGA -> vm.load(
+                BrowseParams(if (kind == SearchKind.ANIME) MediaKind.ANIME else MediaKind.MANGA, listOf("SEARCH_MATCH", "POPULARITY_DESC"), search = text),
+                debounceMs = 450,
+            )
+            else -> people.load(text, kind, debounceMs = 450)
+        }
     }
+    val labels = listOf(
+        SearchKind.ANIME to t("Anime"), SearchKind.MANGA to t("Mangá"), SearchKind.CHARACTER to t("Personagens"),
+        SearchKind.STAFF to t("Staff"), SearchKind.STUDIO to t("Estúdios"),
+    )
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Buscar"), onBack = nav::back) { GridButton() }
+        TopBar(t("Buscar"), onBack = nav::back) { if (kind == SearchKind.ANIME || kind == SearchKind.MANGA) GridButton() }
         OutlinedTextField(
             value = q, onValueChange = { q = it }, singleLine = true,
-            placeholder = { Text(if (kind == MediaKind.ANIME) t("Título do anime") else t("Título do mangá")) },
+            placeholder = { Text(t("Buscar")) },
             trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Default.Close, t("Limpar")) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {}),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).focusRequester(focus),
             shape = RoundedCornerShape(4.dp),
         )
-        Segmented(listOf(t("Anime"), t("Mangá")), kind.ordinal, { kind = MediaKind.entries[it] }, Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        if (q.trim().length < 2) EmptyState(t("Digite pelo menos duas letras.")) else PagedList(vm, nav)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            labels.forEach { (k, label) -> Pill(label, kind == k, { kind = k }) }
+        }
+        val text = q.trim()
+        if (text.length < 2) EmptyState(t("Digite pelo menos duas letras."))
+        else if (kind == SearchKind.ANIME || kind == SearchKind.MANGA) PagedList(vm, nav)
+        else PersonList(people, text to kind) { h ->
+            when (kind) {
+                SearchKind.CHARACTER -> nav.character(h.id)
+                else -> h.url?.let { u -> runCatching { uri.openUri(u) } }
+            }
+        }
     }
 }
 

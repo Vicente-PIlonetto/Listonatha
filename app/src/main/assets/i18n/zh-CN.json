@@ -637,5 +637,8 @@
  "Anime de {0}": "{0} 的动画",
  "Mangá de {0}": "{0} 的漫画",
  "Abrir lista completa de anime": "打开完整动画列表",
- "Abrir lista completa de mangá": "打开完整漫画列表"
+ "Abrir lista completa de mangá": "打开完整漫画列表",
+ "Staff": "制作人员",
+ "Estúdios": "工作室",
+ "Favoritos · {0}": "收藏 · {0}"
 }

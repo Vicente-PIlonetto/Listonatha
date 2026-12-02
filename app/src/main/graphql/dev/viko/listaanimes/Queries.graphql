@@ -168,3 +168,24 @@ query CharacterDetail($id: Int!) {
     }
   }
 }
+
+query SearchCharacters($search: String!, $page: Int!) {
+  Page(page: $page, perPage: 30) {
+    pageInfo { hasNextPage }
+    characters(search: $search, sort: [SEARCH_MATCH]) { id name { full } image { medium } }
+  }
+}
+
+query SearchStaff($search: String!, $page: Int!) {
+  Page(page: $page, perPage: 30) {
+    pageInfo { hasNextPage }
+    staff(search: $search, sort: [SEARCH_MATCH]) { id name { full } image { medium } siteUrl primaryOccupations }
+  }
+}
+
+query SearchStudios($search: String!, $page: Int!) {
+  Page(page: $page, perPage: 30) {
+    pageInfo { hasNextPage }
+    studios(search: $search, sort: [SEARCH_MATCH]) { id name favourites }
+  }
+}
