@@ -106,8 +106,8 @@ import java.util.Locale
 fun ActivityItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 fun ReplyItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 
-class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null) :
-    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId) }) {
+class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false) :
+    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, postsOnly) }) {
     val message = MutableStateFlow<String?>(null)
 
     fun like(item: ActivityItem) = viewModelScope.launch {
@@ -479,7 +479,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
     val follows by vm.follows.collectAsStateWithLifecycle()
     val me = LocalViewerId.current
     val p = AppTheme.palette
-    var tab by remember { mutableStateOf(if (vm.secret) 3 else 0) }
+    var tab by remember { mutableStateOf(if (vm.secret) 4 else 0) }
     val pr = profile
     if (pr == null) {
         Column(Modifier.fillMaxSize()) {
@@ -489,6 +489,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
         return
     }
     val feed = appViewModel(key = "feed-user-${pr.id}") { FeedViewModel(it, following = false, userId = pr.id) }
+    val posts = appViewModel(key = "posts-user-${pr.id}") { FeedViewModel(it, following = false, userId = pr.id, postsOnly = true) }
     val reviews = appViewModel(key = "reviews-user-${pr.id}") { UserReviewsViewModel(it, pr.id) }
     val state = rememberLazyListState()
     val cc = dev.viko.listaanimes.ui.nav.LocalContainer.current
@@ -557,31 +558,31 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             error?.let { MessageBar(it) }
             // Cinco abas não cabem em telas estreitas: a fileira rola para o lado.
             Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                Segmented(listOf(t("Atividade"), t("Lista"), t("Reviews"), t("Favoritos"), t("Sobre")), tab, {
+                Segmented(listOf(t("Atividade"), t("Postagens"), t("Lista"), t("Reviews"), t("Favoritos"), t("Sobre")), tab, {
                     tab = it
-                    if (it == 1 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
-                    if (it == 2 && !vm.secret && reviews.items.value == null) reviews.nextPage()
+                    if (it == 2 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
+                    if (it == 3 && !vm.secret && reviews.items.value == null) reviews.nextPage()
                 }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
             }
             ThinDivider()
         }
         when (tab) {
-            0 -> if (vm.secret) LazyColumn(Modifier.fillMaxSize(), state = state) {
+            0, 1 -> if (vm.secret) LazyColumn(Modifier.fillMaxSize(), state = state) {
                 item { header() }
                 item { EmptyState(t("Nada por aqui. Só pirulito.")) }
-            } else FeedList(feed, nav) { header() }
+            } else androidx.compose.runtime.key(tab) { FeedList(if (tab == 0) feed else posts, nav) { header() } }
             else -> LazyColumn(Modifier.fillMaxSize(), state = state) {
                 item { header() }
                 when (tab) {
-                    1 -> item { ProfileList(vm, nav) }
-                    2 -> item { if (vm.secret) EmptyState(t("Nenhuma review.")) else ProfileReviews(reviews, nav, mine = pr.id == me) }
-                    3 -> item {
+                    2 -> item { ProfileList(vm, nav) }
+                    3 -> item { if (vm.secret) EmptyState(t("Nenhuma review.")) else ProfileReviews(reviews, nav, mine = pr.id == me) }
+                    4 -> item {
                         if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
-                    4 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }

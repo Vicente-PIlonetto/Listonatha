@@ -23,10 +23,10 @@ fragment ReplyFields on ActivityReply {
   user { ...UserRef }
 }
 
-query Feed($page: Int!, $following: Boolean, $global: Boolean, $userId: Int) {
+query Feed($page: Int!, $following: Boolean, $global: Boolean, $userId: Int, $types: [ActivityType]) {
   Page(page: $page, perPage: 25) {
     pageInfo { hasNextPage }
-    activities(isFollowing: $following, hasRepliesOrTypeText: $global, userId: $userId, sort: [ID_DESC]) {
+    activities(isFollowing: $following, hasRepliesOrTypeText: $global, userId: $userId, type_in: $types, sort: [ID_DESC]) {
       ...ActivityFields
     }
   }
