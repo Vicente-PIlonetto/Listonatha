@@ -7,6 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.RateReview
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.PersonAddAlt1
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.foundation.horizontalScroll
@@ -354,6 +360,37 @@ fun ConfirmDelete(onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
 )
 
 @Composable
+private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val p = AppTheme.palette
+    val tabs = listOf(
+        Icons.Outlined.DynamicFeed to t("Atividade"),
+        Icons.Outlined.ChatBubbleOutline to t("Postagens"),
+        Icons.AutoMirrored.Outlined.ViewList to t("Lista"),
+        Icons.Outlined.RateReview to t("Reviews"),
+        Icons.Outlined.FavoriteBorder to t("Favoritos"),
+        Icons.Outlined.Info to t("Sobre"),
+    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        tabs.forEachIndexed { i, (icon, label) ->
+            val sel = i == selected
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (sel) p.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable { onSelect(i) }.padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(icon, null, tint = if (sel) p.accent else p.textTertiary, modifier = Modifier.size(20.dp))
+                Text(
+                    label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary,
+                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProfileReviews(vm: UserReviewsViewModel, nav: Nav, mine: Boolean) {
     val items by vm.items.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -564,13 +601,11 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             }
             Spacer(Modifier.height(12.dp))
             error?.let { MessageBar(it) }
-            // Cinco abas não cabem em telas estreitas: a fileira rola para o lado.
-            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                Segmented(listOf(t("Atividade"), t("Postagens"), t("Lista"), t("Reviews"), t("Favoritos"), t("Sobre")), tab, {
-                    tab = it
-                    if (it == 2 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
-                    if (it == 3 && !vm.secret && reviews.items.value == null) reviews.nextPage()
-                }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+            // Seis abas de largura igual (ícone + nome), todas à vista, sem rolar.
+            ProfileTabs(tab) {
+                tab = it
+                if (it == 2 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
+                if (it == 3 && !vm.secret && reviews.items.value == null) reviews.nextPage()
             }
             ThinDivider()
         }
