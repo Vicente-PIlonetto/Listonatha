@@ -319,8 +319,9 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
 
         quick?.let { m ->
             val current = statusMap[m.id]
+            val quickRow by remember(m.id) { c.lists.observeEntry(m.id) }.collectAsStateWithLifecycle(initialValue = null)
             QuickStatusSheet(
-                media = m, current = current,
+                media = m, current = current, progress = quickRow?.entry?.progress,
                 onDismiss = { quick = null },
                 onPick = { st ->
                     quick = null

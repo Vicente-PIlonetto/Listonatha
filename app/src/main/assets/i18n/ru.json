@@ -667,5 +667,8 @@
  "Links do AniList": "Ссылки AniList",
  "Abrir links do AniList no app": "Открывать ссылки AniList в приложении",
  "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "В Android включите «Открывать поддерживаемые ссылки» и отметьте anilist.co.",
- "Buscas recentes": "Недавние запросы"
+ "Buscas recentes": "Недавние запросы",
+ "ep. {0} em {1}": "эп. {0} через {1}",
+ "faltam {0} ep.": "осталось {0} эп.",
+ "faltam {0} cap.": "осталось {0} гл."
 }

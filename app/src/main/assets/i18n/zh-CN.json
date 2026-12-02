@@ -667,5 +667,8 @@
  "Links do AniList": "AniList 链接",
  "Abrir links do AniList no app": "在应用中打开 AniList 链接",
  "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "在 Android 中开启“打开支持的链接”并勾选 anilist.co。",
- "Buscas recentes": "最近搜索"
+ "Buscas recentes": "最近搜索",
+ "ep. {0} em {1}": "第{0}集 {1}后",
+ "faltam {0} ep.": "还剩{0}集",
+ "faltam {0} cap.": "还剩{0}章"
 }
