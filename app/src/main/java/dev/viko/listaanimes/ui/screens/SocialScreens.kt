@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -350,6 +352,33 @@ fun ConfirmDelete(onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
 )
 
 @Composable
+private fun ProfileReviews(vm: UserReviewsViewModel, nav: Nav, mine: Boolean) {
+    val items by vm.items.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
+    val loading by vm.loading.collectAsStateWithLifecycle()
+    val s = dev.viko.listaanimes.ui.components.LocalSettings.current
+    val p = AppTheme.palette
+    Column {
+        error?.let { MessageBar(it) }
+        val list = items
+        when {
+            list == null -> dev.viko.listaanimes.ui.components.SkeletonRows(3)
+            list.isEmpty() -> EmptyState(t("Nenhuma review."))
+            else -> list.forEach { row ->
+                row.media?.let { Text(it.title(s.titleLanguage), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) }
+                ReviewRow(row.review, mine = mine) { nav.reviewRead(row.review.id) }
+                ThinDivider()
+            }
+        }
+        if (list != null && list.isNotEmpty() && vm.canLoadMore()) {
+            TextButton(onClick = vm::nextPage, enabled = !loading, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(t("Carregar mais"), color = p.accent)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReplyRow(r: ReplyItem, mine: Boolean, onUser: (UserRef) -> Unit, onLike: () -> Unit, onDelete: () -> Unit) {
     val p = AppTheme.palette
     Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 10.dp, bottom = 2.dp)) {
@@ -367,6 +396,34 @@ private fun ReplyRow(r: ReplyItem, mine: Boolean, onUser: (UserRef) -> Unit, onL
 }
 
 // ---------------- Perfil ----------------
+
+class UserReviewsViewModel(private val c: AppContainer, private val userId: Int) : ViewModel() {
+    val items = MutableStateFlow<List<dev.viko.listaanimes.data.db.ReviewWithMedia>?>(null)
+    val error = MutableStateFlow<String?>(null)
+    val loading = MutableStateFlow(false)
+    private var page = 0
+    private var hasNext = true
+
+    fun canLoadMore() = hasNext
+
+    fun nextPage() {
+        if (loading.value || !hasNext) return
+        loading.value = true
+        viewModelScope.launch {
+            try {
+                val (rows, next) = c.reviews.ofUser(userId, page + 1)
+                page++; hasNext = next
+                items.value = (items.value.orEmpty() + rows).distinctBy { it.review.id }
+                error.value = null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error.value = e.toUserMessage()
+                if (items.value == null) items.value = emptyList()
+            } finally { loading.value = false }
+        }
+    }
+}
 
 class ProfileViewModel(private val c: AppContainer, private val userId: Int?, private val name: String?) : ViewModel() {
     val profile = MutableStateFlow<UserProfileData?>(null)
@@ -422,7 +479,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
     val follows by vm.follows.collectAsStateWithLifecycle()
     val me = LocalViewerId.current
     val p = AppTheme.palette
-    var tab by remember { mutableStateOf(if (vm.secret) 2 else 0) }
+    var tab by remember { mutableStateOf(if (vm.secret) 3 else 0) }
     val pr = profile
     if (pr == null) {
         Column(Modifier.fillMaxSize()) {
@@ -432,6 +489,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
         return
     }
     val feed = appViewModel(key = "feed-user-${pr.id}") { FeedViewModel(it, following = false, userId = pr.id) }
+    val reviews = appViewModel(key = "reviews-user-${pr.id}") { UserReviewsViewModel(it, pr.id) }
     val state = rememberLazyListState()
     val cc = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val myStyleTop by cc.settings.profileStyle.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.data.settings.ProfileStyle())
@@ -492,10 +550,14 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             }
             Spacer(Modifier.height(12.dp))
             error?.let { MessageBar(it) }
-            Segmented(listOf(t("Atividade"), t("Lista"), t("Favoritos"), t("Sobre")), tab, {
-                tab = it
-                if (it == 1 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
-            }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+            // Cinco abas não cabem em telas estreitas: a fileira rola para o lado.
+            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                Segmented(listOf(t("Atividade"), t("Lista"), t("Reviews"), t("Favoritos"), t("Sobre")), tab, {
+                    tab = it
+                    if (it == 1 && vm.list.value == null) vm.loadList(MediaKind.ANIME)
+                    if (it == 2 && !vm.secret && reviews.items.value == null) reviews.nextPage()
+                }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+            }
             ThinDivider()
         }
         when (tab) {
@@ -507,13 +569,14 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 item { header() }
                 when (tab) {
                     1 -> item { ProfileList(vm, nav) }
-                    2 -> item {
+                    2 -> item { if (vm.secret) EmptyState(t("Nenhuma review.")) else ProfileReviews(reviews, nav, mine = pr.id == me) }
+                    3 -> item {
                         if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
-                    3 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    4 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }
