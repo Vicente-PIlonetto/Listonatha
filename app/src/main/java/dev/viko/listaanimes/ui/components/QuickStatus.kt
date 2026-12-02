@@ -33,7 +33,17 @@ import androidx.compose.ui.unit.dp
 import dev.viko.listaanimes.domain.Labels
 import dev.viko.listaanimes.domain.ListStatus
 import dev.viko.listaanimes.domain.Media
+import dev.viko.listaanimes.domain.MediaKind
 import dev.viko.listaanimes.ui.theme.AppTheme
+
+/** "faltam 4 ep. · ep. 9 em 2 d": quanto falta (se está na lista) e quando sai o próximo. null = nada útil a dizer. */
+fun quickInfo(media: Media, progress: Int?, nowSec: Long): String? {
+    val manga = media.kind == MediaKind.MANGA
+    val left = if (progress != null) media.total?.minus(progress)?.takeIf { it > 0 } else null
+    val next = if (!manga) media.nextEpisode?.let { ep -> media.nextAiringAt?.takeIf { it > nowSec }?.let { t("ep. {0} em {1}", ep, countdown(it - nowSec)) } } else null
+    val parts = listOfNotNull(left?.let { if (manga) t("faltam {0} cap.", it) else t("faltam {0} ep.", it) }, next)
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
 
 /** Mudar o status sem abrir a obra: "já vi", "quero ver", etc. */
 @Composable
@@ -45,6 +55,7 @@ fun QuickStatusSheet(
     onRemove: () -> Unit,
     onOpen: () -> Unit,
     onScore: (() -> Unit)? = null,
+    progress: Int? = null,
 ) {
     val s = LocalSettings.current
     val p = AppTheme.palette
@@ -65,6 +76,9 @@ fun QuickStatusSheet(
                         listOfNotNull(Labels.format(media.format).takeIf { it.isNotEmpty() }, media.total?.let { "${it}" + if (media.kind.name == "ANIME") t(" ep.") else t(" cap.") }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                     )
+                    quickInfo(media, progress, System.currentTimeMillis() / 1000)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = p.accent)
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))

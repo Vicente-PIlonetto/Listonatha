@@ -667,5 +667,8 @@
  "Links do AniList": "Liens AniList",
  "Abrir links do AniList no app": "Ouvrir les liens AniList dans l'app",
  "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "Dans Android, activez \"Ouvrir les liens compatibles\" et cochez anilist.co.",
- "Buscas recentes": "Recherches récentes"
+ "Buscas recentes": "Recherches récentes",
+ "ep. {0} em {1}": "ép. {0} dans {1}",
+ "faltam {0} ep.": "encore {0} ép.",
+ "faltam {0} cap.": "encore {0} ch."
 }

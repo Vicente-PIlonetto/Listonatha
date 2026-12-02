@@ -667,5 +667,8 @@
  "Links do AniList": "AniListのリンク",
  "Abrir links do AniList no app": "AniListのリンクをアプリで開く",
  "No Android, ative \"Abrir links compatíveis\" e marque anilist.co.": "Androidで「対応リンクを開く」をオンにして anilist.co を選択してください。",
- "Buscas recentes": "最近の検索"
+ "Buscas recentes": "最近の検索",
+ "ep. {0} em {1}": "第{0}話まで{1}",
+ "faltam {0} ep.": "残り{0}話",
+ "faltam {0} cap.": "残り{0}章"
 }
