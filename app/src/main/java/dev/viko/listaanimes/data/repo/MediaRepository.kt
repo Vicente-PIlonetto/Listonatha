@@ -245,6 +245,22 @@ class MediaRepository(
 
     // ---------- Gêneros e tags ----------
 
+    suspend fun searchPeople(kind: SearchKind, q: String, page: Int): Paged<PersonHit> = when (kind) {
+        SearchKind.CHARACTER -> {
+            val p = api.run(api.apollo.query(dev.viko.listaanimes.graphql.SearchCharactersQuery(q, page))).Page
+            Paged(p?.characters.orEmpty().filterNotNull().map { PersonHit(it.id, it.name?.full.orEmpty(), it.image?.medium, null, null) }, p?.pageInfo?.hasNextPage == true)
+        }
+        SearchKind.STAFF -> {
+            val p = api.run(api.apollo.query(dev.viko.listaanimes.graphql.SearchStaffQuery(q, page))).Page
+            Paged(p?.staff.orEmpty().filterNotNull().map { PersonHit(it.id, it.name?.full.orEmpty(), it.image?.medium, it.primaryOccupations?.firstOrNull(), it.siteUrl) }, p?.pageInfo?.hasNextPage == true)
+        }
+        SearchKind.STUDIO -> {
+            val p = api.run(api.apollo.query(dev.viko.listaanimes.graphql.SearchStudiosQuery(q, page))).Page
+            Paged(p?.studios.orEmpty().filterNotNull().map { PersonHit(it.id, it.name, null, t("Favoritos · {0}", it.favourites), "https://anilist.co/studio/${it.id}") }, p?.pageInfo?.hasNextPage == true)
+        }
+        else -> Paged(emptyList(), false)
+    }
+
     suspend fun character(id: Int): CharacterInfo {
         val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.CharacterDetailQuery(id))).Character ?: error(t("Personagem não encontrado"))
         val b = c.dateOfBirth

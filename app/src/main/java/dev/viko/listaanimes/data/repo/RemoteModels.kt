@@ -92,3 +92,8 @@ data class GenresTags(val genres: List<String>, val tags: List<TagInfo>)
 
 @Serializable
 data class RecommendationGroup(val because: Media, val scoreRaw: Int, val special: Int?, val items: List<Media>)
+
+enum class SearchKind { ANIME, MANGA, CHARACTER, STAFF, STUDIO }
+
+/** Resultado de busca de personagem, staff ou estúdio. */
+data class PersonHit(val id: Int, val name: String, val image: String?, val subtitle: String?, val url: String?)
