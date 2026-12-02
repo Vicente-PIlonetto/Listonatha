@@ -70,6 +70,8 @@ data class Settings(
     val notifyEpisodes: Boolean = false,
     val notifyRelated: Boolean = false,
     val notifyDataChange: Boolean = false,
+    /** Alguém que eu sigo terminou uma obra que está na minha lista. */
+    val notifyFriendsDone: Boolean = false,
     val scheduleShowAll: Boolean = false,
     val homeCollapsed: Set<String> = emptySet(),
     /** Ordem das categorias (status), no Início e na lista completa. Sempre com as seis. */
@@ -119,6 +121,8 @@ class SettingsRepository(private val context: Context) {
         val nEpisodes = booleanPreferencesKey("notify_episodes")
         val nRelated = booleanPreferencesKey("notify_related")
         val nData = booleanPreferencesKey("notify_data_change")
+        val nFriends = booleanPreferencesKey("notify_friends_done")
+        val friendsPushedAt = androidx.datastore.preferences.core.longPreferencesKey("friends_pushed_at")
         val scheduleAll = booleanPreferencesKey("schedule_show_all")
         val selosJson = stringPreferencesKey("selos_json")
         val recentSearches = stringPreferencesKey("recent_searches")
@@ -162,6 +166,7 @@ class SettingsRepository(private val context: Context) {
             notifyEpisodes = p[K.nEpisodes] ?: false,
             notifyRelated = p[K.nRelated] ?: false,
             notifyDataChange = p[K.nData] ?: false,
+            notifyFriendsDone = p[K.nFriends] ?: false,
             scheduleShowAll = p[K.scheduleAll] ?: false,
             homeCollapsed = p[K.collapsed] ?: emptySet(),
             statusOrder = parseStatusOrder(p[K.statusOrder]),
@@ -220,6 +225,13 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyEpisodes(v: Boolean) = context.dataStore.edit { it[K.nEpisodes] = v }
     suspend fun setNotifyRelated(v: Boolean) = context.dataStore.edit { it[K.nRelated] = v }
     suspend fun setNotifyDataChange(v: Boolean) = context.dataStore.edit { it[K.nData] = v }
+    suspend fun setNotifyFriendsDone(v: Boolean) = context.dataStore.edit {
+        it[K.nFriends] = v
+        // Ao ligar, começa a contar de agora (não avisa o histórico antigo).
+        if (v) it[K.friendsPushedAt] = System.currentTimeMillis() / 1000
+    }
+    suspend fun friendsPushedAt(): Long = context.dataStore.data.first()[K.friendsPushedAt] ?: 0L
+    suspend fun setFriendsPushedAt(at: Long) = context.dataStore.edit { it[K.friendsPushedAt] = at }
     suspend fun setScheduleShowAll(v: Boolean) = context.dataStore.edit { it[K.scheduleAll] = v }
 
     /** Buscas recentes, mais nova primeiro (uma por linha). */
@@ -283,6 +295,7 @@ class SettingsRepository(private val context: Context) {
         it[K.nEpisodes] = s.notifyEpisodes
         it[K.nRelated] = s.notifyRelated
         it[K.nData] = s.notifyDataChange
+        it[K.nFriends] = s.notifyFriendsDone
         it[K.scheduleAll] = s.scheduleShowAll
         it[K.collapsed] = s.homeCollapsed
         it[K.statusOrder] = normalizeStatusOrder(s.statusOrder).joinToString(",") { st -> st.name }

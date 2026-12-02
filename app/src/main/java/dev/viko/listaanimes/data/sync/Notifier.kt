@@ -60,7 +60,8 @@ object Notifier {
         runCatching { NotificationManagerCompat.from(context).notify(id, b.build()) }
     }
 
-    fun postAniList(context: Context, lines: List<String>) {
+    /** [id] separa grupos (AniList × amigos) para um não apagar o outro na gaveta. */
+    fun postAniList(context: Context, lines: List<String>, id: Int = 42) {
         if (lines.isEmpty() || !hasPermission(context)) return
         val b = NotificationCompat.Builder(context, CH_ANILIST)
             .setSmallIcon(R.drawable.ic_notification)
@@ -72,6 +73,6 @@ object Notifier {
             lines.take(6).forEach { style.addLine(it) }
             b.setContentTitle(t("{0} avisos do AniList", lines.size)).setContentText(lines.first()).setStyle(style)
         }
-        runCatching { NotificationManagerCompat.from(context).notify(42, b.build()) }
+        runCatching { NotificationManagerCompat.from(context).notify(id, b.build()) }
     }
 }

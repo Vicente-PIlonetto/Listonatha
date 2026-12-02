@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.data.sync
 
+import dev.viko.listaanimes.i18n.t
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -117,6 +118,14 @@ class AiringCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
                 }
                 Notifier.postAniList(applicationContext, fresh.map { n -> if (n.kind == "SOCIAL") n.text else listOfNotNull(n.media?.title(lang), n.text).joinToString(" · ") })
                 list.maxOfOrNull { it.createdAt }?.let { c.settings.setNotificationsPushedAt(it) }
+            }
+            if (s.notifyFriendsDone) {
+                val since = c.settings.friendsPushedAt()
+                val feed = c.social.feed(1, following = true).items
+                val mine = c.db.entries().observeIds().first().toSet()
+                val done = dev.viko.listaanimes.domain.FriendCompletions.pick(feed, mine, c.settings.viewerIdNow(), since)
+                Notifier.postAniList(applicationContext, done.map { a -> t("{0} terminou {1}", a.user?.name.orEmpty(), a.media?.title(s.titleLanguage).orEmpty()) }, id = 43)
+                feed.maxOfOrNull { it.createdAt }?.let { if (it > since) c.settings.setFriendsPushedAt(it) }
             }
             Result.success()
         } catch (e: ApiException) {

@@ -487,7 +487,7 @@
  "Grade": "Сетка",
  "Nenhum marcado": "Ничего не выбрано",
  "Desligadas": "Выключены",
- "{0} de 4 ligadas": "Включено {0} из 4",
+ "{0} de {1} ligadas": "Включено {0} из {1}",
  "Exportar e importar": "Экспорт и импорт",
  "Versão {0}": "Версия {0}",
  "Destaque": "Акцент",
@@ -679,5 +679,7 @@
  "Parados há mais de um mês": "Не трогали больше месяца",
  "parado há {0} dias": "не трогали {0} дн.",
  "Largar": "Бросить",
- "Sai hoje": "Выходит сегодня"
+ "Sai hoje": "Выходит сегодня",
+ "Alguém que sigo terminou uma obra da minha lista": "Кто-то из подписок закончил тайтл из моего списка",
+ "{0} terminou {1}": "{0} закончил(а) {1}"
 }
