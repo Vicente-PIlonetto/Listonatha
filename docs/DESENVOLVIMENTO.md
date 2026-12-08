@@ -33,8 +33,8 @@ O token do AniList fica cifrado com AES-GCM, com a chave no Android Keystore. El
 Requisitos: JDK 17 ou 21 e Android SDK com platform 36.
 
 ```bash
-./gradlew assembleRelease        # APK otimizado (R8): app/build/outputs/apk/release/Listonatha-1.0-release.apk (use este no celular)
-./gradlew assembleDebug          # APK de debug: app/build/outputs/apk/debug/Listonatha-1.0-debug.apk (bem mais lento no Compose)
+./gradlew assembleRelease        # APK otimizado (R8): app/build/outputs/apk/release/Listonatha-<versão>-release.apk (use este no celular)
+./gradlew assembleDebug          # APK de debug: app/build/outputs/apk/debug/Listonatha-<versão>-debug.apk (bem mais lento no Compose)
 ./gradlew testDebugUnitTest      # testes unitários
 ./gradlew :app:downloadAnilistApolloSchemaFromIntrospection   # atualiza o schema do AniList
 ```
@@ -53,10 +53,10 @@ No celular, abra o arquivo pela notificação do Tailscale e toque em *Instalar*
 **Via cabo (adb)**
 1. No celular, ative *Opções do desenvolvedor* (toque 7 vezes em *Sobre o telefone > Número da versão*) e depois *Depuração USB*.
 2. Conecte o cabo e aceite a chave no celular.
-3. `adb install -r app/build/outputs/apk/release/Listonatha-1.0-release.apk`
+3. `adb install -r app/build/outputs/apk/release/Listonatha-<versão>-release.apk`
 
 **Copiando o arquivo**
-1. Copie o APK (`Listonatha-1.0-release.apk`) para o celular (cabo, Drive, Telegram etc.) e abra pelo app *Arquivos*.
+1. Copie o APK (`Listonatha-<versão>-release.apk`) para o celular (cabo, Drive, Telegram etc.) e abra pelo app *Arquivos*.
 2. Quando o Android pedir, permita **instalar apps desconhecidos** para o app usado para abrir o APK.
 3. Toque em *Instalar*. Se o Play Protect avisar, escolha *Instalar mesmo assim*.
 
@@ -140,7 +140,7 @@ Regras conferidas no schema do AniList (`SaveReview`, novembro de 2026): resumo 
 Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em obra da lista e social. A permissão (Android 13+) só é pedida quando você liga a primeira.
 - **Episódio novo**: a cada 6 h (só com internet), um worker sincroniza e busca no `airingSchedule` os episódios das próximas 24 h dos animes em *Vendo/Revendo*. Depois agenda um trabalho para o horário de cada episódio. Episódios com até 30 min de diferença saem numa notificação só.
 - **Obra relacionada adicionada** e **Mudança em obra da lista**: vêm das notificações do AniList, filtradas para os tipos não sociais.
-- Xiaomi/Redmi: em *Configurações > Apps > ListaAnimes > Economia de bateria*, escolha *Sem restrições* para os avisos chegarem na hora.
+- Xiaomi/Redmi: em *Configurações > Apps > Listonatha > Economia de bateria*, escolha *Sem restrições* para os avisos chegarem na hora.
 
 ### Backup
 *Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados.
