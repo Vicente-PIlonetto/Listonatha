@@ -28,6 +28,13 @@ O passo a passo para compilar está no [guia de desenvolvimento](docs/DESENVOLVI
 3. Rode os testes antes de enviar: `./gradlew testDebugUnitTest`.
 4. Abra o pull request contra a `main` explicando o que mudou e por quê. A `main` é protegida: toda mudança entra por pull request.
 
+### Verificações automáticas
+
+Todo pull request passa por duas verificações, e só entra na `main` com as duas aprovadas:
+
+- **Testes e compilação**: roda os testes e compila o app. Inclui um teste que confere se todo texto de `t("...")` tem tradução em todos os idiomas.
+- **Commits e arquivos**: os commits não podem ter coautoria nem crédito a ferramentas ou bots, e arquivos privados (`local.properties`, chaves de assinatura) nunca entram no repositório.
+
 ### Estilo
 
 - Kotlin com Jetpack Compose. Siga o estilo dos arquivos vizinhos.
