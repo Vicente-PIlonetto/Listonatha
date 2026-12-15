@@ -143,7 +143,15 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 - Xiaomi/Redmi: em *Configurações > Apps > Listonatha > Economia de bateria*, escolha *Sem restrições* para os avisos chegarem na hora.
 
 ### Backup
-*Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados.
+*Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados. Desde a v1.5.0 (formato 2) o arquivo guarda a conta e a versão do app; restaurar um backup de outra conta pede confirmação.
+
+### Contas
+Cada conta tem os próprios dados locais (notas especiais, rascunhos, fila de envio, estilo do perfil, filtros recentes). Ao trocar de conta, os da conta que saiu vão para a tabela `account_stash` e os da que entrou voltam; o cache do AniList é apagado. A fila só é enviada depois de conferir que o token atual é da conta dona dela (`FlushGuard`).
+
+### Atualizações
+Ao abrir, o app lê `GET /repos/Vicente-PIlonetto/Listonatha/releases` (no máximo a cada 6 h; sem internet usa a última lista). Só releases publicadas contam (sem rascunho e sem pré-release), com tag `v1.2.3`. Até 3 versões atrás: aviso que dá para adiar (uma vez por dia). Mais que isso: tela que só sai atualizando. O APK baixado só é instalado se tiver a mesma assinatura, `versionCode` maior e, quando as notas da release têm uma linha `SHA-256: <hash>`, o mesmo hash.
+
+Publicar uma versão: anexe o APK de release (assinado com a chave da seção abaixo) e coloque nas notas `SHA-256: ` + a saída de `sha256sum Listonatha.apk`. Para testar o aviso no celular, compile com `-PtestVersionName=1.0.0` (bloqueio) ou uma versão 1–3 releases atrás (aviso).
 
 ### Assinatura
 O Android só instala uma atualização por cima se o APK novo tiver **a mesma chave** do instalado. Se a chave se perder, todo mundo precisa desinstalar (e perde as notas especiais) para instalar versões novas. Por isso o release usa um keystore próprio, fora do repositório:

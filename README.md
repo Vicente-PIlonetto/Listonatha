@@ -39,16 +39,78 @@ AniList works well for organizing a list, but on a phone the daily routine needs
 
 ## Features
 
-- **One-tap tracking.** The +1 button logs the next episode or chapter. Home groups titles by *Watching*, *Planning*, *Rewatching* and *Paused*, highlights new episodes, and lets you choose the order of those groups. Long-press any cover to change its status or score without opening it.
-- **Scores your way.** Letter grades (F to A++), 5 stars, colored faces, 0–10 or 0–100, plus special grades from S to SSS+++ for titles that deserve more than the maximum. Two scales can be shown side by side.
-- **Airing schedule.** The week day by day and a monthly calendar with a cover on each day, for your list or for everything airing, with optional new-episode notifications.
-- **Discover.** Trending, this season and next, recommendations based on your highest scores, genre and tag filters (isekai, iyashikei and others), and a random pick. Each title shows where to watch and opens the streaming app directly.
-- **Statistics.** Counts, episodes and chapters, days watched and planned, mean score and score distribution in the scoring system you use, plus statuses, formats and top genres. Works for any public profile.
-- **Reader apps.** If Komikku, Mihon or Aniyomi is installed, the title page offers *Read in* or *Watch in* and opens that app's search with the title filled in.
-- **Social.** Friends' activity with likes, replies and posts, any user's full list with their own score format, the AniList forum by category, and which people you follow also have a title on their list.
-- **Customization.** Light, dark or black theme, accent color and a matching app icon. Profile banner, special colors, animated backgrounds, bio and favorite characters.
-- **Offline first.** Changes made without a connection are stored on the phone and sent to AniList, in the order you made them, as soon as the network is back.
-- **9 languages.** Portuguese, English, Spanish, French, German, Italian, Russian, Japanese and Chinese. Synopses and character descriptions can be translated on the device, without sending the text anywhere.
+<table>
+<tr>
+<td width="80" align="center"><img src="docs/img/icons/acompanhar.svg" width="56" alt="" /></td>
+<td><b>One-tap tracking</b><br/>
+The +1 button logs the next episode or chapter. Home groups titles by <i>Watching</i>, <i>Planning</i>, <i>Rewatching</i> and <i>Paused</i>, highlights new episodes, and lets you choose the order of those groups. Long-press any cover to change its status or score without opening it.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/notas.svg" width="56" alt="" /></td>
+<td><b>Scores your way</b><br/>
+Letter grades (F to A++), 5 stars, colored faces, 0–10 or 0–100, plus special grades from S to SSS+++ for titles that deserve more than the maximum. Two scales can be shown side by side.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/agenda.svg" width="56" alt="" /></td>
+<td><b>Airing schedule</b><br/>
+The week day by day and a monthly calendar with a cover on each day, for your list or for everything airing, with optional new-episode notifications.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/descobrir.svg" width="56" alt="" /></td>
+<td><b>Discover</b><br/>
+Trending, this season and next, recommendations based on your highest scores, genre and tag filters (isekai, iyashikei and others), recent filters one tap away, and a random pick. Each title shows where to watch and opens the streaming app directly.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/estatisticas.svg" width="56" alt="" /></td>
+<td><b>Statistics</b><br/>
+Counts, episodes and chapters, days watched and planned, mean score and score distribution in the scoring system you use, plus statuses, formats and top genres. Works for any public profile.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/leitores.svg" width="56" alt="" /></td>
+<td><b>Reader apps</b><br/>
+If Komikku, Mihon or Aniyomi is installed, the title page offers <i>Read in</i> or <i>Watch in</i> and opens that app's search with the title filled in.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/social.svg" width="56" alt="" /></td>
+<td><b>Social</b><br/>
+Friends' activity with likes, replies and posts, any user's full list with their own score format, every favorite character in a grid, the AniList forum by category, and which people you follow also have a title on their list.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/historico.svg" width="56" alt="" /></td>
+<td><b>Progress history</b><br/>
+Every episode or chapter you log in the app is recorded with its date. The <i>History</i> section on the title page shows when you watched what.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/contas.svg" width="56" alt="" /></td>
+<td><b>Several accounts, kept apart</b><br/>
+Switch accounts without losing anything: special grades, drafts, recent filters and changes not yet sent stay with each account and come back when it logs in again. Nothing from one account ends up in another.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/atualizacao.svg" width="56" alt="" /></td>
+<td><b>Always up to date</b><br/>
+The app tells you when a new version is out and updates itself: it downloads the APK from the releases page, checks its signature and only then installs it. Anyone more than 3 versions behind has to update to keep using it.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/personalizar.svg" width="56" alt="" /></td>
+<td><b>Customization</b><br/>
+Light, dark or black theme, accent color and a matching app icon (or Mimi). Profile banner, special colors, animated backgrounds, bio and favorite characters.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/mimi.svg" width="56" alt="" /></td>
+<td><b>Meet Mimi</b><br/>
+Listonatha's mascot climbs onto the name every time the app opens, is the default icon, and sometimes shows up asleep or peeking around the app. Tap her and see what happens.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/offline.svg" width="56" alt="" /></td>
+<td><b>Offline first</b><br/>
+Changes made without a connection are stored on the phone and sent to AniList, in the order you made them, as soon as the network is back.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/idiomas.svg" width="56" alt="" /></td>
+<td><b>9 languages</b><br/>
+Portuguese, English, Spanish, French, German, Italian, Russian, Japanese and Chinese. Synopses and character descriptions can be translated on the device, without sending the text anywhere.</td>
+</tr>
+</table>
 
 <p align="center">
   <img src="docs/img/descobrir.png" width="23%" alt="Discover" />
@@ -63,7 +125,7 @@ AniList works well for organizing a list, but on a phone the daily routine needs
 2. Open the file on your phone. If Android asks, allow **install unknown apps** for your browser or file manager.
 3. Open Listonatha and tap **Sign in with AniList**.
 
-To update, install the new APK over the old one. Your list, scores and settings are kept.
+After that, the app itself tells you when a new version is out and installs it over the old one, keeping your list, scores and settings. You can also check in *Settings > About > Check for updates*.
 
 ## Usage
 
@@ -133,7 +195,7 @@ Requirements: JDK 17 or 21 and the Android SDK with platform 36.
    ./gradlew assembleDebug     # debug APK (noticeably slower with Compose)
    ```
 
-Without a client ID the app still builds, but the login button stays disabled. Release builds are signed with the debug key on purpose, so a new APK installs over the old one.
+Without a client ID the app still builds, but the login button stays disabled. Release builds are signed with a dedicated keystore kept outside the repository (see "Assinatura" in `docs/DESENVOLVIMENTO.md`); without it they fall back to the debug key, which is fine for testing but not for publishing.
 
 ## Testing
 
@@ -141,11 +203,11 @@ Without a client ID the app still builds, but the login button stays disabled. R
 ./gradlew testDebugUnitTest
 ```
 
-The unit tests cover the domain and data rules: progress and status transitions, score conversion and special grades, the offline change queue, rate limiting, search filters, list ordering, review limits, widget layout and more (184 test cases in 31 test classes).
+The unit tests cover the domain and data rules: progress and status transitions, score conversion and special grades, the offline change queue, rate limiting, search filters, list ordering, review limits, widget layout and more plus account switching, the database migration and the update rules (259 test cases in 43 test classes).
 
 ## Known limitations
 
-- Not published on the Play Store; installation is by APK, and the release is signed with the debug key.
+- Not published on the Play Store; installation is by APK. The app asks for the install-apps permission to update itself.
 - Social actions and favorites need a connection; they are not added to the offline queue (AniList only offers a "toggle" for favorites).
 - AniList does not accept image uploads from third-party apps, so a profile picture or banner picked from the gallery is shown only inside the app.
 - In November 2026 AniList was limiting clients to 30 requests per minute, which makes large first syncs slower.
@@ -153,7 +215,7 @@ The unit tests cover the domain and data rules: progress and status transitions,
 
 ## Privacy
 
-Listonatha only talks to AniList. There are no ads, no accounts of its own and no data collection. Images you pick from the gallery and special grades stay on your phone and can be exported in *Settings > Backup*.
+Listonatha only talks to AniList and, to look for updates, to the GitHub releases page (nothing of yours is sent). There are no ads, no accounts of its own and no data collection. Images you pick from the gallery and special grades stay on your phone and can be exported in *Settings > Backup*.
 
 ## Contributing
 
