@@ -87,3 +87,22 @@ data class ReviewWithMedia(
     @Embedded val review: ReviewEntity,
     @Relation(parentColumn = "mediaId", entityColumn = "id") val media: Media?,
 )
+
+/**
+ * Dados que só existem no aparelho de uma conta que não está ativa (notas especiais, rascunhos,
+ * fila de envio, estilo do perfil, filtros recentes). Voltam para as tabelas normais quando a conta entra de novo.
+ */
+@Entity(tableName = "account_stash", primaryKeys = ["accountId", "kind"])
+data class AccountStash(val accountId: Int, val kind: String, val json: String)
+
+/** Mudança de progresso feita no app: base do histórico de episódios e capítulos. */
+@Entity(tableName = "progress_event", indices = [androidx.room.Index(value = ["accountId", "mediaId"])])
+data class ProgressEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val accountId: Int,
+    val mediaId: Int,
+    val kind: dev.viko.listaanimes.domain.MediaKind,
+    val from: Int,
+    val to: Int,
+    val at: Long,
+)
