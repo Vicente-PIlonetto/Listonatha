@@ -8,6 +8,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -179,7 +180,7 @@ private fun FollowPart(n: Int?, label: String, onClick: () -> Unit) {
 
 /** Fileira de personagens favoritos (foto redonda + nome). */
 @Composable
-fun FavCharacterRow(list: List<dev.viko.listaanimes.data.repo.FavCharacter>, onClick: (Int) -> Unit) {
+fun FavCharacterRow(list: List<dev.viko.listaanimes.data.repo.FavCharacter>, onSeeAll: (() -> Unit)? = null, onClick: (Int) -> Unit) {
     val p = AppTheme.palette
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
@@ -191,6 +192,16 @@ fun FavCharacterRow(list: List<dev.viko.listaanimes.data.repo.FavCharacter>, onC
                 AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop,
                     modifier = Modifier.size(68.dp).clip(RoundedCornerShape(34.dp)).background(p.surfaceAlt))
                 Text(ch.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        // "Ver todos": abre a grade com todos os favoritos (o perfil só traz os primeiros).
+        if (onSeeAll != null) item(key = "all") {
+            Column(Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick = onSeeAll), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(68.dp).clip(RoundedCornerShape(34.dp)).background(p.surfaceAlt), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowForward, null, tint = p.accent)
+                }
+                Text(t("Ver todos"), style = MaterialTheme.typography.labelSmall, color = p.accent,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }

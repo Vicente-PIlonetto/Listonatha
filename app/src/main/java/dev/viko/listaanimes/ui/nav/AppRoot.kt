@@ -144,6 +144,7 @@ class Nav(private val c: NavHostController) {
     fun genres(kind: MediaKind, genre: String? = null, tag: String? = null) =
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
+    fun favCharacters(userId: Int) = c.navigate("favChars/$userId")
     fun studio(id: Int) = c.navigate("studio/$id")
     fun compare(userId: Int, name: String) = c.navigate("compare/$userId?name=${Uri.encode(name)}")
     fun image(cover: String, banner: String?, startOnBanner: Boolean, name: String) =
@@ -492,6 +493,9 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     )) { dev.viko.listaanimes.ui.screens.CompareScreen(nav, it.arguments!!.getInt("userId"), it.arguments!!.getString("name").orEmpty()) }
     screen("studio/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StudioScreen(nav, it.arguments!!.getInt("id"))
+    }
+    screen("favChars/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
+        dev.viko.listaanimes.ui.screens.FavCharactersScreen(nav, it.arguments!!.getInt("userId"))
     }
     screen("character/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.CharacterScreen(nav, it.arguments!!.getInt("id"))

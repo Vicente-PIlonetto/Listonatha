@@ -201,7 +201,7 @@ fun YouScreen(nav: Nav) {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
                 val shown = chars.filter { it.id !in style.hiddenCharacters }
                 SectionHeader(t("Personagens favoritos"), shown.size, action = t("editar"), onAction = { edit = true })
-                if (shown.isNotEmpty()) dev.viko.listaanimes.ui.components.FavCharacterRow(shown) { nav.character(it) }
+                if (shown.isNotEmpty()) dev.viko.listaanimes.ui.components.FavCharacterRow(shown, onSeeAll = profile?.id?.let { id -> { nav.favCharacters(id) } }) { nav.character(it) }
                 if (edit) FavCharactersDialog(chars, style, onDismiss = { edit = false }) { c.settings.setProfileStyle(it) }
             }
             if (favAnime.isNotEmpty()) item(key = "fa") {

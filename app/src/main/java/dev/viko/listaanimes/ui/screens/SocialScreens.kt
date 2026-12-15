@@ -615,7 +615,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     4 -> item {
                         if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
-                        if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
+                        if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters, onSeeAll = { nav.favCharacters(pr.id) }) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
                     5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }

@@ -45,6 +45,15 @@ class SocialRepository(private val api: AniListApi) {
     // ---------- Feed e atividades ----------
 
     /** [postsOnly]: só postagens (status de texto e mensagens no perfil), sem as atualizações de lista. */
+    /** Personagens favoritos de [userId], página a página (foto grande, para a grade). */
+    suspend fun favCharacters(userId: Int, page: Int): Paged<FavCharacter> {
+        val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.FavCharactersQuery(userId = userId, page = page))).User?.favourites?.characters
+        return Paged(
+            c?.nodes.orEmpty().mapNotNull { n -> n?.let { FavCharacter(it.id, it.name?.full ?: return@mapNotNull null, it.image?.large) } },
+            c?.pageInfo?.hasNextPage == true,
+        )
+    }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,
