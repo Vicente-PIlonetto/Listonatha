@@ -33,4 +33,11 @@ object IconRules {
 
     /** Precisa mexer se o ativo não for exatamente o alvo (nenhum, outro, ou mais de um). */
     fun needsChange(active: Set<String>, target: String): Boolean = active != setOf(target)
+
+    /** Mipmap do alias (o padrão .Icon_terracota_l é a Mimi; .Icon_terracota_lo é o contorno terracota claro). */
+    fun mipmapFor(alias: String): String = when (alias) {
+        ".Icon_terracota_l" -> "ic_launcher_mimi"
+        ".Icon_terracota_lo" -> "ic_launcher_terracota_l"
+        else -> "ic_launcher_" + alias.removePrefix(".Icon_")
+    }
 }

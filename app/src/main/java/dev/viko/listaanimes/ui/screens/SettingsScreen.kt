@@ -208,7 +208,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         Box(Modifier.padding(vertical = 12.dp)) {
                             IconPicker(s.iconAccent.takeUnless { mimiIcon }, s.accent, s.iconDark, colored, mimiSelected = mimiIcon, onMimi = { scope.launch { c.settings.setIconMimi() } }) { a -> scope.launch { c.settings.setIconAccent(a) } }
                         }
-                        SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Em alguns celulares o atalho some da tela inicial; é só adicionar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
+                        SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
                         if (dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos) {
                             SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
                         }

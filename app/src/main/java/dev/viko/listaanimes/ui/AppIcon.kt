@@ -24,17 +24,19 @@ object AppIcon {
     private const val MIMI = ".Icon_terracota_l"
 
     /** [ccl]: ícone CCL dos early adopters; [mimi]: ícone da Mimi (padrão). Os dois têm prioridade sobre a cor. [colored]: Mimi colorida no fundo da cor (apoiadores). */
-    fun apply(context: Context, accent: Accent, dark: Boolean, ccl: Boolean = false, mimi: Boolean = false, colored: Boolean = false) {
+    /** Troca o ícone; devolve o alias novo quando trocou (null se já era esse). */
+    fun apply(context: Context, accent: Accent, dark: Boolean, ccl: Boolean = false, mimi: Boolean = false, colored: Boolean = false): String? {
         val pm = context.packageManager
         val target = when { ccl -> CCL; mimi -> MIMI; else -> alias(accent, dark, colored) }
         val all = Accent.entries.flatMap { a -> listOf(false, true).flatMap { d -> listOf(alias(a, d), alias(a, d, colored = true)) } } + CCL + MIMI
         val name = { a: String -> ComponentName(context.packageName, context.packageName + a) }
         // Nada a fazer se só o alvo está ativo (evita o lançador recarregar à toa).
         val active = dev.viko.listaanimes.domain.IconRules.activeAliases(all.associateWith { pm.getComponentEnabledSetting(name(it)) }, manifestDefault = MIMI)
-        if (!dev.viko.listaanimes.domain.IconRules.needsChange(active, target)) return
+        if (!dev.viko.listaanimes.domain.IconRules.needsChange(active, target)) return null
         pm.setComponentEnabledSetting(name(target), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
         all.filter { it != target }.forEach {
             pm.setComponentEnabledSetting(name(it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
         }
+        return target
     }
 }

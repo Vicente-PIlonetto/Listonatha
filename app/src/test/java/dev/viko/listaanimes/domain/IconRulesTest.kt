@@ -41,5 +41,14 @@ class IconRulesTest {
         assertEquals(null, IconRules.useColored(wants = true, supporter = null))
     }
 
+    /** Desenho do atalho fixado na tela inicial: o mesmo mipmap do ícone ativo. */
+    @Test fun mipmapForEachAlias() {
+        assertEquals("ic_launcher_mimi", IconRules.mipmapFor(".Icon_terracota_l"))
+        assertEquals("ic_launcher_terracota_l", IconRules.mipmapFor(".Icon_terracota_lo"))
+        assertEquals("ic_launcher_roxo_d", IconRules.mipmapFor(".Icon_roxo_d"))
+        assertEquals("ic_launcher_azul_l_cor", IconRules.mipmapFor(".Icon_azul_l_cor"))
+        assertEquals("ic_launcher_ccl", IconRules.mipmapFor(".Icon_ccl"))
+    }
+
     private companion object { const val DEFAULT = 0; const val ENABLED = 1; const val DISABLED = 2 }
 }

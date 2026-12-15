@@ -41,7 +41,13 @@ class MainActivity : ComponentActivity() {
             val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
             runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
+                .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        dev.viko.listaanimes.ui.HomeShortcut.offerIfPending(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
