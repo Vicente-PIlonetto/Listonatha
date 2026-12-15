@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         dev.viko.listaanimes.ui.HomeShortcut.offerIfPending(this)
+        runCatching { dev.viko.listaanimes.ui.AppIcon.applyToRecents(this) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

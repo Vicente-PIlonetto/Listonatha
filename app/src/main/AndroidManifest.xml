@@ -39,8 +39,8 @@
     <application
         android:name=".App"
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_mimi"
+        android:roundIcon="@mipmap/ic_launcher_mimi"
         android:label="@string/app_name"
         android:supportsRtl="false"
         android:theme="@style/Theme.ListaAnimes">

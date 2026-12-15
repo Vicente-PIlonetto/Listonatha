@@ -48,7 +48,8 @@ enum class MimiPose(val drawable: Int) {
 @Composable
 fun MimiEgg(pose: MimiPose, screenKey: String, modifier: Modifier = Modifier, height: Dp = 96.dp, always: Boolean = false) {
     val rules = MimiRules.session
-    var visible by remember(screenKey) { mutableStateOf(always || rules.shouldAppear(screenKey)) }
+    val enabled = LocalSettings.current.mimiEggs
+    var visible by remember(screenKey, enabled) { mutableStateOf(always || rules.shouldAppear(screenKey, enabled)) }
     if (!visible) return
     var startled by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }

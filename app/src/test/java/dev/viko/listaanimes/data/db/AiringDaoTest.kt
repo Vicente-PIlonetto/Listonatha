@@ -38,4 +38,19 @@ class AiringDaoTest {
         val ids = db.airing().observeRange(0, 10_000).first().map { it.airing.id }.sorted()
         assertEquals(listOf(11, 12, 20), ids)
     }
+
+    /** Faixa baixada inteira: o que estava guardado nela e o AniList não devolveu mais (obra unida, horário apagado) sai. */
+    @Test fun completeRangeRemovesSlotsAniListNoLongerHas() = runTest {
+        db.airing().save(listOf(AiringEntity(10, 1, 11, 1_000), AiringEntity(99, 7, 11, 1_060), AiringEntity(50, 3, 2, 9_000)))
+        db.airing().replaceRange(0, 5_000, listOf(AiringEntity(10, 1, 11, 1_000)), mediaIds = null)
+        val ids = db.airing().observeRange(0, 10_000).first().map { it.airing.id }.sorted()
+        assertEquals(listOf(10, 50), ids) // 99 sumiu; 50 está fora da faixa
+    }
+
+    /** Agenda "Minha lista": só mexe nas obras que foram pedidas. */
+    @Test fun rangeLimitedToRequestedShows() = runTest {
+        db.airing().save(listOf(AiringEntity(10, 1, 11, 1_000), AiringEntity(20, 2, 4, 1_500)))
+        db.airing().replaceRange(0, 5_000, emptyList(), mediaIds = listOf(1))
+        assertEquals(listOf(20), db.airing().observeRange(0, 10_000).first().map { it.airing.id })
+    }
 }

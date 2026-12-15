@@ -63,6 +63,8 @@ data class Settings(
     val iconColored: Boolean = false,
     /** Apoiadores: abertura completa (true) ou só o contorno da Mimi piscando. */
     val introFull: Boolean = true,
+    /** A Mimi aparecendo de surpresa pela interface (easter egg). */
+    val mimiEggs: Boolean = true,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
@@ -125,6 +127,7 @@ class SettingsRepository(private val context: Context) {
         val iconMimi = booleanPreferencesKey("icon_mimi")
         val iconColored = booleanPreferencesKey("icon_colored")
         val introFull = booleanPreferencesKey("intro_full")
+        val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
@@ -173,6 +176,7 @@ class SettingsRepository(private val context: Context) {
             iconMimi = p[K.iconMimi],
             iconColored = p[K.iconColored] ?: false,
             introFull = p[K.introFull] ?: true,
+            mimiEggs = p[K.mimiEggs] ?: true,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
@@ -232,6 +236,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
+    suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
     /** Vinda da 1.4.4 com um ícone de cor ativo: guarda que fica nele (só se nunca escolheu). */
     suspend fun keepColorIconIfUnset() = context.dataStore.edit { if (it[K.iconMimi] == null) it[K.iconMimi] = false }
@@ -348,6 +353,7 @@ class SettingsRepository(private val context: Context) {
         it[K.iconCcl] = s.iconCcl
         it[K.iconColored] = s.iconColored
         it[K.introFull] = s.introFull
+        it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult
         it[K.blurAdult] = s.blurAdult
         it[K.blockedGenres] = s.blockedGenres

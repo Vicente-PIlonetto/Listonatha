@@ -61,7 +61,9 @@ class ScheduleRepository(private val db: AppDatabase, private val api: AniListAp
         db.media().upsert(out.mapNotNull { it.media }.distinctBy { it.id }.map { it.copy(isFavourite = it.isFavourite || it.id in favs) })
         // Guarda ~6 semanas para trás, para o calendário do mês.
         db.airing().deleteBefore(now() - 45 * 24 * 3600)
-        db.airing().save(out.map { it.airing })
+        // Baixou a faixa inteira: o que o AniList não devolveu mais (obra unida, horário apagado) sai daqui também.
+        if (!more) db.airing().replaceRange(from, to, out.map { it.airing }, mediaIds)
+        else db.airing().save(out.map { it.airing })
         return out
     }
 }
