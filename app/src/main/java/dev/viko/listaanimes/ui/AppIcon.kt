@@ -18,15 +18,9 @@ object AppIcon {
         val target = when { ccl -> CCL; mimi -> MIMI; else -> alias(accent, dark) }
         val all = Accent.entries.flatMap { a -> listOf(alias(a, false), alias(a, true)) } + CCL + MIMI
         val name = { a: String -> ComponentName(context.packageName, context.packageName + a) }
-        // Nada a fazer se já é o ativo (evita o lançador recarregar à toa).
-        val current = all.firstOrNull { a ->
-            when (pm.getComponentEnabledSetting(name(a))) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> a == MIMI
-                else -> false
-            }
-        }
-        if (current == target) return
+        // Nada a fazer se só o alvo está ativo (evita o lançador recarregar à toa).
+        val active = dev.viko.listaanimes.domain.IconRules.activeAliases(all.associateWith { pm.getComponentEnabledSetting(name(it)) }, manifestDefault = MIMI)
+        if (!dev.viko.listaanimes.domain.IconRules.needsChange(active, target)) return
         pm.setComponentEnabledSetting(name(target), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
         all.filter { it != target }.forEach {
             pm.setComponentEnabledSetting(name(it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)

@@ -15,4 +15,23 @@ class IconRulesTest {
         assertEquals(false, IconRules.useMimi(choice = false, pickedColor = false))
         assertEquals(true, IconRules.useMimi(choice = true, pickedColor = true))
     }
+
+    /** Atualizando com um ícone de cor fixado, a Mimi (ligada pelo manifesto) também está ativa: precisa desligar. */
+    @Test fun twoActiveIconsNeedFixing() {
+        val active = IconRules.activeAliases(mapOf(".Icon_vermelho_d" to ENABLED, ".Icon_mimi" to DEFAULT), manifestDefault = ".Icon_mimi")
+        assertEquals(setOf(".Icon_vermelho_d", ".Icon_mimi"), active)
+        assertEquals(true, IconRules.needsChange(active, target = ".Icon_vermelho_d"))
+    }
+
+    @Test fun onlyTargetActiveIsFine() {
+        val active = IconRules.activeAliases(mapOf(".Icon_vermelho_d" to ENABLED, ".Icon_mimi" to DISABLED), manifestDefault = ".Icon_mimi")
+        assertEquals(false, IconRules.needsChange(active, target = ".Icon_vermelho_d"))
+    }
+
+    @Test fun defaultStateFollowsManifest() {
+        val active = IconRules.activeAliases(mapOf(".Icon_terracota_l" to DEFAULT, ".Icon_mimi" to DEFAULT), manifestDefault = ".Icon_mimi")
+        assertEquals(setOf(".Icon_mimi"), active)
+    }
+
+    private companion object { const val DEFAULT = 0; const val ENABLED = 1; const val DISABLED = 2 }
 }
