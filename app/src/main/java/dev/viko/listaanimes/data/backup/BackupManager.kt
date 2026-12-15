@@ -16,7 +16,10 @@ import kotlinx.coroutines.flow.first
 /** O que só existe no app (o resto o AniList guarda). */
 @Serializable
 data class Backup(
-    val version: Int = 1,
+    val version: Int = 2,
+    /** Conta que gerou o backup (v2+); null em backups antigos. */
+    val accountId: Int? = null,
+    val appVersion: String? = null,
     val exportedAt: Long,
     val settings: Settings,
     val specialScores: List<SpecialScore>,
@@ -24,14 +27,24 @@ data class Backup(
     val profileStyle: dev.viko.listaanimes.data.settings.ProfileStyle = dev.viko.listaanimes.data.settings.ProfileStyle(),
 )
 
+/** Formato do arquivo de backup. */
+object BackupFormat {
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+    fun encode(b: Backup): String = json.encodeToString(Backup.serializer(), b)
+    fun decode(text: String): Backup = json.decodeFromString(Backup.serializer(), text)
+
+    /** Backup marcado com outra conta: restaurar substitui os dados desta, então pede confirmação. */
+    fun isFromOtherAccount(b: Backup, activeAccount: Int?): Boolean = b.accountId != null && activeAccount != null && b.accountId != activeAccount
+}
+
 class BackupManager(
     private val context: Context,
     private val db: AppDatabase,
     private val settings: SettingsRepository,
 ) {
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
     suspend fun build(): Backup = Backup(
+        accountId = settings.viewerIdNow(),
+        appVersion = dev.viko.listaanimes.BuildConfig.VERSION_NAME,
         exportedAt = System.currentTimeMillis() / 1000,
         settings = settings.current(),
         specialScores = db.specials().all(),
@@ -39,8 +52,14 @@ class BackupManager(
         profileStyle = settings.profileStyle.first(),
     )
 
-    fun encode(b: Backup): String = json.encodeToString(Backup.serializer(), b)
-    fun decode(text: String): Backup = json.decodeFromString(Backup.serializer(), text)
+    fun encode(b: Backup): String = BackupFormat.encode(b)
+    fun decode(text: String): Backup = BackupFormat.decode(text)
+
+    /** Lê o arquivo sem aplicar nada (para avisar se é de outra conta). */
+    suspend fun peek(uri: Uri): Backup = decode(read(uri))
+
+    private fun read(uri: Uri): String = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+        ?: error(t("Não foi possível ler o arquivo"))
 
     suspend fun export(uri: Uri) {
         val text = encode(build())
@@ -50,9 +69,7 @@ class BackupManager(
 
     /** Substitui notas especiais, rascunhos e configurações pelo conteúdo do arquivo. */
     suspend fun import(uri: Uri): Backup {
-        val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-            ?: error(t("Não foi possível ler o arquivo"))
-        val b = decode(text)
+        val b = decode(read(uri))
         db.withTransaction {
             db.specials().clear()
             db.specials().insertAll(b.specialScores)

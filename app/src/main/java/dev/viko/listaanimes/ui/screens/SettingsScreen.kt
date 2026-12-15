@@ -125,13 +125,32 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
             message = runCatching { c.backup.export(uri) }.fold({ t("Backup salvo.") }, { t("Não foi possível salvar o backup.") })
         }
     }
+    fun runImport(uri: android.net.Uri) = scope.launch {
+        message = runCatching { c.backup.import(uri) }.fold(
+            { t("Backup restaurado: {0} notas especiais, {1} rascunhos.", it.specialScores.size, it.reviewDrafts.size) },
+            { t("Arquivo inválido.") },
+        )
+    }
+    var otherAccountBackup by remember { mutableStateOf<android.net.Uri?>(null) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            message = runCatching { c.backup.import(uri) }.fold(
-                { t("Backup restaurado: {0} notas especiais, {1} rascunhos.", it.specialScores.size, it.reviewDrafts.size) },
-                { t("Arquivo inválido.") },
-            )
+            val peek = runCatching { c.backup.peek(uri) }.getOrNull()
+            when {
+                peek == null -> message = t("Arquivo inválido.")
+                dev.viko.listaanimes.data.backup.BackupFormat.isFromOtherAccount(peek, c.settings.viewerIdNow()) -> otherAccountBackup = uri
+                else -> runImport(uri)
+            }
         }
+    }
+    otherAccountBackup?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { otherAccountBackup = null },
+            title = { Text(t("Backup de outra conta")) },
+            text = { Text(t("Este backup é de outra conta. Restaurar mesmo assim vai substituir as notas especiais e rascunhos desta conta.")) },
+            confirmButton = { TextButton(onClick = { otherAccountBackup = null; runImport(uri) }) { Text(t("Restaurar")) } },
+            dismissButton = { TextButton(onClick = { otherAccountBackup = null }) { Text(t("Cancelar")) } },
+            shape = RoundedCornerShape(6.dp),
+        )
     }
 
     val cat = SettingsCategory.entries.firstOrNull { it.route == section }
