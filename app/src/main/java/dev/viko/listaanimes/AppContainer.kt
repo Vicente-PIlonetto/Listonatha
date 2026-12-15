@@ -44,6 +44,7 @@ class AppContainer(private val context: Context) {
         installed = dev.viko.listaanimes.domain.AppVersion.parse(BuildConfig.VERSION_NAME) ?: dev.viko.listaanimes.domain.AppVersion(Int.MAX_VALUE, 0, 0),
         now = { System.currentTimeMillis() / 1000 },
     )
+    val downloads = dev.viko.listaanimes.data.update.UpdateDownloads(context, appScope)
     /** Selos da conta logada (nome vem do perfil em cache). */
     private val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
     /** Exclusivos liberados para esta conta: selos do selos.json, ou tudo para a conta do desenvolvedor. */

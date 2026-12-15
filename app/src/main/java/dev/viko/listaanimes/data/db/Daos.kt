@@ -104,6 +104,19 @@ interface AiringDao {
     @Query("DELETE FROM airing WHERE mediaId = :mediaId AND episode = :episode AND id != :keepId")
     suspend fun deleteOtherSlots(mediaId: Int, episode: Int, keepId: Int)
 
+    /** Troca o que está guardado entre [from] e [to] pelo que veio do AniList ([mediaIds] null = todas as obras). */
+    @Transaction suspend fun replaceRange(from: Long, to: Long, list: List<AiringEntity>, mediaIds: List<Int>?) {
+        val keep = list.map { it.id }
+        if (mediaIds == null) deleteRangeExcept(from, to, keep) else deleteRangeExceptFor(from, to, keep, mediaIds)
+        save(list)
+    }
+
+    @Query("DELETE FROM airing WHERE airingAt BETWEEN :from AND :to AND id NOT IN (:keep)")
+    suspend fun deleteRangeExcept(from: Long, to: Long, keep: List<Int>)
+
+    @Query("DELETE FROM airing WHERE airingAt BETWEEN :from AND :to AND mediaId IN (:mediaIds) AND id NOT IN (:keep)")
+    suspend fun deleteRangeExceptFor(from: Long, to: Long, keep: List<Int>, mediaIds: List<Int>)
+
     /** Guarda os horários baixados. Episódio adiado ganha outro id no AniList: o horário antigo sai. */
     @Transaction suspend fun save(list: List<AiringEntity>) {
         list.forEach { deleteOtherSlots(it.mediaId, it.episode, it.id) }

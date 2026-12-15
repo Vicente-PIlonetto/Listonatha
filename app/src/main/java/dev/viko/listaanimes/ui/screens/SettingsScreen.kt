@@ -208,6 +208,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         Box(Modifier.padding(vertical = 12.dp)) {
                             IconPicker(s.iconAccent.takeUnless { mimiIcon }, s.accent, s.iconDark, colored, mimiSelected = mimiIcon, onMimi = { scope.launch { c.settings.setIconMimi() } }) { a -> scope.launch { c.settings.setIconAccent(a) } }
                         }
+                        SwitchRow(t("Mimi pela interface"), s.mimiEggs, sub = t("Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.")) { v -> scope.launch { c.settings.setMimiEggs(v) } }
                         SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
                         if (dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos) {
                             SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
@@ -461,7 +462,7 @@ private fun IconPicker(
         Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.width(64.dp).pressable(onClick = onMimi), horizontalAlignment = Alignment.CenterHorizontally) {
-            MimiTile(androidx.compose.ui.graphics.Color(0xFF4B1D96), androidx.compose.ui.graphics.Color(0xFF2C1060), mimiSelected)
+            MimiTile(androidx.compose.ui.graphics.Color(0xFF4B1D96), androidx.compose.ui.graphics.Color(0xFF2C1060), mimiSelected, outline = !colored)
             Text("Mimi", style = MaterialTheme.typography.labelSmall, color = if (mimiSelected) p.accent else p.textSecondary, maxLines = 1)
         }
         val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries
@@ -506,7 +507,7 @@ private fun mimiIconBg(a: dev.viko.listaanimes.data.settings.Accent, dark: Boole
 }
 
 @Composable
-private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.compose.ui.graphics.Color, selected: Boolean) {
+private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.compose.ui.graphics.Color, selected: Boolean, outline: Boolean = false) {
     val p = AppTheme.palette
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
@@ -515,7 +516,12 @@ private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.co
             .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(start, end)))
             .border(ring, p.accent, shape),
         contentAlignment = Alignment.Center,
-    ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp)) }
+    ) {
+        if (outline) androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head_outline), null, Modifier.size(36.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color(0xFFFFF4E6)),
+        ) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp))
+    }
 }
 
 /**

@@ -8,7 +8,8 @@ class MimiRules(private val random: () -> Double = Math::random) {
     private val decided = mutableMapOf<String, Boolean>()
 
     @Synchronized
-    fun shouldAppear(screenKey: String): Boolean = decided.getOrPut(screenKey) { random() < CHANCE }
+    /** [enabled] = "Mimi pela interface" ligada nas configurações. */
+    fun shouldAppear(screenKey: String, enabled: Boolean = true): Boolean = enabled && decided.getOrPut(screenKey) { random() < CHANCE }
 
     @Synchronized
     fun ranAway(screenKey: String) { decided[screenKey] = false }

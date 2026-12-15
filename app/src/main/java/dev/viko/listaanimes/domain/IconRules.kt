@@ -36,10 +36,14 @@ object IconRules {
     /** Precisa mexer se o ativo não for exatamente o alvo (nenhum, outro, ou mais de um). */
     fun needsChange(active: Set<String>, target: String): Boolean = active != setOf(target)
 
-    /** Mipmap do alias (o padrão .Icon_terracota_l é a Mimi; .Icon_terracota_lo é o contorno terracota claro). */
+    /** Mipmap do alias (o padrão .Icon_terracota_l é o contorno da Mimi; .Icon_mimi_cor a Mimi colorida; .Icon_terracota_lo o contorno terracota claro). */
     fun mipmapFor(alias: String): String = when (alias) {
-        ".Icon_terracota_l" -> "ic_launcher_mimi"
+        ".Icon_terracota_l" -> "ic_launcher_mimi_outline"
+        ".Icon_mimi_cor" -> "ic_launcher_mimi"
         ".Icon_terracota_lo" -> "ic_launcher_terracota_l"
         else -> "ic_launcher_" + alias.removePrefix(".Icon_")
     }
+
+    /** Alias da opção Mimi: contorno (padrão, todos) ou colorida ([colored] = apoiador com "colorida" ligada). */
+    fun mimiAlias(colored: Boolean): String = if (colored) ".Icon_mimi_cor" else ".Icon_terracota_l"
 }

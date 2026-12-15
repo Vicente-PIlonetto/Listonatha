@@ -24,7 +24,7 @@ class ApkInstaller(private val context: Context) {
     private val dir get() = File(context.cacheDir, "update")
 
     /** Baixa para o cache. Devolve o arquivo e o SHA-256 calculado durante o download. */
-    suspend fun download(info: ReleaseInfo, onProgress: (Float) -> Unit): Pair<File, String> = withContext(Dispatchers.IO) {
+    suspend fun download(info: ReleaseInfo, onProgress: (done: Long, total: Long) -> Unit): Pair<File, String> = withContext(Dispatchers.IO) {
         val url = info.apkUrl ?: throw ApkCheckException(ApkProblem.DOWNLOAD, "release sem APK")
         dir.deleteRecursively(); dir.mkdirs()
         val file = File(dir, "Listonatha-${info.version}.apk")
@@ -43,7 +43,7 @@ class ApkInstaller(private val context: Context) {
                             while (true) {
                                 val n = input.read(buf); if (n < 0) break
                                 out.write(buf, 0, n); digest.update(buf, 0, n); done += n
-                                if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                                onProgress(done, total)
                             }
                         }
                     }

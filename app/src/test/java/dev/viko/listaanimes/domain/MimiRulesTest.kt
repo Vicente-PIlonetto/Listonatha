@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.domain
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,5 +26,12 @@ class MimiRulesTest {
         rules.ranAway("a")
         assertFalse(rules.shouldAppear("a"))
         assertTrue(rules.shouldAppear("b"))
+    }
+
+    /** Desligada nas configurações: nunca aparece de surpresa, mesmo com o sorteio a favor. */
+    @Test fun disabledNeverAppears() {
+        val rules = MimiRules(random = { 0.0 })
+        assertEquals(false, rules.shouldAppear("x", enabled = false))
+        assertEquals(true, rules.shouldAppear("x", enabled = true))
     }
 }

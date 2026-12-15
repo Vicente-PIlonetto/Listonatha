@@ -736,5 +736,17 @@
  "Abertura completa": "Intro complète",
  "Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.": "Réservé aux soutiens. Désactivée, l'intro montre seulement le contour de Mimi qui cligne des yeux.",
  "Curtidas": "J'aime",
- "e mais {0}": "et {0} de plus"
+ "e mais {0}": "et {0} de plus",
+ "Mimi pela interface": "Mimi dans l'app",
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "Elle apparaît parfois sur les écrans vides, ton profil et À propos. Touche-la et elle s'enfuit.",
+ "Atualizações do app": "Mises à jour de l'app",
+ "Baixando a versão {0}": "Téléchargement de la version {0}",
+ "Versão {0} pronta": "Version {0} prête",
+ "Toque para instalar.": "Touchez pour installer.",
+ "Não foi possível atualizar para a {0}": "Impossible de passer à la {0}",
+ "Instalar": "Installer",
+ "Continuar em segundo plano": "Continuer en arrière-plan",
+ "Baixando… {0}% · {1} de {2} MB": "Téléchargement… {0}% · {1} sur {2} Mo",
+ "Baixando… {0} MB": "Téléchargement… {0} Mo",
+ "Baixada e conferida. Toque em Instalar.": "Téléchargée et vérifiée. Touchez Installer."
 }
