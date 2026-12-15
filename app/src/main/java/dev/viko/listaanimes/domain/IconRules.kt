@@ -11,6 +11,13 @@ object IconRules {
         else -> earlyAdopter
     }
 
+    /** Mimi colorida nos ícones de cor? Só apoiadores; null = selos ainda não carregaram (não mexe no ícone). */
+    fun useColored(wants: Boolean, supporter: Boolean?): Boolean? = when {
+        !wants -> false
+        supporter == null -> null
+        else -> supporter
+    }
+
     /**
      * Ícone da Mimi? É o padrão desde a v1.5.0. [choice] é o que a pessoa escolheu (null = nunca escolheu);
      * quem já tinha fixado um ícone de cor ([pickedColor]) continua com ele.

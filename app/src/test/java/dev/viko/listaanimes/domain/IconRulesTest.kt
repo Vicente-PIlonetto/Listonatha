@@ -33,5 +33,13 @@ class IconRulesTest {
         assertEquals(setOf(".Icon_mimi"), active)
     }
 
+    /** Mimi colorida nos ícones de cor: só apoiadores; sem saber ainda (selos não carregaram), não mexe. */
+    @Test fun coloredOnlyForSupporters() {
+        assertEquals(false, IconRules.useColored(wants = false, supporter = true))
+        assertEquals(true, IconRules.useColored(wants = true, supporter = true))
+        assertEquals(false, IconRules.useColored(wants = true, supporter = false))
+        assertEquals(null, IconRules.useColored(wants = true, supporter = null))
+    }
+
     private companion object { const val DEFAULT = 0; const val ENABLED = 1; const val DISABLED = 2 }
 }

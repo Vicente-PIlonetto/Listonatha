@@ -3,4 +3,6 @@
     <color name="bg">#161616</color>
     <color name="accent">#D98A66</color>
     <color name="fg">#ECE8E1</color>
+    <!-- Splash da abertura: mesma cor do fundo da animação (Intro.kt), sem desenho. -->
+    <color name="splash_bg">#181140</color>
 </resources>

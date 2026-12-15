@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private var latest: Settings? = null
     /** null até os selos carregarem. */
     private var earlyAdopter: Boolean? = null
+    private var supporter: Boolean? = null
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
@@ -38,7 +39,8 @@ class MainActivity : ComponentActivity() {
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
             val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi) }
+            val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
         }
     }
 
@@ -49,7 +51,7 @@ class MainActivity : ComponentActivity() {
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
         lifecycleScope.launch {
-            container.mySelos.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it }
+            container.mySelos.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
