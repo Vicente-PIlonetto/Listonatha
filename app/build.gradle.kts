@@ -64,6 +64,8 @@ android {
     // Robolectric lê recursos e os schemas do Room (testes de migração rodam na JVM, nunca no celular).
     testOptions { unitTests.isIncludeAndroidResources = true }
     sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    // Termos de uso: o mesmo texto de docs/legal vai no app (TERMOS.md e TERMS.md na raiz dos assets).
+    sourceSets.getByName("main").assets.srcDir("$rootDir/docs/legal")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Favorite
@@ -247,6 +248,9 @@ fun AboutSection() {
             Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = p.textTertiary, modifier = Modifier.size(18.dp))
         }
         // Perfil no AniList: abre dentro do próprio app.
+        var terms by remember { mutableStateOf(false) }
+        LinkRow(t("Termos de uso"), icon = Icons.Outlined.Gavel) { terms = true }
+        if (terms) dev.viko.listaanimes.ui.components.TermsDialog { terms = false }
         LinkRow(t("Perfil no AniList"), detail = DEV_ANILIST, icon = Icons.Outlined.AccountCircle) {
             runCatching { uri.openUri("https://anilist.co/user/$DEV_ANILIST") }
         }
