@@ -59,6 +59,7 @@ import dev.viko.listaanimes.ui.nav.LocalContainer
 import dev.viko.listaanimes.ui.nav.startLogin
 import dev.viko.listaanimes.ui.theme.AppTheme
 import dev.viko.listaanimes.ui.theme.Mono
+import androidx.compose.material.icons.outlined.SystemUpdate
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -254,6 +255,7 @@ fun AboutSection() {
             runCatching { uri.openUri("https://anilist.co/user/$DEV_ANILIST") }
         }
     }
+    UpdateCheckRow()
     Group(null) {
         if (BuildConfig.REPO_URL.isNotBlank()) LinkRow(t("Código-fonte"), icon = Icons.Outlined.Code) { runCatching { uri.openUri(BuildConfig.REPO_URL) } }
         if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite, iconColor = Color(0xFFE0457B)) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }
@@ -274,4 +276,26 @@ fun AboutSection() {
         t("Dados do AniList, pela API pública. Este app não é afiliado ao AniList."),
         style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
     )
+}
+
+/** "Procurar atualização": busca agora, sem esperar as 6 h. */
+@Composable
+private fun UpdateCheckRow() {
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var found by remember { mutableStateOf<dev.viko.listaanimes.domain.UpdateDecision.Optional?>(null) }
+    Group(null) {
+        LinkRow(t("Procurar atualização"), detail = status, icon = androidx.compose.material.icons.Icons.Outlined.SystemUpdate) {
+            status = t("Procurando…")
+            scope.launch {
+                when (val d = c.updates.check(force = true)) {
+                    is dev.viko.listaanimes.domain.UpdateDecision.Optional -> { status = null; found = d }
+                    is dev.viko.listaanimes.domain.UpdateDecision.Required -> status = null
+                    dev.viko.listaanimes.domain.UpdateDecision.UpToDate -> status = t("Você está na versão mais nova.")
+                }
+            }
+        }
+    }
+    found?.let { dev.viko.listaanimes.ui.screens.UpdateDialog(it, onLater = { found = null }) }
 }

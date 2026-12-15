@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
+                        dev.viko.listaanimes.ui.screens.UpdateGate()
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
                         if (intro) dev.viko.listaanimes.ui.components.IntroOverlay(onDone = { intro = false })
                     }
