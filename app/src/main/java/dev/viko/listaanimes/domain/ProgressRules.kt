@@ -8,7 +8,7 @@ object ProgressRules {
     /**
      * Aplica um novo progresso (episódio/capítulo) com as mudanças automáticas:
      * - sair do zero em "Quero ver/ler" vira "Vendo/Lendo" e preenche o início;
-     * - chegar ao último de uma obra encerrada vira "Completo" e preenche o fim
+     * - chegar ao total de episódios/capítulos vira "Completo" e preenche o fim
      *   (se estava revendo, soma uma repetição).
      */
     fun applyProgress(entry: ListEntry, media: Media, requested: Int, today: LocalDate, nowEpoch: Long): ListEntry {
@@ -23,7 +23,8 @@ object ProgressRules {
             status = ListStatus.CURRENT
             if (started.isEmpty) started = FuzzyDate.of(today)
         }
-        if (media.isFinished && total != null && newProgress == total && entry.progress < total &&
+        // Chegar ao total anunciado completa, mesmo se o AniList ainda diz "em lançamento" (dia do último episódio).
+        if (total != null && newProgress == total && entry.progress < total &&
             status != ListStatus.COMPLETED
         ) {
             if (status == ListStatus.REPEATING) repeat += 1
@@ -61,6 +62,10 @@ object ProgressRules {
         }
         return e
     }
+
+    /** A mudança acabou de levar a obra para Completo (serve para perguntar a nota). */
+    fun justCompleted(before: ListEntry?, after: ListEntry): Boolean =
+        after.status == ListStatus.COMPLETED && before?.status != ListStatus.COMPLETED
 
     fun increment(entry: ListEntry, media: Media, today: LocalDate, nowEpoch: Long): ListEntry =
         applyProgress(entry, media, entry.progress + 1, today, nowEpoch)

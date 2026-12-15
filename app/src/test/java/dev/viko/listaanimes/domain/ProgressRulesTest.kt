@@ -45,10 +45,24 @@ class ProgressRulesTest {
         assertEquals(todayF, r.completedAt)
     }
 
-    @Test fun lastEpisodeOfReleasingShowDoesNotComplete() {
+    /** Chegou ao total anunciado (ex.: 12/12 no dia do último episódio): completa mesmo se o AniList ainda diz "em lançamento". */
+    @Test fun lastEpisodeOfReleasingShowCompletes() {
         val r = ProgressRules.increment(entry(ListStatus.CURRENT, 11), anime(12, "RELEASING"), today, now)
+        assertEquals(ListStatus.COMPLETED, r.status)
+        assertEquals(todayF, r.completedAt)
+    }
+
+    @Test fun unknownTotalNeverCompletes() {
+        val r = ProgressRules.increment(entry(ListStatus.CURRENT, 11), anime(null, "RELEASING"), today, now)
         assertEquals(ListStatus.CURRENT, r.status)
-        assertTrue(r.completedAt.isEmpty)
+    }
+
+    @Test fun justCompletedOnlyOnTheTransition() {
+        val before = entry(ListStatus.CURRENT, 11)
+        val after = ProgressRules.increment(before, anime(12), today, now)
+        assertTrue(ProgressRules.justCompleted(before, after))
+        assertFalse(ProgressRules.justCompleted(after, after))
+        assertFalse(ProgressRules.justCompleted(before, ProgressRules.increment(entry(ListStatus.CURRENT, 5), anime(12), today, now)))
     }
 
     @Test fun singleEpisodeMovieFromPlanningSetsBothDates() {

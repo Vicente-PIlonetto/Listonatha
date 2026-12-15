@@ -124,6 +124,7 @@ import dev.viko.listaanimes.ui.screens.ThreadScreen
 import dev.viko.listaanimes.ui.screens.UserSearchScreen
 import dev.viko.listaanimes.ui.screens.YouScreen
 import dev.viko.listaanimes.ui.theme.AppTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -221,6 +222,12 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     var quick by remember { mutableStateOf<Media?>(null) }
     // Obra recém-marcada como completa, esperando (ou não) uma nota.
     var rateAfter by remember { mutableStateOf<Media?>(null) }
+    // +1 no último episódio/capítulo: completa sozinho e pergunta a nota (se a opção estiver ligada).
+    LaunchedEffect(Unit) {
+        c.lists.completedUnscored.collect { id ->
+            if (c.settings.settings.first().askScoreOnComplete) c.db.media().get(id)?.let { rateAfter = it }
+        }
+    }
     // Nota pelo toque longo (obra já na lista).
     var scoreFor by remember { mutableStateOf<Media?>(null) }
     val settingsNow = dev.viko.listaanimes.ui.components.LocalSettings.current

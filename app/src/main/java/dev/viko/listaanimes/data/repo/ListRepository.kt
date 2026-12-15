@@ -191,6 +191,14 @@ class ListRepository(
     /** Última mudança rápida (+1, status, adicionar) que ainda dá para desfazer. */
     data class UndoOffer(val mediaId: Int, val label: String, val before: ListEntry?, val beforeSpecial: Int?, val after: ListEntry, val id: Long = System.nanoTime())
 
+    private val _completedUnscored = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    /** Obras que o +1 (ou o progresso) acabou de levar a Completo e ainda não têm nota: a tela pergunta a nota. */
+    val completedUnscored: kotlinx.coroutines.flow.SharedFlow<Int> = _completedUnscored
+
+    private fun announceIfCompleted(before: ListEntry, after: ListEntry) {
+        if (ProgressRules.justCompleted(before, after) && after.scoreRaw == 0) _completedUnscored.tryEmit(after.mediaId)
+    }
+
     private val _undo = kotlinx.coroutines.flow.MutableStateFlow<UndoOffer?>(null)
     val undo: kotlinx.coroutines.flow.StateFlow<UndoOffer?> = _undo
 
@@ -236,6 +244,7 @@ class ListRepository(
         val sp = db.specials().get(mediaId)?.position
         saveKeepingSpecial(updated)
         if (offer) offerUndo(entry, sp, updated)
+        announceIfCompleted(entry, updated)
         return updated
     }
 
@@ -244,6 +253,7 @@ class ListRepository(
         val media = db.media().get(mediaId) ?: return null
         val updated = ProgressRules.applyProgress(entry, media, value, today(), now())
         saveKeepingSpecial(updated)
+        announceIfCompleted(entry, updated)
         return updated
     }
 
