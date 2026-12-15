@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,19 +99,23 @@ private fun OutlineIntro(onDone: () -> Unit) {
     val ctx = LocalContext.current
     val noMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val enter = remember { Animatable(0f) }
+    val name = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
     var closed by remember { mutableStateOf(false) }
     val finish = remember { { IntroState.played = true; onDone() } }
 
     LaunchedEffect(Unit) {
-        if (noMotion) { enter.snapTo(1f); delay(600); finish(); return@LaunchedEffect }
+        if (noMotion) { enter.snapTo(1f); name.snapTo(1f); delay(700); finish(); return@LaunchedEffect }
         enter.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
         delay(260)
         repeat(2) { i ->
             closed = true; delay(110); closed = false
             if (i == 0) delay(170)
         }
-        delay(380)
+        // Depois de piscar, o nome aparece embaixo.
+        delay(120)
+        name.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+        delay(520)
         exit.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         finish()
     }
@@ -122,15 +127,28 @@ private fun OutlineIntro(onDone: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painterResource(if (closed) R.drawable.mimi_head_outline_closed else R.drawable.mimi_icon_head_outline), null,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
-            modifier = Modifier.width(150.dp).graphicsLayer {
-                alpha = enter.value
-                val sc = 0.92f + 0.08f * enter.value
-                scaleX = sc; scaleY = sc
-            },
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painterResource(if (closed) R.drawable.mimi_head_outline_closed else R.drawable.mimi_icon_head_outline), null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
+                modifier = Modifier.width(150.dp).graphicsLayer {
+                    alpha = enter.value
+                    val sc = 0.92f + 0.08f * enter.value
+                    scaleX = sc; scaleY = sc
+                },
+            )
+            Text(
+                WORD,
+                style = TextStyle(
+                    fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, color = ink,
+                    shadow = if (dark) Shadow(Color(0xAA9C7CFF), blurRadius = 18f) else null,
+                ),
+                modifier = Modifier.padding(top = 14.dp).graphicsLayer {
+                    alpha = name.value
+                    translationY = (1f - name.value) * 12.dp.toPx()
+                },
+            )
+        }
     }
 }
 
