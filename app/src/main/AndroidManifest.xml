@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Atualização pelo próprio app (APK das releases do GitHub, conferido antes de instalar). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <queries>
@@ -255,6 +257,10 @@
             </intent-filter>
         </activity-alias>
         <profileable android:shell="true" />
+        <receiver
+            android:name=".data.update.InstallResultReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.WatchingWidgetReceiver"
             android:exported="true"
