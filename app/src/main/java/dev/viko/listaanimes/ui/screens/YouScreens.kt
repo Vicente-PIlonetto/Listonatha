@@ -200,8 +200,8 @@ fun YouScreen(nav: Nav) {
             if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
                 val shown = chars.filter { it.id !in style.hiddenCharacters }
-                SectionHeader(t("Personagens favoritos"), shown.size, action = t("editar"), onAction = { edit = true })
-                if (shown.isNotEmpty()) dev.viko.listaanimes.ui.components.FavCharacterRow(shown, onSeeAll = profile?.id?.let { id -> { nav.favCharacters(id) } }) { nav.character(it) }
+                SectionHeader(t("Personagens favoritos"), shown.size, action = t("editar"), onAction = { edit = true }, action2 = profile?.id?.let { t("Ver todos") }, onAction2 = profile?.id?.let { id -> { nav.favCharacters(id) } })
+                if (shown.isNotEmpty()) dev.viko.listaanimes.ui.components.FavCharacterRow(shown) { nav.character(it) }
                 if (edit) FavCharactersDialog(chars, style, onDismiss = { edit = false }) { c.settings.setProfileStyle(it) }
             }
             if (favAnime.isNotEmpty()) item(key = "fa") {
@@ -215,12 +215,12 @@ fun YouScreen(nav: Nav) {
             item(key = "links") {
                 Column(Modifier.padding(top = 12.dp).enterAnimation(2)) {
                     profile?.let { pr ->
-                        LinkRow(t("Meu perfil público"), icon = androidx.compose.material.icons.Icons.Outlined.AccountCircle, iconColor = androidx.compose.ui.graphics.Color(0xFF5B9BF0)) { nav.profile(pr.id) }
+                        LinkRow(t("Meu perfil público"), icon = androidx.compose.material.icons.Icons.Outlined.AccountCircle) { nav.profile(pr.id) }
                     }
-                    LinkRow(t("Minhas reviews"), icon = androidx.compose.material.icons.Icons.Outlined.RateReview, iconColor = androidx.compose.ui.graphics.Color(0xFFE88A4F)) { nav.myReviews() }
-                    LinkRow(t("Histórico"), icon = androidx.compose.material.icons.Icons.Outlined.History, iconColor = androidx.compose.ui.graphics.Color(0xFF4CB782)) { nav.history() }
-                    LinkRow(t("Notificações"), icon = androidx.compose.material.icons.Icons.Outlined.Notifications, iconColor = androidx.compose.ui.graphics.Color(0xFFE05C8A)) { nav.notifications() }
-                    LinkRow(t("Configurações"), icon = androidx.compose.material.icons.Icons.Outlined.Settings, iconColor = androidx.compose.ui.graphics.Color(0xFF9A8CF0)) { nav.settings() }
+                    LinkRow(t("Minhas reviews"), icon = androidx.compose.material.icons.Icons.Outlined.RateReview) { nav.myReviews() }
+                    LinkRow(t("Histórico"), icon = androidx.compose.material.icons.Icons.Outlined.History) { nav.history() }
+                    LinkRow(t("Notificações"), icon = androidx.compose.material.icons.Icons.Outlined.Notifications) { nav.notifications() }
+                    LinkRow(t("Configurações"), icon = androidx.compose.material.icons.Icons.Outlined.Settings) { nav.settings() }
                     // Easter egg: às vezes a Mimi espia no canto do perfil.
                     dev.viko.listaanimes.ui.components.MimiEgg(
                         dev.viko.listaanimes.ui.components.MimiPose.PEEK_SIDE, screenKey = "you",

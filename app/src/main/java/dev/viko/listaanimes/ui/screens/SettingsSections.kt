@@ -216,16 +216,12 @@ fun AboutSection() {
     val p = AppTheme.palette
     val uri = LocalUriHandler.current
     Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp).clip(RoundedCornerShape(22.dp)).background(p.surfaceAlt), contentAlignment = Alignment.Center) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(3) { i ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(26.dp, 4.dp).background(p.text))
-                        if (i == 0) { Spacer(Modifier.width(6.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(p.accent)) }
-                    }
-                }
-            }
-        }
+        // Ícone do app: a Mimi no roxo "noite estrelada" (o mesmo do lançador).
+        Box(
+            Modifier.size(72.dp).clip(RoundedCornerShape(22.dp))
+                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF4B1D96), Color(0xFF2C1060)))),
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(50.dp)) }
         Spacer(Modifier.height(12.dp))
         Text("Listonatha", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
         Text(
@@ -251,7 +247,7 @@ fun AboutSection() {
             Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = p.textTertiary, modifier = Modifier.size(18.dp))
         }
         // Perfil no AniList: abre dentro do próprio app.
-        LinkRow(t("Perfil no AniList"), detail = DEV_ANILIST, icon = Icons.Outlined.AccountCircle, iconColor = Color(0xFF3DB4F2)) {
+        LinkRow(t("Perfil no AniList"), detail = DEV_ANILIST, icon = Icons.Outlined.AccountCircle) {
             runCatching { uri.openUri("https://anilist.co/user/$DEV_ANILIST") }
         }
     }
@@ -261,7 +257,7 @@ fun AboutSection() {
     }
     Group(null) {
         if (BuildConfig.REPO_URL.isNotBlank()) LinkRow(t("Código-fonte"), icon = Icons.Outlined.Code) { runCatching { uri.openUri(BuildConfig.REPO_URL) } }
-        if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite, iconColor = Color(0xFFE0457B)) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }
+        if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }
         dev.viko.listaanimes.ui.components.PixDonateRow()
         LinkRow("AniList", icon = Icons.AutoMirrored.Outlined.OpenInNew) { runCatching { uri.openUri("https://anilist.co") } }
     }
@@ -289,7 +285,7 @@ private fun UpdateCheckRow() {
     var status by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<dev.viko.listaanimes.domain.UpdateDecision.Optional?>(null) }
     Group(null) {
-        LinkRow(t("Procurar atualização"), detail = status, icon = androidx.compose.material.icons.Icons.Outlined.SystemUpdate) {
+        LinkRow(t("Procurar atualização"), sub = status, icon = androidx.compose.material.icons.Icons.Outlined.SystemUpdate) {
             status = t("Procurando…")
             scope.launch {
                 when (val d = c.updates.check(force = true)) {

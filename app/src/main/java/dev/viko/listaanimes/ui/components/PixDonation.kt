@@ -48,7 +48,7 @@ import dev.viko.listaanimes.ui.theme.Mono
 fun PixDonateRow() {
     if (BuildConfig.PIX_KEY.isBlank()) return
     var open by remember { mutableStateOf(false) }
-    LinkRow(t("Apoiar o projeto (Pix)"), icon = Icons.Outlined.Favorite, iconColor = Color(0xFFE0457B)) { open = true }
+    LinkRow(t("Apoiar o projeto (Pix)"), icon = Icons.Outlined.Favorite) { open = true }
     if (open) PixDialog { open = false }
 }
 

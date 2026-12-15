@@ -113,11 +113,12 @@ fun IntroOverlay(onDone: () -> Unit) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             // Área da Mimi: o fundo dela é a linha de cima do nome; o que passa para baixo fica escondido "atrás" do nome.
             Box(Modifier.width(220.dp).height(150.dp).clipToBounds(), contentAlignment = Alignment.BottomCenter) {
-                val h = hop.value
+                // Os valores animados são lidos só dentro de graphicsLayer: a cada quadro só redesenha, sem recompor.
                 // Espiando: sobe por trás do nome e some quando pula.
                 Image(
                     painterResource(R.drawable.mimi_peek), null,
                     modifier = Modifier.width(118.dp).graphicsLayer {
+                        val h = hop.value
                         translationY = (1f - peek.value) * 120.dp.toPx() + h * 30.dp.toPx()
                         alpha = if (h < 0.35f) 1f else 0f
                     },
@@ -126,6 +127,7 @@ fun IntroOverlay(onDone: () -> Unit) {
                 Image(
                     painterResource(R.drawable.mimi_sitting), null,
                     modifier = Modifier.height(138.dp).graphicsLayer {
+                        val h = hop.value
                         translationY = -sin(h * PI.toFloat()) * 34.dp.toPx() + (1f - h) * 40.dp.toPx()
                         alpha = if (h < 0.35f) 0f else 1f
                         val squash = if (h >= 1f) 1f else 1f + 0.06f * sin(h * PI.toFloat())
@@ -136,7 +138,6 @@ fun IntroOverlay(onDone: () -> Unit) {
             }
             Row {
                 WORD.forEachIndexed { i, ch ->
-                    val v = letters[i].value
                     Text(
                         ch.toString(),
                         style = TextStyle(
@@ -144,6 +145,7 @@ fun IntroOverlay(onDone: () -> Unit) {
                             shadow = if (dark) Shadow(Color(0xAA9C7CFF), blurRadius = 18f) else null,
                         ),
                         modifier = Modifier.graphicsLayer {
+                            val v = letters[i].value
                             alpha = v.coerceIn(0f, 1f)
                             // Claro: as letras caem e assentam; escuro: sobem acendendo.
                             translationY = (1f - v) * (if (dark) 14.dp.toPx() else -22.dp.toPx())

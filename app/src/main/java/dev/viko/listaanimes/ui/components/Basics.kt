@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -207,6 +208,8 @@ fun SectionHeader(
     onToggle: (() -> Unit)? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    action2: String? = null,
+    onAction2: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth()
@@ -224,6 +227,10 @@ fun SectionHeader(
             Text(action, style = MaterialTheme.typography.labelLarge, color = AppTheme.palette.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAction).padding(8.dp))
         }
+        if (action2 != null && onAction2 != null) {
+            Text(action2, style = MaterialTheme.typography.labelLarge, color = AppTheme.palette.accent,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAction2).padding(8.dp))
+        }
         if (collapsed != null) {
             Icon(
                 Icons.Default.KeyboardArrowDown, null,
@@ -240,22 +247,25 @@ fun LinkRow(
     detail: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     iconColor: androidx.compose.ui.graphics.Color? = null,
+    sub: String? = null,
     onClick: () -> Unit,
 ) {
+    val p = AppTheme.palette
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = if (icon != null) 10.dp else 14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            val c = iconColor ?: AppTheme.palette.accent
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = c, modifier = Modifier.size(21.dp))
-            }
-            Spacer(Modifier.width(14.dp))
+            // Ícone simples e neutro; cor só quando ela diz algo (ex.: sair em vermelho).
+            Icon(icon, null, tint = iconColor ?: p.textSecondary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
         }
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (detail != null) Text(detail, style = Mono.style(13), color = AppTheme.palette.textSecondary)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = AppTheme.palette.textTertiary, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = iconColor ?: Color.Unspecified)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        }
+        if (detail != null) Text(detail, style = Mono.style(13), color = p.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textTertiary, modifier = Modifier.padding(start = 4.dp).size(20.dp))
     }
 }
 
