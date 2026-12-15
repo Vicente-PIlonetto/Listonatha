@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português (Brasil)**
 
-<img src="docs/img/banner.png" alt="Listonatha: sua lista de animes e mangás do AniList, com capturas de tela do app" width="100%" />
+<img src="docs/img/banner.pt-BR.png" alt="Listonatha: sua lista de animes e mangás do AniList, com capturas de tela do app" width="100%" />
 
 <h1>Listonatha</h1>
 
