@@ -211,6 +211,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
                         if (dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos) {
                             SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
+                            SwitchRow(t("Abertura completa"), s.introFull, sub = t("Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.")) { v -> scope.launch { c.settings.setIntroFull(v) } }
                         }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
                             SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }

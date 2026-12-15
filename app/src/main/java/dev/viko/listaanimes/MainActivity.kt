@@ -98,7 +98,13 @@ class MainActivity : ComponentActivity() {
                         }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
-                        if (intro) dev.viko.listaanimes.ui.components.IntroOverlay(onDone = { intro = false })
+                        if (intro) {
+                            val perks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
+                            dev.viko.listaanimes.ui.components.IntroOverlay(
+                                supporter = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR in it && settings.introFull },
+                                onDone = { intro = false },
+                            )
+                        }
                     }
                 }
             }

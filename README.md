@@ -9,9 +9,9 @@
 <p><b>Your AniList anime and manga list, in your pocket.</b><br/>
 Log episodes with one tap, score titles your way, see what airs today and keep up with your friends.</p>
 
-<a href="https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"><img src="https://img.shields.io/github/v/release/Vicente-PIlonetto/Listonatha?label=download&style=for-the-badge&color=d98a66&labelColor=1b1a18" alt="Download the latest release" /></a>
-<img src="https://img.shields.io/badge/Android-8%2B-d98a66?style=for-the-badge&labelColor=1b1a18" alt="Android 8 or newer" />
-<img src="https://img.shields.io/badge/license-GPL--3.0-d98a66?style=for-the-badge&labelColor=1b1a18" alt="GPL-3.0 license" />
+<a href="https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"><img src="https://img.shields.io/github/v/release/Vicente-PIlonetto/Listonatha?label=download&style=for-the-badge&color=8e6cf0&labelColor=241a5e" alt="Download the latest release" /></a>
+<img src="https://img.shields.io/badge/Android-8%2B-d98a66?style=for-the-badge&labelColor=241a5e" alt="Android 8 or newer" />
+<img src="https://img.shields.io/badge/license-GPL--3.0-d98a66?style=for-the-badge&labelColor=241a5e" alt="GPL-3.0 license" />
 
 </div>
 
