@@ -61,4 +61,23 @@ class UpdatePolicyTest {
         val d = UpdatePolicy.decide(v("1.4.4"), rel("1.5.0", "v1.5.0", "1.4.4"))
         assertTrue(d is UpdateDecision.Optional && d.behind == 1)
     }
+
+    private fun noApk(tag: String) = ReleaseInfo(AppVersion.parse(tag)!!, "", apkUrl = null, apkSize = null)
+
+    /** A mais nova sem APK (esqueceram de anexar): instala a mais nova que tem APK, e o bloqueio continua contando todas. */
+    @Test fun newestWithoutApkInstallsNewestWithApk() {
+        val rels = listOf(noApk("v1.9.0")) + listOf("v1.8.0", "v1.7.0", "v1.6.0").map { r ->
+            ReleaseInfo(AppVersion.parse(r)!!, "", "https://g/$r.apk", 1)
+        }
+        val d = UpdatePolicy.decide(AppVersion(1, 5, 0), rels)
+        assertTrue(d is UpdateDecision.Required)
+        assertEquals(AppVersion(1, 8, 0), (d as UpdateDecision.Required).latest.version)
+        assertEquals(4, d.behind)
+    }
+
+    /** Nenhuma versão nova tem APK: nunca bloqueia (não teria como sair). */
+    @Test fun neverRequiredWithoutAnyApk() {
+        val rels = listOf("v1.9.0", "v1.8.0", "v1.7.0", "v1.6.0").map { noApk(it) }
+        assertTrue(UpdatePolicy.decide(AppVersion(1, 5, 0), rels) is UpdateDecision.Optional)
+    }
 }

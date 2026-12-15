@@ -59,7 +59,8 @@ class UpdateCheckerTest {
     }
 
     @Test fun cachedBlockReevaluatedAgainstInstalledVersion() = runTest {
-        cache.write(list("v1.9.0", "v1.8.0", "v1.7.0", "v1.6.0", "v1.5.0"), at = clock)
+        remote = list("v1.9.0", "v1.8.0", "v1.7.0", "v1.6.0", "v1.5.0")
+        cache.write(remote, at = clock)
         assertTrue(checker(installed = "1.5.0").check() is UpdateDecision.Required)
         online = false
         assertEquals(UpdateDecision.UpToDate, checker(installed = "1.9.0").check())
@@ -75,5 +76,29 @@ class UpdateCheckerTest {
         val c = checker()
         c.check()
         assertTrue(c.decision.value is UpdateDecision.Optional)
+    }
+
+    /** Muito atrás, mas sem internet agora: não bloqueia com a lista guardada (não teria como baixar). */
+    @Test fun offlineNeverBlocksFromCache() = runTest {
+        cache.write(list("v1.5.0", "v1.4.4", "v1.4.0", "v1.3.0"), at = clock) // guardada agora há pouco
+        online = false
+        val d = checker(installed = "1.2.0").check()
+        assertTrue(d is UpdateDecision.Optional)
+    }
+
+    @Test fun onlineStillBlocks() = runTest {
+        remote = list("v1.5.0", "v1.4.4", "v1.4.0", "v1.3.0")
+        assertTrue(checker(installed = "1.2.0").check() is UpdateDecision.Required)
+    }
+
+    /** "Procurar atualização" sem internet e sem nada guardado: avisa que falhou, não que está atualizado. */
+    @Test fun reportsFailedCheck() = runTest {
+        online = false
+        val c = checker()
+        c.check(force = true)
+        assertTrue(c.lastCheckFailed)
+        online = true
+        c.check(force = true)
+        assertEquals(false, c.lastCheckFailed)
     }
 }

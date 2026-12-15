@@ -20,9 +20,11 @@ object IconRules {
 
     /**
      * Ícone da Mimi? É o padrão desde a v1.5.0. [choice] é o que a pessoa escolheu (null = nunca escolheu);
-     * quem já tinha fixado um ícone de cor ([pickedColor]) continua com ele.
+     * quem já tinha fixado um ícone de cor ([pickedColor]) ou está com um de cor ativo ([activeIsColor], vindo da 1.4.4)
+     * continua com ele: trocar o componente faz o atalho sumir da tela inicial.
      */
-    fun useMimi(choice: Boolean?, pickedColor: Boolean): Boolean = choice ?: !pickedColor
+    fun useMimi(choice: Boolean?, pickedColor: Boolean, activeIsColor: Boolean = false): Boolean =
+        choice ?: !(pickedColor || activeIsColor)
 
     /**
      * Aliases ativos a partir do estado de cada um no PackageManager (0 = padrão do manifesto, 1 = ligado, 2 = desligado).
