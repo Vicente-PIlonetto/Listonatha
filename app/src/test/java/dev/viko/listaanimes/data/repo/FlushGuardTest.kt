@@ -47,4 +47,18 @@ class FlushGuardTest {
         assertTrue(guard.mayFlush())
         assertEquals(0, ownerCalls)
     }
+
+    /** Trocou de conta no meio do envio: os itens que faltam não saem com o token novo. */
+    @Test fun tokenSwitchMidFlushStopsTheRest() = runTest {
+        val captured = guard.begin()
+        assertEquals("t1", captured)
+        assertTrue(guard.stillCurrent(captured!!))
+        token = "t2"
+        assertFalse(guard.stillCurrent(captured))
+    }
+
+    @Test fun beginRefusesOtherAccount() = runTest {
+        owner = 200
+        assertEquals(null, guard.begin())
+    }
 }

@@ -228,6 +228,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
+    /** Vinda da 1.4.4 com um ícone de cor ativo: guarda que fica nele (só se nunca escolheu). */
+    suspend fun keepColorIconIfUnset() = context.dataStore.edit { if (it[K.iconMimi] == null) it[K.iconMimi] = false }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
     suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }

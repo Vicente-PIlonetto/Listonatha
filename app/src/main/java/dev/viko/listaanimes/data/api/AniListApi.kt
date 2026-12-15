@@ -48,7 +48,9 @@ class AniListApi(
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(Interceptor { chain ->
-            val token = tokenProvider()
+            // Quem já mandou o token (envio da fila, preso à conta dona dela) não é sobrescrito.
+            val pinned = chain.request().header("Authorization")?.removePrefix("Bearer ")
+            val token = pinned ?: tokenProvider()
             val req = chain.request().newBuilder()
                 .header("Accept", "application/json")
                 .header("User-Agent", "ListaAnimes/${dev.viko.listaanimes.BuildConfig.VERSION_NAME} (Android)")

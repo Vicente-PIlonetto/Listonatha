@@ -21,6 +21,15 @@ class FlushGuard(
         return true
     }
 
+    /** Começa um envio: devolve o token conferido (o envio usa só ele), ou null se não pode enviar. */
+    suspend fun begin(): String? {
+        val t = token() ?: return null
+        return if (mayFlush() && token() == t) t else null
+    }
+
+    /** O token ainda é o do começo do envio (ninguém trocou de conta no meio). */
+    fun stillCurrent(captured: String): Boolean = token() == captured
+
     /** A sincronização já descobriu de quem é [token] e trocou os dados para essa conta. */
     fun markVerified(token: String?) { verified = token }
 }

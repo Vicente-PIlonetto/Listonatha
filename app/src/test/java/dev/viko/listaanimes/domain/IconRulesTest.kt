@@ -51,4 +51,11 @@ class IconRulesTest {
     }
 
     private companion object { const val DEFAULT = 0; const val ENABLED = 1; const val DISABLED = 2 }
+
+    /** Vinda da 1.4.4 com o ícone de uma cor ativo: continua nele (trocar some com o atalho da tela inicial). */
+    @Test fun upgraderKeepsActiveColorIcon() {
+        assertEquals(false, IconRules.useMimi(choice = null, pickedColor = false, activeIsColor = true))
+        assertEquals(true, IconRules.useMimi(choice = null, pickedColor = false, activeIsColor = false))
+        assertEquals(true, IconRules.useMimi(choice = true, pickedColor = false, activeIsColor = true))
+    }
 }

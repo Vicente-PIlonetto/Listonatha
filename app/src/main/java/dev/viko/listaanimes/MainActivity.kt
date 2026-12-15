@@ -38,7 +38,9 @@ class MainActivity : ComponentActivity() {
         container.appScope.launch { dev.viko.listaanimes.widget.WatchingWidget.refresh(applicationContext) }
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
-            val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
+            val activeIsColor = s.iconMimi == null && runCatching { dev.viko.listaanimes.ui.AppIcon.activeIsColor(this) }.getOrDefault(false)
+            if (activeIsColor) container.appScope.launch { container.settings.keepColorIconIfUnset() }
+            val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null, activeIsColor = activeIsColor)
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
             runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
@@ -89,7 +91,11 @@ class MainActivity : ComponentActivity() {
             ListaAnimesTheme(settings.theme, settings.accent, settings.materialYou, settings.oled) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
-                        AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
+                        // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
+                        val update by container.updates.decision.collectAsStateWithLifecycle()
+                        if (update !is dev.viko.listaanimes.domain.UpdateDecision.Required) {
+                            AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
+                        }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
                         if (intro) dev.viko.listaanimes.ui.components.IntroOverlay(onDone = { intro = false })

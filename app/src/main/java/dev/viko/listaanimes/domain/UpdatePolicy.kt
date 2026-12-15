@@ -32,9 +32,15 @@ object UpdatePolicy {
     /** Releases saem a cada ~2 semanas: até 3 versões atrás ainda dá para usar. */
     const val MAX_BEHIND = 3
 
+    /**
+     * Todas as releases mais novas contam para "quantas atrás"; a instalada é a mais nova que tem APK.
+     * Sem nenhuma com APK, nunca bloqueia: não haveria como sair da tela.
+     */
     fun decide(installed: AppVersion, releases: List<ReleaseInfo>): UpdateDecision {
         val newer = releases.filter { it.version > installed }.distinctBy { it.version }
-        val latest = newer.maxByOrNull { it.version } ?: return UpdateDecision.UpToDate
-        return if (newer.size > MAX_BEHIND) UpdateDecision.Required(latest, newer.size) else UpdateDecision.Optional(latest, newer.size)
+        val newest = newer.maxByOrNull { it.version } ?: return UpdateDecision.UpToDate
+        val target = newer.filter { it.apkUrl != null }.maxByOrNull { it.version }
+            ?: return UpdateDecision.Optional(newest, newer.size)
+        return if (newer.size > MAX_BEHIND) UpdateDecision.Required(target, newer.size) else UpdateDecision.Optional(target, newer.size)
     }
 }

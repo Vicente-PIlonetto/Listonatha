@@ -295,7 +295,8 @@ private fun UpdateCheckRow() {
                 when (val d = c.updates.check(force = true)) {
                     is dev.viko.listaanimes.domain.UpdateDecision.Optional -> { status = null; found = d }
                     is dev.viko.listaanimes.domain.UpdateDecision.Required -> status = null
-                    dev.viko.listaanimes.domain.UpdateDecision.UpToDate -> status = t("Você está na versão mais nova.")
+                    dev.viko.listaanimes.domain.UpdateDecision.UpToDate -> status =
+                        if (c.updates.lastCheckFailed) t("Não foi possível procurar. Verifique a conexão.") else t("Você está na versão mais nova.")
                 }
             }
         }

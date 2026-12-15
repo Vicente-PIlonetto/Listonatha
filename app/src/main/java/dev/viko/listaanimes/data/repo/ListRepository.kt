@@ -312,8 +312,8 @@ class ListRepository(
 
     /** Envia a fila, só se o token atual for da conta dona dela (ver [FlushGuard]). */
     suspend fun flush(): FlushResult {
-        if (!flushGuard.mayFlush()) return FlushResult(0, emptyList(), db.pending().all().size)
-        return sendQueue()
+        val token = flushGuard.begin() ?: return FlushResult(0, emptyList(), db.pending().all().size)
+        return sendQueue(token)
     }
 
     suspend fun hasUnsent(): Boolean = accountData.hasUnsent()
@@ -323,7 +323,9 @@ class ListRepository(
     fun progressHistory(mediaId: Int): kotlinx.coroutines.flow.Flow<List<dev.viko.listaanimes.data.db.ProgressEvent>> =
         settings.viewerId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else db.progressEvents().forMedia(id, mediaId) }
 
-    private suspend fun sendQueue(): FlushResult = queue.flush(sender = { change ->
+    /** Envia com [token] fixo; se a conta mudar no meio, o resto fica para depois (nunca sai com o token de outra conta). */
+    private suspend fun sendQueue(token: String): FlushResult = queue.flush(sender = { change ->
+        if (!flushGuard.stillCurrent(token)) return@flush SendResult.RetryLater
         try {
             when (change.type) {
                 ChangeType.SAVE -> {
@@ -339,11 +341,11 @@ class ListRepository(
                         private = Optional.present(p.isPrivate),
                         startedAt = Optional.present(p.startedAt.toInput()),
                         completedAt = Optional.present(p.completedAt.toInput()),
-                    )))
+                    )).addHttpHeader("Authorization", "Bearer $token"))
                     SendResult.Sent(res.SaveMediaListEntry?.entryFields?.id)
                 }
                 ChangeType.DELETE -> {
-                    api.run(api.apollo.mutation(DeleteEntryMutation(change.payload.toInt())))
+                    api.run(api.apollo.mutation(DeleteEntryMutation(change.payload.toInt())).addHttpHeader("Authorization", "Bearer $token"))
                     SendResult.Sent()
                 }
             }

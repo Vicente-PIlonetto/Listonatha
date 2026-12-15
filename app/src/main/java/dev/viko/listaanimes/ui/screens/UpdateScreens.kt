@@ -81,6 +81,8 @@ fun UpdateGate() {
     }
 }
 
+private const val RELEASES_PAGE = "https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"
+
 /** Baixa, confere e instala; devolve (estado, ação de atualizar). */
 @Composable
 private fun rememberInstaller(release: ReleaseInfo): Pair<InstallState, () -> Unit> {
@@ -138,6 +140,7 @@ fun UpdateRequiredScreen(d: UpdateDecision.Required) {
     val activity = LocalContext.current as? android.app.Activity
     val (state, update) = rememberInstaller(d.latest)
     BackHandler { activity?.finish() }
+    // O app por baixo nem é montado enquanto bloqueado (MainActivity), então toques e TalkBack ficam só aqui.
     Box(Modifier.fillMaxSize().background(p.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Spacer(Modifier.height(24.dp))
@@ -165,7 +168,12 @@ private fun InstallStatus(state: InstallState) {
             Text(t("Baixando… {0}%", (state.progress * 100).toInt()), style = MaterialTheme.typography.bodySmall)
             LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
         }
-        is InstallState.Failed -> Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+        is InstallState.Failed -> Column(Modifier.padding(top = 12.dp)) {
+            Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            // Saída que sempre funciona: baixar pela página de versões no navegador.
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            TextButton(onClick = { runCatching { uri.openUri(RELEASES_PAGE) } }) { Text(t("Abrir página de versões")) }
+        }
         InstallState.Idle -> {}
     }
 }

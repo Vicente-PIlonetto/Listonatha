@@ -28,15 +28,27 @@ class UpdateChecker(
     val decision: StateFlow<UpdateDecision> = _decision
     private val mutex = Mutex()
 
+    /** A última busca no GitHub falhou (sem internet, limite da API...). */
+    var lastCheckFailed = false
+        private set
+
     suspend fun check(force: Boolean = false): UpdateDecision = mutex.withLock {
         val cached = cache.read()
         var json = cached?.first
-        if (force || cached == null || now() - cached.second >= INTERVAL_SEC) {
-            runCatching { fetch() }.getOrNull()
-                ?.takeIf { ReleaseParser.parseOrNull(it) != null }
-                ?.let { cache.write(it, now()); json = it }
+        var fresh = false
+        suspend fun tryFetch() {
+            val got = runCatching { fetch() }.getOrNull()?.takeIf { ReleaseParser.parseOrNull(it) != null }
+            lastCheckFailed = got == null
+            if (got != null) { cache.write(got, now()); json = got; fresh = true }
         }
-        val d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it)) } ?: UpdateDecision.UpToDate
+        if (force || cached == null || now() - cached.second >= INTERVAL_SEC) tryFetch()
+        var d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it)) } ?: UpdateDecision.UpToDate
+        // Só bloqueia com o GitHub alcançável agora: sem internet não haveria como baixar (vira aviso adiável).
+        if (d is UpdateDecision.Required && !fresh) {
+            tryFetch()
+            d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it)) } ?: UpdateDecision.UpToDate
+            if (!fresh && d is UpdateDecision.Required) d = UpdateDecision.Optional(d.latest, d.behind)
+        }
         _decision.value = d
         d
     }
