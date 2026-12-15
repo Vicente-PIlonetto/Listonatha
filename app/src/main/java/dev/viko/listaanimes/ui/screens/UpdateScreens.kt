@@ -122,7 +122,7 @@ fun UpdateDialog(d: UpdateDecision.Optional, onLater: () -> Unit) {
         title = { Text(t("Versão {0} disponível", d.latest.version.toString())) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                if (d.latest.notes.isNotBlank()) MarkdownView(d.latest.notes)
+                ReleaseNotesView(d.latest.notes)
                 InstallStatus(state)
             }
         },
@@ -145,7 +145,7 @@ fun UpdateRequiredScreen(d: UpdateDecision.Required) {
             Text(t("Você está {0} versões atrás. Atualize para continuar usando o Listonatha.", d.behind), color = p.textSecondary)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(t("Novidades da {0}", d.latest.version.toString()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
-                if (d.latest.notes.isNotBlank()) MarkdownView(d.latest.notes)
+                ReleaseNotesView(d.latest.notes)
             }
             InstallStatus(state)
             Button(
@@ -168,4 +168,17 @@ private fun InstallStatus(state: InstallState) {
         is InstallState.Failed -> Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
         InstallState.Idle -> {}
     }
+}
+
+/** Notas da release no idioma do app: a seção desse idioma, ou traduzida no aparelho (mostra o original até terminar). */
+@Composable
+private fun ReleaseNotesView(body: String) {
+    val notes = androidx.compose.runtime.remember(body) { dev.viko.listaanimes.domain.ReleaseNotes.pick(body, dev.viko.listaanimes.i18n.I18n.lang.tag) }
+    if (notes.text.isBlank()) return
+    val shown by androidx.compose.runtime.produceState(notes.text, notes) {
+        val from = dev.viko.listaanimes.ui.components.TextTranslator.mlkit(notes.lang) ?: return@produceState
+        val to = dev.viko.listaanimes.ui.components.TextTranslator.mlkit(dev.viko.listaanimes.i18n.I18n.lang.tag) ?: return@produceState
+        runCatching { dev.viko.listaanimes.ui.components.TextTranslator.translate(notes.text, from, to) }.onSuccess { value = it }
+    }
+    MarkdownView(shown)
 }
