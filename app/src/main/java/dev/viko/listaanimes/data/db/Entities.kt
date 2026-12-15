@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 data class SpecialScore(@PrimaryKey val mediaId: Int, val position: Int)
 
 /** Mudança feita no app que ainda não foi enviada ao AniList. Enviadas em ordem de [seq]. */
+@Serializable
 @Entity(tableName = "pending_change")
 data class PendingChange(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0,

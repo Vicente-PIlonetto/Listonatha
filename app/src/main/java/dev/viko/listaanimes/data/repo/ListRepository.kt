@@ -31,8 +31,6 @@ import dev.viko.listaanimes.graphql.SaveEntryMutation
 import dev.viko.listaanimes.graphql.ToggleFavouriteMutation
 import dev.viko.listaanimes.graphql.ViewerQuery
 import dev.viko.listaanimes.graphql.type.MediaType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -48,7 +46,14 @@ class ListRepository(
     private val json: Json,
     private val requestFlush: () -> Unit,
     private val auth: dev.viko.listaanimes.data.auth.AuthManager? = null,
+    private val accountData: AccountData = AccountData(db, settings),
 ) {
+    private val flushGuard = FlushGuard(
+        token = { auth?.token() },
+        ownerOfToken = { api.run(api.apollo.query(ViewerQuery())).Viewer?.id },
+        activeAccount = { settings.viewerIdNow() },
+    )
+
     private val zone = ZoneId.systemDefault()
     private fun now() = System.currentTimeMillis() / 1000
     private fun today() = LocalDate.now(zone)
@@ -83,10 +88,11 @@ class ListRepository(
             ?: throw ApiException(ApiErrorKind.AUTH, t("Sem usuário"))
         val previous = settings.viewerIdNow()
         if (previous != null && previous != viewer.id) {
-            withContext(Dispatchers.IO) { db.clearAllTables() }
+            accountData.switch(previous, viewer.id)
             settings.resetAccountState()
         }
         settings.setViewerId(viewer.id)
+        flushGuard.markVerified(auth?.token())
         flush()
         val s = settings.current()
         if (s.titleLanguageFromAccount) {
@@ -124,7 +130,7 @@ class ListRepository(
             ?: throw ApiException(ApiErrorKind.REJECTED, t("Usuário não encontrado"))
         val previous = settings.viewerIdNow()
         if (previous != null && previous != u.id) {
-            withContext(Dispatchers.IO) { db.clearAllTables() }
+            accountData.switch(previous, u.id)
             settings.resetAccountState()
         }
         settings.setViewerId(u.id)
@@ -290,7 +296,15 @@ class ListRepository(
 
     // ---------- Envio da fila ----------
 
-    suspend fun flush(): FlushResult = queue.flush(sender = { change ->
+    /** Envia a fila, só se o token atual for da conta dona dela (ver [FlushGuard]). */
+    suspend fun flush(): FlushResult {
+        if (!flushGuard.mayFlush()) return FlushResult(0, emptyList(), db.pending().all().size)
+        return sendQueue()
+    }
+
+    suspend fun hasUnsent(): Boolean = accountData.hasUnsent()
+
+    private suspend fun sendQueue(): FlushResult = queue.flush(sender = { change ->
         try {
             when (change.type) {
                 ChangeType.SAVE -> {

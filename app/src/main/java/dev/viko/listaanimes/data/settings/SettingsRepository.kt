@@ -261,6 +261,24 @@ class SettingsRepository(private val context: Context) {
         it[K.collapsed] = if (key in cur) cur - key else cur + key
     }
 
+    /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
+    private val accountScoped get() = listOf(K.profileStyle)
+
+    /** Tira as configurações da conta ativa (devolve o que havia). */
+    suspend fun takeAccountScoped(): Map<String, String> {
+        var out = emptyMap<String, String>()
+        context.dataStore.edit { p ->
+            out = accountScoped.mapNotNull { k -> p[k]?.let { k.name to it } }.toMap()
+            accountScoped.forEach { p.remove(it) }
+        }
+        return out
+    }
+
+    /** Devolve as configurações guardadas de uma conta que voltou a ficar ativa. */
+    suspend fun putAccountScoped(values: Map<String, String>) = context.dataStore.edit { p ->
+        accountScoped.forEach { k -> values[k.name]?.let { p[k] = it } }
+    }
+
     /** Troca de conta: zera o que é da conta anterior (sincronização, notificações vistas, idioma da conta). */
     suspend fun resetAccountState() = context.dataStore.edit {
         it.remove(K.lastSync)

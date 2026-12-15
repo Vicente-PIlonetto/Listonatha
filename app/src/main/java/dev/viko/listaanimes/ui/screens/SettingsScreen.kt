@@ -274,10 +274,16 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
         }
     }
 
+    val unsent by c.db.pending().observeCount().collectAsStateWithLifecycle(initialValue = 0)
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },
         title = { Text(t("Sair da conta?")) },
-        text = { Text(t("Os dados locais ficam no aparelho até outra conta entrar.")) },
+        text = {
+            Text(
+                if (unsent > 0) t("Há alterações não enviadas ao AniList. Sair mesmo assim? Elas ficam guardadas e são enviadas quando você entrar de novo nesta conta.")
+                else t("As notas especiais e os rascunhos desta conta ficam guardados no aparelho e voltam quando você entrar de novo."),
+            )
+        },
         confirmButton = { TextButton(onClick = { confirmLogout = false; c.auth.logout() }) { Text(t("Sair")) } },
         dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(t("Cancelar")) } },
         shape = RoundedCornerShape(6.dp),
