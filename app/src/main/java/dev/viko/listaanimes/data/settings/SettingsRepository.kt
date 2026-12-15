@@ -97,6 +97,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 
 class SettingsRepository(private val context: Context) {
     private object K {
+        val filterHistory = stringPreferencesKey("filter_history")
         val updateJson = stringPreferencesKey("update_cache_json")
         val updateCheckedAt = longPreferencesKey("update_checked_at")
         val updateDialogDay = longPreferencesKey("update_dialog_shown_day")
@@ -274,8 +275,19 @@ class SettingsRepository(private val context: Context) {
     suspend fun updateDialogDay(): Long = context.dataStore.data.first()[K.updateDialogDay] ?: -1L
     suspend fun setUpdateDialogDay(day: Long) = context.dataStore.edit { it[K.updateDialogDay] = day }
 
+    /** Filtros usados recentemente na busca (mais novo primeiro). */
+    val filterHistory: Flow<List<dev.viko.listaanimes.domain.SearchFilters>> =
+        context.dataStore.data.map { dev.viko.listaanimes.domain.FilterHistory.decode(it[K.filterHistory]) }
+    suspend fun pushFilterHistory(f: dev.viko.listaanimes.domain.SearchFilters) = context.dataStore.edit { p ->
+        val cur = dev.viko.listaanimes.domain.FilterHistory.decode(p[K.filterHistory])
+        p[K.filterHistory] = dev.viko.listaanimes.domain.FilterHistory.encode(dev.viko.listaanimes.domain.FilterHistory.push(cur, f))
+    }
+    suspend fun removeFilterHistory(f: dev.viko.listaanimes.domain.SearchFilters) = context.dataStore.edit { p ->
+        p[K.filterHistory] = dev.viko.listaanimes.domain.FilterHistory.encode(dev.viko.listaanimes.domain.FilterHistory.decode(p[K.filterHistory]) - f)
+    }
+
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
-    private val accountScoped get() = listOf(K.profileStyle)
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory)
 
     /** Tira as configurações da conta ativa (devolve o que havia). */
     suspend fun takeAccountScoped(): Map<String, String> {

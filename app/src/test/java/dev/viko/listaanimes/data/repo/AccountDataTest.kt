@@ -79,6 +79,15 @@ class AccountDataTest {
         assertEquals("verde", settings.profileStyle.first().colorId)
     }
 
+    @Test fun filterHistoryPerAccount() = runTest {
+        val action = dev.viko.listaanimes.domain.SearchFilters(genres = setOf("Action"))
+        settings.pushFilterHistory(action)
+        data.switch(from = A, to = B)
+        assertTrue(settings.filterHistory.first().isEmpty())
+        data.switch(from = B, to = A)
+        assertEquals(listOf(action), settings.filterHistory.first())
+    }
+
     @Test fun sameAccountIsNoop() = runTest {
         db.specials().upsert(SpecialScore(1, 3))
         data.switch(from = A, to = A)

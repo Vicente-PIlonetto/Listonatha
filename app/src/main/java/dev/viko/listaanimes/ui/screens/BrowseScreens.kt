@@ -430,6 +430,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val container = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val recents by container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
+    val filterHistory by container.settings.filterHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     val latestQ by androidx.compose.runtime.rememberUpdatedState(q)
     // O que estava digitado ao sair da tela (ou ao tocar em buscar no teclado) entra no histórico.
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -488,10 +489,15 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
         }
         val text = q.trim()
         if (media && filters.canSearch(text)) PagedList(vm, nav)
-        else if (text.length < 2 && recents.isNotEmpty()) RecentSearchChips(recents, onPick = { q = it }, onRemove = { r ->
-            container.appScope.launch { container.settings.removeRecentSearch(r) }
-        })
-        else if (text.length < 2) EmptyState(if (media) t("Digite pelo menos duas letras ou use os filtros.") else t("Digite pelo menos duas letras."))
+        else if (text.length < 2) Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (recents.isNotEmpty()) RecentSearchChips(recents, onPick = { q = it }, onRemove = { r ->
+                container.appScope.launch { container.settings.removeRecentSearch(r) }
+            })
+            else EmptyState(if (media) t("Digite pelo menos duas letras ou use os filtros.") else t("Digite pelo menos duas letras."))
+            if (media) FilterHistoryChips(filterHistory, onPick = { filters = it }, onRemove = { f ->
+                container.appScope.launch { container.settings.removeFilterHistory(f) }
+            })
+        }
         else PersonList(people, text to kind) { h ->
             when (kind) {
                 SearchKind.CHARACTER -> nav.character(h.id)
@@ -502,7 +508,9 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
     }
     if (filterSheet) SearchFilterSheet(
         if (kind == SearchKind.MANGA) MediaKind.MANGA else MediaKind.ANIME, filters,
-        onChange = { filters = it }, onDismiss = { filterSheet = false },
+        onChange = { filters = it },
+        // Ao fechar a folha, os filtros escolhidos entram nos filtros recentes.
+        onDismiss = { filterSheet = false; if (filters.activeCount > 0) container.appScope.launch { container.settings.pushFilterHistory(filters) } },
     )
 }
 
@@ -600,6 +608,45 @@ private fun RecentSearchChips(recents: List<String>, onPick: (String) -> Unit, o
             }
         }
     }
+}
+
+/** Filtros recentes: tocar reaplica, X remove. Vazio, mostra a Mimi dormindo. */
+@Composable
+private fun FilterHistoryChips(
+    history: List<dev.viko.listaanimes.domain.SearchFilters>,
+    onPick: (dev.viko.listaanimes.domain.SearchFilters) -> Unit,
+    onRemove: (dev.viko.listaanimes.domain.SearchFilters) -> Unit,
+) {
+    val p = AppTheme.palette
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(t("Filtros recentes"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary, modifier = Modifier.padding(bottom = 8.dp))
+        if (history.isEmpty()) {
+            FilterHistoryEmpty()
+            return@Column
+        }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            history.forEach { f ->
+                Row(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).clickable { onPick(f) }.padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.FilterList, null, tint = p.accent, modifier = Modifier.size(14.dp))
+                    Text(
+                        dev.viko.listaanimes.domain.FilterHistory.label(f, hiddenLabel = t("fora da lista")),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp),
+                    )
+                    IconButton(onClick = { onRemove(f) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, t("Remover"), tint = p.textTertiary, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterHistoryEmpty() {
+    Text(t("Seus filtros recentes aparecem aqui."), style = MaterialTheme.typography.bodyMedium, color = AppTheme.palette.textTertiary)
 }
 
 @Composable
