@@ -118,6 +118,7 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
     val progressHistory = c.lists.progressHistory(id).state(emptyList())
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
+    val notFound = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
     val friends = MutableStateFlow<List<dev.viko.listaanimes.data.repo.FriendEntry>>(emptyList())
 
@@ -133,6 +134,7 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
             error.value = null
         } catch (e: Exception) {
             error.value = if (detail.value == null) e.toUserMessage() else null
+            notFound.value = detail.value == null && (e as? dev.viko.listaanimes.data.api.ApiException)?.kind == dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND
         } finally { loading.value = false }
     }
 
@@ -162,6 +164,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val myReview by vm.myReview.collectAsStateWithLifecycle()
     val others by vm.others.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val notFound by vm.notFound.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val friends by vm.friends.collectAsStateWithLifecycle()
     val history by vm.progressHistory.collectAsStateWithLifecycle()
@@ -176,7 +179,8 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val media = cached ?: detail?.media
     if (media == null) {
         Box(Modifier.fillMaxSize()) {
-            if (error != null) Column(Modifier.statusBarsPadding().padding(top = 56.dp)) { MessageBar(error!!) }
+            if (notFound) dev.viko.listaanimes.ui.components.NotFoundState(error ?: t("Obra não encontrada"), Modifier.align(Alignment.Center))
+            else if (error != null) Column(Modifier.statusBarsPadding().padding(top = 56.dp)) { MessageBar(error!!) }
             else dev.viko.listaanimes.ui.components.SkeletonDetail()
             IconButton(onClick = nav::back, modifier = Modifier.statusBarsPadding().padding(8.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Voltar")) }
         }

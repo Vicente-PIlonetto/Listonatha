@@ -118,7 +118,7 @@ class MediaRepository(
     fun observeDetail(id: Int): Flow<MediaDetail?> = observeCache("detail:$id", MediaDetail.serializer())
 
     suspend fun refreshDetail(id: Int, viewerId: Int?): MediaDetail {
-        val m = api.run(api.apollo.query(MediaDetailQuery(id))).Media ?: error(t("Obra não encontrada"))
+        val m = api.run(api.apollo.query(MediaDetailQuery(id))).Media ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Obra não encontrada"))
         val media = m.mediaCore.toMedia()
         val detail = MediaDetail(
             media = media,
@@ -263,13 +263,13 @@ class MediaRepository(
     }
 
     suspend fun studio(id: Int, page: Int): StudioPage {
-        val s = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StudioDetailQuery(id, page))).Studio ?: error(t("Estúdio não encontrado"))
+        val s = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StudioDetailQuery(id, page))).Studio ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Estúdio não encontrado"))
         val items = allowed(s.media?.nodes.orEmpty().filterNotNull().map { it.mediaCore.toMedia() })
         return StudioPage(s.id, s.name, s.favourites ?: 0, items, s.media?.pageInfo?.hasNextPage == true)
     }
 
     suspend fun character(id: Int): CharacterInfo {
-        val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.CharacterDetailQuery(id))).Character ?: error(t("Personagem não encontrado"))
+        val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.CharacterDetailQuery(id))).Character ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Personagem não encontrado"))
         val b = c.dateOfBirth
         val birthday = if (b?.day != null && b.month != null) t("{0} de {1}", b.day, java.time.Month.of(b.month.coerceIn(1, 12)).getDisplayName(java.time.format.TextStyle.SHORT, dev.viko.listaanimes.i18n.I18n.locale)) + (b.year?.let { t(" de {0}", it) } ?: "") else null
         return CharacterInfo(

@@ -338,7 +338,7 @@ class ListRepository(
                 }
             }
         } catch (e: ApiException) {
-            if (e.kind == ApiErrorKind.REJECTED) SendResult.Rejected(e.message ?: "") else SendResult.RetryLater
+            if (dev.viko.listaanimes.data.api.ApiErrors.isPermanent(e.kind)) SendResult.Rejected(e.message ?: "") else SendResult.RetryLater
         }
     }, onSent = { change, sent ->
         if (change.type == ChangeType.SAVE && sent.entryId != null) {

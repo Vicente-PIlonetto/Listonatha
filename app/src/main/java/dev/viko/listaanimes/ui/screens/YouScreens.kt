@@ -221,6 +221,11 @@ fun YouScreen(nav: Nav) {
                     LinkRow(t("Histórico"), icon = androidx.compose.material.icons.Icons.Outlined.History, iconColor = androidx.compose.ui.graphics.Color(0xFF4CB782)) { nav.history() }
                     LinkRow(t("Notificações"), icon = androidx.compose.material.icons.Icons.Outlined.Notifications, iconColor = androidx.compose.ui.graphics.Color(0xFFE05C8A)) { nav.notifications() }
                     LinkRow(t("Configurações"), icon = androidx.compose.material.icons.Icons.Outlined.Settings, iconColor = androidx.compose.ui.graphics.Color(0xFF9A8CF0)) { nav.settings() }
+                    // Easter egg: às vezes a Mimi espia no canto do perfil.
+                    dev.viko.listaanimes.ui.components.MimiEgg(
+                        dev.viko.listaanimes.ui.components.MimiPose.PEEK_SIDE, screenKey = "you",
+                        height = 80.dp, modifier = Modifier.align(Alignment.End).padding(end = 12.dp, top = 8.dp),
+                    )
                     Spacer(Modifier.height(24.dp))
                 }
             }

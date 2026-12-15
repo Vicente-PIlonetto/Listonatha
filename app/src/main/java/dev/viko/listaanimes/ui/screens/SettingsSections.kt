@@ -256,6 +256,9 @@ fun AboutSection() {
         }
     }
     UpdateCheckRow()
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        dev.viko.listaanimes.ui.components.MimiEgg(dev.viko.listaanimes.ui.components.MimiPose.SITTING, screenKey = "about", height = 88.dp)
+    }
     Group(null) {
         if (BuildConfig.REPO_URL.isNotBlank()) LinkRow(t("Código-fonte"), icon = Icons.Outlined.Code) { runCatching { uri.openUri(BuildConfig.REPO_URL) } }
         if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite, iconColor = Color(0xFFE0457B)) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }

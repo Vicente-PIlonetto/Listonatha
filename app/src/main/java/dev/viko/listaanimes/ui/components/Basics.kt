@@ -325,8 +325,12 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
 
 @Composable
 fun EmptyState(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.palette.textSecondary)
+    // De vez em quando a Mimi está dormindo aqui (easter egg; toque para assustar).
+    androidx.compose.foundation.layout.Column(
+        modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MimiEgg(MimiPose.LYING, screenKey = "empty:$text", height = 72.dp, modifier = Modifier.padding(bottom = 12.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.palette.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
