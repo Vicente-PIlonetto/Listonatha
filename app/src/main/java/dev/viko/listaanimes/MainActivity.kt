@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
         container.appScope.launch { dev.viko.listaanimes.widget.WatchingWidget.refresh(applicationContext) }
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl) }
+            val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi) }
         }
     }
 

@@ -202,7 +202,10 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         }
                     }
                     Group(t("Ícone do app")) {
-                        Box(Modifier.padding(vertical = 12.dp)) { IconPicker(s.iconAccent, s.accent, s.iconDark) { a -> scope.launch { c.settings.setIconAccent(a) } } }
+                        val mimiIcon = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
+                        Box(Modifier.padding(vertical = 12.dp)) {
+                            IconPicker(s.iconAccent.takeUnless { mimiIcon }, s.accent, s.iconDark, mimiSelected = mimiIcon, onMimi = { scope.launch { c.settings.setIconMimi() } }) { a -> scope.launch { c.settings.setIconAccent(a) } }
+                        }
                         SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconDark(v) } }
                         val mySelos by c.mySelos.collectAsStateWithLifecycle(initialValue = emptySet())
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
@@ -444,14 +447,27 @@ private fun CategoryRow(k: SettingsCategory, summary: String, modifier: Modifier
 
 /** Escolha do ícone: seguir a cor de destaque ou uma cor fixa. */
 @Composable
-private fun IconPicker(selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, onPick: (dev.viko.listaanimes.data.settings.Accent?) -> Unit) {
+private fun IconPicker(
+    selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean,
+    mimiSelected: Boolean, onMimi: () -> Unit, onPick: (dev.viko.listaanimes.data.settings.Accent?) -> Unit,
+) {
     val p = AppTheme.palette
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Column(Modifier.width(64.dp).pressable(onClick = onMimi), horizontalAlignment = Alignment.CenterHorizontally) {
+            val ring by androidx.compose.animation.core.animateDpAsState(if (mimiSelected) 3.dp else 0.dp, label = "ringMimi")
+            Box(
+                Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                    .background(androidx.compose.ui.graphics.Color(0xFF3A1679))
+                    .border(ring, p.accent, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp)) }
+            Text("Mimi", style = MaterialTheme.typography.labelSmall, color = if (mimiSelected) p.accent else p.textSecondary, maxLines = 1)
+        }
         val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries
         options.forEach { a ->
-            val sel = a == selected
+            val sel = !mimiSelected && a == selected
             Column(
                 Modifier.width(64.dp).pressable(onClick = { onPick(a) }),
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -10,4 +10,10 @@ object IconRules {
         earlyAdopter == null -> null
         else -> earlyAdopter
     }
+
+    /**
+     * Ícone da Mimi? É o padrão desde a v1.5.0. [choice] é o que a pessoa escolheu (null = nunca escolheu);
+     * quem já tinha fixado um ícone de cor ([pickedColor]) continua com ele.
+     */
+    fun useMimi(choice: Boolean?, pickedColor: Boolean): Boolean = choice ?: !pickedColor
 }

@@ -75,7 +75,19 @@
                 <data android:pathPrefix="/user/" />
             </intent-filter>
         </activity>
-        <!-- Ícones do app: só um alias fica ativo (Configurações > Aparência > Ícone). -->
+        <!-- Ícones do app: só um alias fica ativo (Configurações > Aparência > Ícone). A Mimi é o padrão desde a v1.5.0. -->
+        <activity-alias
+            android:name=".Icon_mimi"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:icon="@mipmap/ic_launcher_mimi"
+            android:roundIcon="@mipmap/ic_launcher_mimi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity-alias
             android:name=".Icon_ccl"
             android:targetActivity=".MainActivity"
@@ -92,7 +104,7 @@
             android:name=".Icon_terracota_l"
             android:targetActivity=".MainActivity"
             android:exported="true"
-            android:enabled="true"
+            android:enabled="false"
             android:icon="@mipmap/ic_launcher_terracota_l"
             android:roundIcon="@mipmap/ic_launcher_terracota_l">
             <intent-filter>

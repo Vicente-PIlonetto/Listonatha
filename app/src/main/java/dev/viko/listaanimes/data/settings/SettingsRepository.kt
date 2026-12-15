@@ -57,6 +57,8 @@ data class Settings(
     val iconDark: Boolean = false,
     /** Ícone CCL (só vale para early adopters). */
     val iconCcl: Boolean = false,
+    /** Ícone da Mimi: null = nunca escolheu (vira Mimi se não tinha fixado uma cor; ver IconRules.useMimi). */
+    val iconMimi: Boolean? = null,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
@@ -116,6 +118,7 @@ class SettingsRepository(private val context: Context) {
         val iconAccent = stringPreferencesKey("icon_accent")
         val iconDark = booleanPreferencesKey("icon_dark")
         val iconCcl = booleanPreferencesKey("icon_ccl")
+        val iconMimi = booleanPreferencesKey("icon_mimi")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
@@ -161,6 +164,7 @@ class SettingsRepository(private val context: Context) {
             iconAccent = p[K.iconAccent]?.let { v -> Accent.entries.firstOrNull { it.name == v } },
             iconDark = p[K.iconDark] ?: false,
             iconCcl = p[K.iconCcl] ?: false,
+            iconMimi = p[K.iconMimi],
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
@@ -217,7 +221,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGridLayout(v: Boolean) = context.dataStore.edit { it[K.grid] = v }
     suspend fun setGridScore(v: Boolean) = context.dataStore.edit { it[K.gridScore] = v }
     suspend fun setAskScoreOnComplete(v: Boolean) = context.dataStore.edit { it[K.askScore] = v }
-    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name }
+    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
+    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
     suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
