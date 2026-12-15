@@ -734,5 +734,7 @@
  "Não foi possível procurar. Verifique a conexão.": "確認できませんでした。接続を確認してください。",
  "Listonatha": "Listonatha",
  "Abertura completa": "フルオープニング",
- "Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.": "サポーター限定。オフにすると、まばたきするミミの輪郭だけが表示されます。"
+ "Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.": "サポーター限定。オフにすると、まばたきするミミの輪郭だけが表示されます。",
+ "Curtidas": "いいね",
+ "e mais {0}": "ほか{0}人"
 }

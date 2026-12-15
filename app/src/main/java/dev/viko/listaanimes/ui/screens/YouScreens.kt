@@ -354,14 +354,19 @@ fun NotificationsScreen(nav: Nav) {
     val seen by vm.seenBefore.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(dev.viko.listaanimes.data.repo.NotificationGroup.ALL) }
+    val items = androidx.compose.runtime.remember(list, seen, filter) { dev.viko.listaanimes.data.repo.NotificationRules.items(list, filter, seen) }
+    val counts = androidx.compose.runtime.remember(list, seen) { dev.viko.listaanimes.data.repo.NotificationRules.unreadCounts(list, seen) }
     Column(Modifier.fillMaxSize()) {
         TopBar(t("Notificações"), onBack = nav::back)
         error?.let { MessageBar(it) }
+        NotificationFilters(filter, counts, present = androidx.compose.runtime.remember(list) { list.map { dev.viko.listaanimes.data.repo.NotificationRules.group(it) }.toSet() }) { filter = it }
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = loading, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
-                if (list.isEmpty() && !loading) item { EmptyState(t("Nenhuma notificação.")) }
-                items(list, key = { it.id }) { n ->
-                    NotificationRow(n, unread = n.createdAt > seen) {
+                if (items.isEmpty() && !loading) item { EmptyState(t("Nenhuma notificação.")) }
+                items(items, key = { it.main.id }) { item ->
+                    val n = item.main
+                    NotificationRow(item) {
                         when {
                             n.media != null -> nav.detail(n.media.id)
                             n.activityId != null -> nav.activity(n.activityId)
@@ -375,20 +380,61 @@ fun NotificationsScreen(nav: Nav) {
     }
 }
 
+/** Chips por tipo; só aparecem os tipos que existem na lista, com a contagem de não lidas. */
 @Composable
-private fun NotificationRow(n: AppNotification, unread: Boolean, onClick: () -> Unit) {
+private fun NotificationFilters(
+    selected: dev.viko.listaanimes.data.repo.NotificationGroup,
+    counts: Map<dev.viko.listaanimes.data.repo.NotificationGroup, Int>,
+    present: Set<dev.viko.listaanimes.data.repo.NotificationGroup>,
+    onSelect: (dev.viko.listaanimes.data.repo.NotificationGroup) -> Unit,
+) {
+    val all = listOf(
+        dev.viko.listaanimes.data.repo.NotificationGroup.ALL to t("Todas"), dev.viko.listaanimes.data.repo.NotificationGroup.EPISODES to t("Episódios"), dev.viko.listaanimes.data.repo.NotificationGroup.REACTIONS to t("Curtidas"), dev.viko.listaanimes.data.repo.NotificationGroup.REPLIES to t("Respostas"),
+        dev.viko.listaanimes.data.repo.NotificationGroup.FOLLOWS to t("Seguidores"), dev.viko.listaanimes.data.repo.NotificationGroup.FORUM to t("Fórum"), dev.viko.listaanimes.data.repo.NotificationGroup.UPDATES to t("Obras"),
+    ).filter { (g, _) -> g == dev.viko.listaanimes.data.repo.NotificationGroup.ALL || g in present }
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        items(all, key = { it.first.name }) { (g, label) ->
+            val n = counts[g] ?: 0
+            dev.viko.listaanimes.ui.components.Pill(if (n > 0) "$label · $n" else label, selected = g == selected, onClick = { onSelect(g) })
+        }
+    }
+}
+
+@Composable
+private fun NotificationRow(item: dev.viko.listaanimes.data.repo.NotificationItem, onClick: () -> Unit) {
+    val n = item.main
     val s = LocalSettings.current
     val p = AppTheme.palette
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 6.dp, end = 20.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(Modifier.width(14.dp), contentAlignment = Alignment.Center) { if (unread) NewDot() }
-        if (n.kind == "SOCIAL") dev.viko.listaanimes.ui.components.Avatar(n.user?.avatar, 36.dp)
+        androidx.compose.foundation.layout.Box(Modifier.width(14.dp), contentAlignment = Alignment.Center) { if (item.unread) NewDot() }
+        if (n.kind == "SOCIAL") StackedAvatars(item.users.ifEmpty { listOfNotNull(n.user) })
         else Cover(n.media?.coverMedium, 36.dp, placeholder = n.media?.coverColor, adult = n.media?.isAdult == true)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             n.media?.let { Text(it.title(s.titleLanguage), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Text(n.text, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+            if (item.users.size > 1) Text(t("e mais {0}", item.users.size - 1), style = MaterialTheme.typography.labelSmall, color = p.accent)
         }
         Text(ago(n.createdAt), style = Mono.style(12), color = p.textTertiary)
+    }
+}
+
+/** Até 3 avatares sobrepostos (curtidas juntadas). */
+@Composable
+private fun StackedAvatars(users: List<dev.viko.listaanimes.data.repo.UserRef>) {
+    val shown = users.take(3)
+    val p = AppTheme.palette
+    androidx.compose.foundation.layout.Box(Modifier.width(36.dp + 12.dp * (shown.size - 1).coerceAtLeast(0)).height(36.dp)) {
+        shown.asReversed().forEachIndexed { i, u ->
+            val idx = shown.size - 1 - i
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(start = (12 * idx).dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(p.background).padding(1.5.dp),
+            ) { dev.viko.listaanimes.ui.components.Avatar(u.avatar, 33.dp) }
+        }
     }
 }
 

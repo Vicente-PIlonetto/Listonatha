@@ -159,7 +159,7 @@ class NotificationRepository(
     private fun social(type: String, id: Int, at: Int?, user: dev.viko.listaanimes.graphql.fragment.UserRef?, activityId: Int? = null, thread: Pair<Int, String?>? = null): AppNotification? {
         val u = user?.toRef() ?: return null
         return AppNotification(id, "SOCIAL", SocialText.notification(type, u.name, thread?.second), (at ?: 0).toLong(),
-            user = u, activityId = activityId, threadId = thread?.first)
+            user = u, activityId = activityId, threadId = thread?.first, type = type)
     }
 
     private fun map(n: NotificationsQuery.Notification): AppNotification? {

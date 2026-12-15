@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.widthIn
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -301,6 +303,15 @@ class ActivityViewModel(private val c: AppContainer, val id: Int) : ViewModel() 
         try { c.social.deleteReply(r.id); replies.value = replies.value.filterNot { it.id == r.id } } catch (e: Exception) { error.value = t("Não foi possível apagar. Tente de novo.") }
     }
 
+    /** Quem você segue, para sugerir no @ (uma página basta; quem está na conversa vem das respostas). */
+    val following = MutableStateFlow<List<UserRef>>(emptyList())
+    private var followingLoaded = false
+    fun loadFollowing(me: Int?) {
+        if (me == null || followingLoaded) return
+        followingLoaded = true
+        viewModelScope.launch { runCatching { c.social.follows(me, followers = false, page = 1).items }.onSuccess { following.value = it } }
+    }
+
     fun deleteActivity() = viewModelScope.launch {
         try { c.social.deleteActivity(id); deleted.value = true } catch (e: Exception) { error.value = t("Não foi possível apagar. Tente de novo.") }
     }
@@ -314,32 +325,118 @@ fun ActivityScreen(nav: Nav, id: Int) {
     val error by vm.error.collectAsStateWithLifecycle()
     val sending by vm.sending.collectAsStateWithLifecycle()
     val deleted by vm.deleted.collectAsStateWithLifecycle()
+    val following by vm.following.collectAsStateWithLifecycle()
     val me = LocalViewerId.current
     var confirm by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(deleted) { if (deleted) nav.back() }
+    LaunchedEffect(me) { vm.loadFollowing(me) }
+
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    val entries = remember(replies, me) { dev.viko.listaanimes.data.repo.ChatRules.entries(replies, me, java.time.LocalDate.now(zone), zone) }
+    val inThread = remember(item, replies) { (replies.mapNotNull { it.user?.id } + listOfNotNull(item?.user?.id)).toSet() }
+    val people = remember(item, replies, following) { listOfNotNull(item?.user) + replies.mapNotNull { it.user } + following }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Abre (e responde) mostrando a resposta mais nova, como numa conversa.
+    LaunchedEffect(entries.size) { if (entries.isNotEmpty()) listState.animateScrollToItem(entries.size) }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(t("Atividade"), onBack = nav::back) {
             if (item?.user?.id != null && item?.user?.id == me) IconButton(onClick = { confirm = { vm.deleteActivity() } }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
         }
         error?.let { MessageBar(it) }
-        LazyColumn(Modifier.weight(1f)) {
-            item?.let { a ->
-                item {
+        LazyColumn(Modifier.weight(1f), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp)) {
+            item(key = "head") {
+                item?.let { a ->
                     ActivityRow(a, expanded = true, onUser = { nav.profile(it.id) }, onMedia = { m, k -> nav.detail(m.id, k) }, onOpen = {}, onLike = vm::likeActivity)
                     ThinDivider()
                 }
             }
-            items(replies, key = { it.id }) { r ->
-                Column(Modifier.animateItem()) {
-                    ReplyRow(r, mine = r.user?.id == me, onUser = { nav.profile(it.id) }, onLike = { vm.likeReply(r) }, onDelete = { confirm = { vm.deleteReply(r) } })
-                    ThinDivider(Modifier.padding(start = 64.dp))
+            items(entries, key = { e ->
+                when (e) {
+                    is dev.viko.listaanimes.data.repo.ChatEntry.Day -> "d" + e.date
+                    is dev.viko.listaanimes.data.repo.ChatEntry.Bubble -> "r" + e.reply.id
+                }
+            }) { e ->
+                when (e) {
+                    is dev.viko.listaanimes.data.repo.ChatEntry.Day -> DaySeparator(e)
+                    is dev.viko.listaanimes.data.repo.ChatEntry.Bubble -> ChatBubble(
+                        e, modifier = Modifier.animateItem(),
+                        onUser = { nav.profile(it.id) }, onLike = { vm.likeReply(e.reply) },
+                        onDelete = { confirm = { vm.deleteReply(e.reply) } },
+                    )
                 }
             }
         }
-        if (item != null) ReplyBar(t("Responder"), sending, onSend = vm::reply)
+        if (item != null) ReplyBar(t("Responder"), sending, mentionPeople = people, inThread = inThread, me = me, onSend = vm::reply)
     }
     confirm?.let { action -> ConfirmDelete({ confirm = null }) { action(); confirm = null } }
+}
+
+@Composable
+private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
+    val p = AppTheme.palette
+    val label = when (d.label) {
+        dev.viko.listaanimes.data.repo.DayLabel.TODAY -> t("Hoje")
+        dev.viko.listaanimes.data.repo.DayLabel.YESTERDAY -> t("Ontem")
+        dev.viko.listaanimes.data.repo.DayLabel.DATE -> d.date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+    }
+    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+        Text(
+            label, style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp),
+        )
+    }
+}
+
+/**
+ * Uma resposta como bolha: as suas à direita na cor de destaque, as dos outros à esquerda com foto e nome
+ * no começo de cada grupo. Dois toques curtem; segurar apaga (só as suas).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ChatBubble(
+    e: dev.viko.listaanimes.data.repo.ChatEntry.Bubble,
+    modifier: Modifier = Modifier,
+    onUser: (UserRef) -> Unit,
+    onLike: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val p = AppTheme.palette
+    val r = e.reply
+    val big = 18.dp; val small = 5.dp
+    val shape = if (e.mine) RoundedCornerShape(big, if (e.firstOfRun) big else small, if (e.lastOfRun) small else small, big)
+        else RoundedCornerShape(if (e.firstOfRun) big else small, big, big, if (e.lastOfRun) small else small)
+    Row(
+        modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = if (e.firstOfRun) 8.dp else 2.dp),
+        horizontalArrangement = if (e.mine) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (!e.mine) {
+            Box(Modifier.width(36.dp)) {
+                if (e.firstOfRun) Avatar(r.user?.avatar, 30.dp, Modifier.clickable { r.user?.let(onUser) })
+            }
+        }
+        Column(
+            Modifier.widthIn(max = 300.dp).clip(shape)
+                .background(if (e.mine) p.accent.copy(alpha = 0.22f) else p.surfaceAlt)
+                .combinedClickable(onClick = {}, onDoubleClick = onLike, onLongClick = if (e.mine) onDelete else null)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            if (e.firstOfRun && !e.mine) Text(
+                r.user?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = p.accent,
+                modifier = Modifier.clickable { r.user?.let(onUser) },
+            )
+            MarkdownView(r.text)
+            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
+                Text(
+                    java.time.Instant.ofEpochSecond(r.createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                    style = Mono.style(11), color = p.textTertiary,
+                )
+            }
+        }
+    }
 }
 
 @Composable
