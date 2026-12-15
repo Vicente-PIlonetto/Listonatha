@@ -77,7 +77,7 @@
         </activity>
         <!-- Ícones do app: só um alias fica ativo (Configurações > Aparência > Ícone). A Mimi é o padrão desde a v1.5.0. -->
         <activity-alias
-            android:name=".Icon_mimi"
+            android:name=".Icon_terracota_l"
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
@@ -101,7 +101,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".Icon_terracota_l"
+            android:name=".Icon_terracota_lo"
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"

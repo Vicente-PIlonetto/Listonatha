@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
         lifecycleScope.launch {
-            container.mySelos.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
+            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
