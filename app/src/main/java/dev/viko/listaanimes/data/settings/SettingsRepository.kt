@@ -97,6 +97,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 
 class SettingsRepository(private val context: Context) {
     private object K {
+        val updateJson = stringPreferencesKey("update_cache_json")
+        val updateCheckedAt = longPreferencesKey("update_checked_at")
+        val updateDialogDay = longPreferencesKey("update_dialog_shown_day")
         val titleLang = stringPreferencesKey("title_language")
         val titleFromAccount = booleanPreferencesKey("title_from_account")
         val primary = stringPreferencesKey("primary_score")
@@ -260,6 +263,16 @@ class SettingsRepository(private val context: Context) {
         val cur = it[K.collapsed] ?: emptySet()
         it[K.collapsed] = if (key in cur) cur - key else cur + key
     }
+
+    /** Última lista de releases do GitHub (para avisar de atualização sem internet). */
+    val updateCache = object : dev.viko.listaanimes.data.update.UpdateCache {
+        override suspend fun read(): Pair<String, Long>? = context.dataStore.data.first().let { p -> p[K.updateJson]?.let { it to (p[K.updateCheckedAt] ?: 0L) } }
+        override suspend fun write(json: String, at: Long) { context.dataStore.edit { it[K.updateJson] = json; it[K.updateCheckedAt] = at } }
+    }
+
+    /** Dia (epoch day) em que o aviso de atualização opcional apareceu pela última vez. */
+    suspend fun updateDialogDay(): Long = context.dataStore.data.first()[K.updateDialogDay] ?: -1L
+    suspend fun setUpdateDialogDay(day: Long) = context.dataStore.edit { it[K.updateDialogDay] = day }
 
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
     private val accountScoped get() = listOf(K.profileStyle)

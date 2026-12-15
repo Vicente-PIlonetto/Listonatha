@@ -38,6 +38,12 @@ class AppContainer(private val context: Context) {
     val backup = BackupManager(context, db, settings)
     val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
+    val updates = dev.viko.listaanimes.data.update.UpdateChecker(
+        settings.updateCache, fetch = { dev.viko.listaanimes.data.update.fetchReleases() },
+        // Versão fora do padrão (build local com sufixo) nunca pode travar o app: conta como a mais nova.
+        installed = dev.viko.listaanimes.domain.AppVersion.parse(BuildConfig.VERSION_NAME) ?: dev.viko.listaanimes.domain.AppVersion(Int.MAX_VALUE, 0, 0),
+        now = { System.currentTimeMillis() / 1000 },
+    )
     /** Selos da conta logada (nome vem do perfil em cache). */
     val mySelos = selos.selosOf(media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name })
 
