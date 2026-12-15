@@ -738,5 +738,15 @@
  "Curtidas": "いいね",
  "e mais {0}": "ほか{0}人",
  "Mimi pela interface": "アプリ内のミミ",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "空の画面やプロフィール、情報画面にときどき現れます。タップすると逃げていきます。"
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "空の画面やプロフィール、情報画面にときどき現れます。タップすると逃げていきます。",
+ "Atualizações do app": "アプリの更新",
+ "Baixando a versão {0}": "バージョン {0} をダウンロード中",
+ "Versão {0} pronta": "バージョン {0} の準備完了",
+ "Toque para instalar.": "タップしてインストール。",
+ "Não foi possível atualizar para a {0}": "{0} に更新できませんでした",
+ "Instalar": "インストール",
+ "Continuar em segundo plano": "バックグラウンドで続行",
+ "Baixando… {0}% · {1} de {2} MB": "ダウンロード中… {0}% · {1} / {2} MB",
+ "Baixando… {0} MB": "ダウンロード中… {0} MB",
+ "Baixada e conferida. Toque em Instalar.": "ダウンロードと確認が完了しました。「インストール」をタップしてください。"
 }

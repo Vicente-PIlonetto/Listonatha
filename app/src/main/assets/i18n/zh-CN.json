@@ -738,5 +738,15 @@
  "Curtidas": "点赞",
  "e mais {0}": "等另外 {0} 人",
  "Mimi pela interface": "应用里的 Mimi",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "她有时会出现在空白页面、你的个人资料和“关于”里。点一下她就会跑开。"
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "她有时会出现在空白页面、你的个人资料和“关于”里。点一下她就会跑开。",
+ "Atualizações do app": "应用更新",
+ "Baixando a versão {0}": "正在下载版本 {0}",
+ "Versão {0} pronta": "版本 {0} 已就绪",
+ "Toque para instalar.": "点按即可安装。",
+ "Não foi possível atualizar para a {0}": "无法更新到 {0}",
+ "Instalar": "安装",
+ "Continuar em segundo plano": "在后台继续",
+ "Baixando… {0}% · {1} de {2} MB": "正在下载… {0}% · {1} / {2} MB",
+ "Baixando… {0} MB": "正在下载… {0} MB",
+ "Baixada e conferida. Toque em Instalar.": "已下载并验证。点按“安装”。"
 }

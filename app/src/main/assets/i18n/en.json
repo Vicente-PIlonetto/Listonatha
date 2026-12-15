@@ -738,5 +738,15 @@
  "Curtidas": "Likes",
  "e mais {0}": "and {0} more",
  "Mimi pela interface": "Mimi around the app",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "She sometimes shows up on empty screens, your profile and About. Tap her and she runs away."
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "She sometimes shows up on empty screens, your profile and About. Tap her and she runs away.",
+ "Atualizações do app": "App updates",
+ "Baixando a versão {0}": "Downloading version {0}",
+ "Versão {0} pronta": "Version {0} ready",
+ "Toque para instalar.": "Tap to install.",
+ "Não foi possível atualizar para a {0}": "Couldn't update to {0}",
+ "Instalar": "Install",
+ "Continuar em segundo plano": "Continue in background",
+ "Baixando… {0}% · {1} de {2} MB": "Downloading… {0}% · {1} of {2} MB",
+ "Baixando… {0} MB": "Downloading… {0} MB",
+ "Baixada e conferida. Toque em Instalar.": "Downloaded and verified. Tap Install."
 }

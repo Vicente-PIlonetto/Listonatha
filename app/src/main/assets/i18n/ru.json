@@ -738,5 +738,15 @@
  "Curtidas": "Лайки",
  "e mais {0}": "и ещё {0}",
  "Mimi pela interface": "Мими в приложении",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "Иногда появляется на пустых экранах, в профиле и в разделе «О приложении». Нажмите — и она убежит."
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "Иногда появляется на пустых экранах, в профиле и в разделе «О приложении». Нажмите — и она убежит.",
+ "Atualizações do app": "Обновления приложения",
+ "Baixando a versão {0}": "Загрузка версии {0}",
+ "Versão {0} pronta": "Версия {0} готова",
+ "Toque para instalar.": "Нажмите, чтобы установить.",
+ "Não foi possível atualizar para a {0}": "Не удалось обновить до {0}",
+ "Instalar": "Установить",
+ "Continuar em segundo plano": "Продолжить в фоне",
+ "Baixando… {0}% · {1} de {2} MB": "Загрузка… {0}% · {1} из {2} МБ",
+ "Baixando… {0} MB": "Загрузка… {0} МБ",
+ "Baixada e conferida. Toque em Instalar.": "Загружено и проверено. Нажмите «Установить»."
 }

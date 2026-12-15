@@ -738,5 +738,15 @@
  "Curtidas": "Mi piace",
  "e mais {0}": "e altri {0}",
  "Mimi pela interface": "Mimi nell'app",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "A volte compare nelle schermate vuote, nel tuo profilo e in Info. Toccala e scappa via."
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "A volte compare nelle schermate vuote, nel tuo profilo e in Info. Toccala e scappa via.",
+ "Atualizações do app": "Aggiornamenti dell'app",
+ "Baixando a versão {0}": "Download della versione {0}",
+ "Versão {0} pronta": "Versione {0} pronta",
+ "Toque para instalar.": "Tocca per installare.",
+ "Não foi possível atualizar para a {0}": "Impossibile aggiornare alla {0}",
+ "Instalar": "Installa",
+ "Continuar em segundo plano": "Continua in background",
+ "Baixando… {0}% · {1} de {2} MB": "Download… {0}% · {1} di {2} MB",
+ "Baixando… {0} MB": "Download… {0} MB",
+ "Baixada e conferida. Toque em Instalar.": "Scaricata e verificata. Tocca Installa."
 }

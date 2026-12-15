@@ -738,5 +738,15 @@
  "Curtidas": "Likes",
  "e mais {0}": "und {0} weitere",
  "Mimi pela interface": "Mimi in der App",
- "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "Sie taucht manchmal auf leeren Seiten, in deinem Profil und unter Info auf. Tippe sie an und sie läuft weg."
+ "Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.": "Sie taucht manchmal auf leeren Seiten, in deinem Profil und unter Info auf. Tippe sie an und sie läuft weg.",
+ "Atualizações do app": "App-Updates",
+ "Baixando a versão {0}": "Version {0} wird heruntergeladen",
+ "Versão {0} pronta": "Version {0} bereit",
+ "Toque para instalar.": "Zum Installieren tippen.",
+ "Não foi possível atualizar para a {0}": "Update auf {0} fehlgeschlagen",
+ "Instalar": "Installieren",
+ "Continuar em segundo plano": "Im Hintergrund fortsetzen",
+ "Baixando… {0}% · {1} de {2} MB": "Wird geladen… {0}% · {1} von {2} MB",
+ "Baixando… {0} MB": "Wird geladen… {0} MB",
+ "Baixada e conferida. Toque em Instalar.": "Heruntergeladen und geprüft. Tippe auf Installieren."
 }

@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,24 +36,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.viko.listaanimes.data.update.ApkInstaller
-import dev.viko.listaanimes.domain.ApkCheckException
-import dev.viko.listaanimes.domain.ApkProblem
+import dev.viko.listaanimes.domain.DownloadState
 import dev.viko.listaanimes.domain.ReleaseInfo
 import dev.viko.listaanimes.domain.UpdateDecision
 import dev.viko.listaanimes.i18n.t
 import dev.viko.listaanimes.ui.components.MarkdownView
 import dev.viko.listaanimes.ui.theme.AppTheme
 import dev.viko.listaanimes.ui.nav.LocalContainer
-import kotlinx.coroutines.launch
 import java.time.LocalDate
-
-/** Estado do download/instalação de uma atualização. */
-private sealed interface InstallState {
-    data object Idle : InstallState
-    data class Downloading(val progress: Float) : InstallState
-    data class Failed(val message: String) : InstallState
-}
 
 /**
  * Procura atualização ao abrir o app. Até 3 versões atrás: aviso (no máximo um por dia).
@@ -83,37 +72,34 @@ fun UpdateGate() {
 
 private const val RELEASES_PAGE = "https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"
 
-/** Baixa, confere e instala; devolve (estado, ação de atualizar). */
+/** O que a tela mostra do download (que vive no app, em [dev.viko.listaanimes.data.update.UpdateDownloads]). */
+private sealed interface InstallView {
+    data object Idle : InstallView
+    data class Downloading(val percent: Int?, val doneMb: String, val totalMb: String?) : InstallView
+    data object Ready : InstallView
+    data class Failed(val message: String) : InstallView
+}
+
+private fun mb(bytes: Long) = "%.1f".format(bytes / 1_048_576.0)
+
+/** Estado do download desta versão e a ação de atualizar (baixar, ou instalar se já está pronto). */
 @Composable
-private fun rememberInstaller(release: ReleaseInfo): Pair<InstallState, () -> Unit> {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val installer = remember { ApkInstaller(ctx.applicationContext) }
-    var state by remember { mutableStateOf<InstallState>(InstallState.Idle) }
-    val start: () -> Unit = start@{
-        if (state is InstallState.Downloading) return@start
-        if (release.apkUrl == null) { state = InstallState.Failed(t("Esta versão não tem APK para baixar. Baixe pela página de releases.")); return@start }
-        if (!installer.canInstall()) { installer.openInstallPermission(); return@start }
-        scope.launch {
-            state = InstallState.Downloading(0f)
-            state = runCatching {
-                val (file, sha) = installer.download(release) { state = InstallState.Downloading(it) }
-                installer.verify(file, sha, release).getOrThrow()
-                installer.install(file)
-                InstallState.Idle
-            }.getOrElse { e ->
-                InstallState.Failed(
-                    when ((e as? ApkCheckException)?.problem) {
-                        ApkProblem.SIGNATURE -> t("O arquivo baixado não tem a assinatura do Listonatha. Nada foi instalado.")
-                        ApkProblem.VERSION -> t("O arquivo baixado não é mais novo que esta versão. Nada foi instalado.")
-                        ApkProblem.CHECKSUM -> t("O arquivo baixado está corrompido. Nada foi instalado.")
-                        else -> t("Não foi possível baixar a atualização. Verifique a conexão e tente de novo.")
-                    },
-                )
-            }
-        }
+private fun rememberInstaller(release: ReleaseInfo): Pair<InstallView, () -> Unit> {
+    val c = LocalContainer.current
+    val download by c.downloads.state.collectAsStateWithLifecycle()
+    var noApk by remember { mutableStateOf(false) }
+    val view = if (noApk) InstallView.Failed(t("Esta versão não tem APK para baixar. Baixe pela página de releases.")) else when (val d = download) {
+        is DownloadState.Downloading -> InstallView.Downloading(d.percent.takeIf { d.total > 0 }, mb(d.done), d.total.takeIf { it > 0 }?.let(::mb))
+        is DownloadState.Ready -> InstallView.Ready
+        is DownloadState.Failed -> InstallView.Failed(dev.viko.listaanimes.data.update.UpdateDownloads.failureText(d.problem))
+        DownloadState.Idle -> InstallView.Idle
     }
-    return state to start
+    val start: () -> Unit = start@{
+        if (release.apkUrl == null) { noApk = true; return@start }
+        if (!c.downloads.canInstall()) { c.downloads.openInstallPermission(); return@start }
+        c.downloads.start(release)
+    }
+    return view to start
 }
 
 @Composable
@@ -128,8 +114,11 @@ fun UpdateDialog(d: UpdateDecision.Optional, onLater: () -> Unit) {
                 InstallStatus(state)
             }
         },
-        confirmButton = { TextButton(onClick = update, enabled = state !is InstallState.Downloading) { Text(t("Atualizar")) } },
-        dismissButton = { TextButton(onClick = onLater) { Text(t("Depois")) } },
+        confirmButton = {
+            TextButton(onClick = update, enabled = state !is InstallView.Downloading) { Text(if (state is InstallView.Ready) t("Instalar") else t("Atualizar")) }
+        },
+        // Baixando: fechar não cancela, o download segue com o progresso na notificação.
+        dismissButton = { TextButton(onClick = onLater) { Text(if (state is InstallView.Downloading) t("Continuar em segundo plano") else t("Depois")) } },
         shape = RoundedCornerShape(6.dp),
     )
 }
@@ -152,29 +141,37 @@ fun UpdateRequiredScreen(d: UpdateDecision.Required) {
             }
             InstallStatus(state)
             Button(
-                onClick = update, enabled = state !is InstallState.Downloading,
+                onClick = update, enabled = state !is InstallView.Downloading,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent),
                 shape = RoundedCornerShape(6.dp),
-            ) { Text(t("Atualizar")) }
+            ) { Text(if (state is InstallView.Ready) t("Instalar") else t("Atualizar")) }
         }
     }
 }
 
 @Composable
-private fun InstallStatus(state: InstallState) {
+private fun InstallStatus(state: InstallView) {
     when (state) {
-        is InstallState.Downloading -> Column(Modifier.padding(top = 12.dp), horizontalAlignment = Alignment.Start) {
-            Text(t("Baixando… {0}%", (state.progress * 100).toInt()), style = MaterialTheme.typography.bodySmall)
-            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
+        is InstallView.Downloading -> Column(Modifier.padding(top = 12.dp), horizontalAlignment = Alignment.Start) {
+            Text(
+                when {
+                    state.percent != null && state.totalMb != null -> t("Baixando… {0}% · {1} de {2} MB", state.percent, state.doneMb, state.totalMb)
+                    else -> t("Baixando… {0} MB", state.doneMb)
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (state.percent != null) LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
         }
-        is InstallState.Failed -> Column(Modifier.padding(top = 12.dp)) {
+        InstallView.Ready -> Text(t("Baixada e conferida. Toque em Instalar."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+        is InstallView.Failed -> Column(Modifier.padding(top = 12.dp)) {
             Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             // Saída que sempre funciona: baixar pela página de versões no navegador.
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
             TextButton(onClick = { runCatching { uri.openUri(RELEASES_PAGE) } }) { Text(t("Abrir página de versões")) }
         }
-        InstallState.Idle -> {}
+        InstallView.Idle -> {}
     }
 }
 

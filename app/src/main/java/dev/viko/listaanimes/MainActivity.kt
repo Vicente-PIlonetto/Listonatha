@@ -98,6 +98,11 @@ class MainActivity : ComponentActivity() {
                             AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
                         }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
+                        // Atualização baixada com o app em segundo plano: ao voltar, abre a instalação.
+                        val download by container.downloads.state.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(download) {
+                            if (download is dev.viko.listaanimes.domain.DownloadState.Ready) container.downloads.installIfPending()
+                        }
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
                         if (intro) {
                             val perks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
@@ -128,6 +133,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         dev.viko.listaanimes.domain.AppShortcut.fromExtra(intent.getStringExtra(dev.viko.listaanimes.domain.AppShortcut.EXTRA))?.let { openLink.value = it }
+        if (intent.getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) container.downloads.installNow()
         val id = intent.getIntExtra(EXTRA_MEDIA_ID, -1)
         if (id > 0) openLink.value = dev.viko.listaanimes.domain.AppLink.Media(id)
     }
@@ -150,5 +156,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_MEDIA_ID = "media_id"
+        const val EXTRA_INSTALL_UPDATE = "install_update"
     }
 }
