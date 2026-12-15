@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.ZoneId
@@ -48,6 +50,7 @@ class ListRepository(
     private val auth: dev.viko.listaanimes.data.auth.AuthManager? = null,
     private val accountData: AccountData = AccountData(db, settings),
 ) {
+    private val recorder = ProgressRecorder(db, viewerId = { if (auth?.guestName != null) null else settings.viewerIdNow() }, now = { now() })
     private val flushGuard = FlushGuard(
         token = { auth?.token() },
         ownerOfToken = { api.run(api.apollo.query(ViewerQuery())).Viewer?.id },
@@ -214,6 +217,7 @@ class ListRepository(
         _undo.value = null
         val e = if (special != null) entry.copy(scoreRaw = SpecialScores.compress(special)) else entry
         db.withTransaction {
+            recorder.record(previous = db.entries().get(e.mediaId), next = e)
             db.entries().upsert(e.copy(updatedAt = now()))
             if (special != null) db.specials().upsert(SpecialScore(e.mediaId, special))
             else db.specials().get(e.mediaId)?.let { sp ->
@@ -303,6 +307,11 @@ class ListRepository(
     }
 
     suspend fun hasUnsent(): Boolean = accountData.hasUnsent()
+
+    /** Histórico de progresso desta obra na conta ativa (mais recente primeiro). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun progressHistory(mediaId: Int): kotlinx.coroutines.flow.Flow<List<dev.viko.listaanimes.data.db.ProgressEvent>> =
+        settings.viewerId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else db.progressEvents().forMedia(id, mediaId) }
 
     private suspend fun sendQueue(): FlushResult = queue.flush(sender = { change ->
         try {
