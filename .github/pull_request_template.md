@@ -6,5 +6,5 @@
 
 <!-- Passos para ver a mudança funcionando. Prints ajudam. -->
 
-- [ ] Rodei `./gradlew testDebugUnitTest`
+- [ ] Rodei `./gradlew testDebugUnitTest` (o CI roda de novo no pull request)
 - [ ] Textos novos passam por `t("...")` e têm tradução
