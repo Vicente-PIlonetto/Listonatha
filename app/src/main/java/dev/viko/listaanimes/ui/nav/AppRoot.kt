@@ -260,6 +260,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
             is dev.viko.listaanimes.domain.AppLink.Media -> nav.detail(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Character -> nav.character(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Studio -> nav.studio(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.Activity -> nav.activity(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.Thread -> nav.thread(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.User -> nav.profileByName(openLink.name)
             dev.viko.listaanimes.domain.AppLink.Search -> nav.search(MediaKind.ANIME)
             dev.viko.listaanimes.domain.AppLink.MyList -> nav.list(MediaKind.ANIME)

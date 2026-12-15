@@ -252,31 +252,56 @@ fun ActivityRow(
 }
 
 /** Campo de resposta fixo embaixo. */
+/**
+ * Barra de resposta. Com [mentionPeople], digitar @ mostra sugestões (quem está na conversa primeiro)
+ * e tocar numa completa o nome.
+ */
 @Composable
 fun ReplyBar(
     placeholder: String,
     sending: Boolean,
     replyingTo: String? = null,
     onCancelReply: () -> Unit = {},
+    mentionPeople: List<UserRef> = emptyList(),
+    inThread: Set<Int> = emptySet(),
+    me: Int? = null,
     onSend: (String) -> Unit,
 ) {
     val p = AppTheme.palette
-    var text by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
+    val query = dev.viko.listaanimes.data.repo.ChatRules.mentionQuery(value.text, value.selection.start)
+    val suggestions = if (query == null || mentionPeople.isEmpty()) emptyList()
+        else dev.viko.listaanimes.data.repo.ChatRules.suggest(query, mentionPeople, inThread, me)
     Column(Modifier.fillMaxWidth().background(p.background).navigationBarsPadding().imePadding()) {
         ThinDivider()
+        if (suggestions.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            suggestions.forEach { u ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                        val (t2, c2) = dev.viko.listaanimes.data.repo.ChatRules.applyMention(value.text, value.selection.start, u.name)
+                        value = androidx.compose.ui.text.input.TextFieldValue(t2, androidx.compose.ui.text.TextRange(c2))
+                    }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Avatar(u.avatar, 26.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("@" + u.name, style = MaterialTheme.typography.bodyMedium, color = if (u.id in inThread) p.accent else p.text)
+                }
+            }
+        }
         if (replyingTo != null) Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Respondendo a {0}", replyingTo), style = MaterialTheme.typography.labelMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
             IconButton(onClick = onCancelReply, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.Close, t("Cancelar"), modifier = Modifier.size(16.dp)) }
         }
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
-                value = text, onValueChange = { text = it }, placeholder = { Text(placeholder) },
-                maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(4.dp),
+                value = value, onValueChange = { value = it }, placeholder = { Text(placeholder) },
+                maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(22.dp),
             )
             IconButton(
-                enabled = text.isNotBlank() && !sending,
-                onClick = { onSend(text); text = "" },
-            ) { Icon(Icons.AutoMirrored.Filled.Send, t("Enviar"), tint = if (text.isNotBlank()) p.accent else p.textTertiary) }
+                enabled = value.text.isNotBlank() && !sending,
+                onClick = { onSend(value.text.trim()); value = androidx.compose.ui.text.input.TextFieldValue("") },
+            ) { Icon(Icons.AutoMirrored.Filled.Send, t("Enviar"), tint = if (value.text.isNotBlank()) p.accent else p.textTertiary) }
         }
     }
 }

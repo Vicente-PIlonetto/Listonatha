@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -59,11 +63,101 @@ private val STARS = listOf(
 )
 
 /**
- * Abertura: as letras de "Listonatha" entram uma a uma, a Mimi espia por trás do nome e pula para cima dele.
+ * Abertura. Apoiadores veem a animação completa ([SupporterIntro]); os demais, o contorno da Mimi piscando ([OutlineIntro]).
+ * [supporter] null = ainda não se sabe (selos carregando): mostra só o fundo por até 300 ms e então decide, uma vez só.
+ */
+@Composable
+fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit) {
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(300); waited = true }
+    var chosen by remember { mutableStateOf<Boolean?>(null) }
+    if (chosen == null && (supporter != null || waited)) chosen = supporter == true
+    when (chosen) {
+        true -> SupporterIntro(onDone)
+        false -> OutlineIntro(onDone)
+        null -> Box(Modifier.fillMaxSize().background(introBackground()))
+    }
+}
+
+@Composable
+private fun introBackground(): Brush {
+    val p = AppTheme.palette
+    val dark = p.background.luminance() < 0.5f
+    return when {
+        dark && p.background == Color.Black -> Brush.radialGradient(listOf(Color(0xFF120B30), Color.Black))
+        dark -> Brush.radialGradient(listOf(Color(0xFF2A1F6E), Color(0xFF0E0A26)))
+        else -> Brush.radialGradient(listOf(Color(0xFFFFF7EC), Color(0xFFFFE0BD)))
+    }
+}
+
+/** Contorno da cabeça da Mimi: aparece, pisca duas vezes e some. Tocar pula. */
+@Composable
+private fun OutlineIntro(onDone: () -> Unit) {
+    val p = AppTheme.palette
+    val dark = p.background.luminance() < 0.5f
+    val ink = if (dark) Color(0xFFFFF4E6) else Color(0xFF5A2E0E)
+    val ctx = LocalContext.current
+    val noMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val enter = remember { Animatable(0f) }
+    val name = remember { Animatable(0f) }
+    val exit = remember { Animatable(0f) }
+    var closed by remember { mutableStateOf(false) }
+    val finish = remember { { IntroState.played = true; onDone() } }
+
+    LaunchedEffect(Unit) {
+        if (noMotion) { enter.snapTo(1f); name.snapTo(1f); delay(700); finish(); return@LaunchedEffect }
+        enter.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+        delay(260)
+        repeat(2) { i ->
+            closed = true; delay(110); closed = false
+            if (i == 0) delay(170)
+        }
+        // Depois de piscar, o nome aparece embaixo.
+        delay(120)
+        name.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+        delay(520)
+        exit.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        finish()
+    }
+
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer { alpha = 1f - exit.value }
+            .background(introBackground())
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painterResource(if (closed) R.drawable.mimi_head_outline_closed else R.drawable.mimi_icon_head_outline), null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
+                modifier = Modifier.width(150.dp).graphicsLayer {
+                    alpha = enter.value
+                    val sc = 0.92f + 0.08f * enter.value
+                    scaleX = sc; scaleY = sc
+                },
+            )
+            Text(
+                WORD,
+                style = TextStyle(
+                    fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, color = ink,
+                    shadow = if (dark) Shadow(Color(0xAA9C7CFF), blurRadius = 18f) else null,
+                ),
+                modifier = Modifier.padding(top = 14.dp).graphicsLayer {
+                    alpha = name.value
+                    translationY = (1f - name.value) * 12.dp.toPx()
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Abertura dos apoiadores: as letras de "Listonatha" entram uma a uma, a Mimi espia por trás do nome e pula para cima dele.
  * Claro = "Bala de leite"; escuro/OLED = "Noite estrelada". Tocar pula. Sem animações no sistema, mostra só o quadro final.
  */
 @Composable
-fun IntroOverlay(onDone: () -> Unit) {
+private fun SupporterIntro(onDone: () -> Unit) {
     val p = AppTheme.palette
     val dark = p.background.luminance() < 0.5f
     val oled = dark && p.background == Color.Black

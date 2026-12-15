@@ -81,6 +81,8 @@ data class AppNotification(
     val user: UserRef? = null,
     val activityId: Int? = null,
     val threadId: Int? = null,
+    /** Tipo do AniList (ex.: ActivityLikeNotification); null nas guardadas por versões antigas. */
+    val type: String? = null,
 )
 
 @Serializable

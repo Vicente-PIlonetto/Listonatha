@@ -2,16 +2,16 @@
 
 [English](README.md) · **Português (Brasil)**
 
-<img src="docs/img/banner.png" alt="Listonatha: sua lista de animes e mangás do AniList, com capturas de tela do app" width="100%" />
+<img src="docs/img/banner.pt-BR.png" alt="Listonatha: sua lista de animes e mangás do AniList, com capturas de tela do app" width="100%" />
 
 <h1>Listonatha</h1>
 
 <p><b>Sua lista de animes e mangás do AniList, no bolso.</b><br/>
 Marque episódios num toque, dê notas do seu jeito, saiba o que sai hoje e acompanhe seus amigos.</p>
 
-<a href="https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"><img src="https://img.shields.io/github/v/release/Vicente-PIlonetto/Listonatha?label=baixar&style=for-the-badge&color=d98a66&labelColor=1b1a18" alt="Baixar a versão mais recente" /></a>
-<img src="https://img.shields.io/badge/Android-8%2B-d98a66?style=for-the-badge&labelColor=1b1a18" alt="Android 8 ou mais novo" />
-<img src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-d98a66?style=for-the-badge&labelColor=1b1a18" alt="Licença GPL-3.0" />
+<a href="https://github.com/Vicente-PIlonetto/Listonatha/releases/latest"><img src="https://img.shields.io/github/v/release/Vicente-PIlonetto/Listonatha?label=baixar&style=for-the-badge&color=8e6cf0&labelColor=241a5e" alt="Baixar a versão mais recente" /></a>
+<img src="https://img.shields.io/badge/Android-8%2B-d98a66?style=for-the-badge&labelColor=241a5e" alt="Android 8 ou mais novo" />
+<img src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-d98a66?style=for-the-badge&labelColor=241a5e" alt="Licença GPL-3.0" />
 
 </div>
 

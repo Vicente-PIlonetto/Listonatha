@@ -12,5 +12,8 @@ class AniListLinkTest {
     @Test fun wwwHost() = assertEquals(AppLink.Media(1), AniListLink.parse("https", "www.anilist.co", listOf("anime", "1")))
     @Test fun otherHost() = assertEquals(null, AniListLink.parse("https", "example.com", listOf("anime", "1")))
     @Test fun badId() = assertEquals(null, AniListLink.parse("https", "anilist.co", listOf("anime", "abc")))
-    @Test fun unknownSection() = assertEquals(null, AniListLink.parse("https", "anilist.co", listOf("forum", "thread", "5")))
+    @Test fun activity() = assertEquals(AppLink.Activity(1217106628), AniListLink.parse("https", "anilist.co", listOf("activity", "1217106628")))
+    @Test fun forumThread() = assertEquals(AppLink.Thread(5), AniListLink.parse("https", "anilist.co", listOf("forum", "thread", "5", "comment", "9")))
+    @Test fun forumWithoutThread() = assertEquals(null, AniListLink.parse("https", "anilist.co", listOf("forum", "recent")))
+    @Test fun unknownSection() = assertEquals(null, AniListLink.parse("https", "anilist.co", listOf("staff", "95269")))
 }

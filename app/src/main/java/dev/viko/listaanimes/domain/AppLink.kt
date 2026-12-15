@@ -6,6 +6,8 @@ sealed interface AppLink {
     data class Character(val id: Int) : AppLink
     data class Studio(val id: Int) : AppLink
     data class User(val name: String) : AppLink
+    data class Activity(val id: Int) : AppLink
+    data class Thread(val id: Int) : AppLink
     data object Search : AppLink
     data object Schedule : AppLink
     data object MyList : AppLink
@@ -23,7 +25,7 @@ enum class AppShortcut(val id: String, val link: AppLink) {
     }
 }
 
-/** Links anilist.co/{anime,manga,character,studio,user}/... viram destinos do app; o resto fica com o navegador. */
+/** Links anilist.co/{anime,manga,character,studio,user,activity,forum/thread}/... viram destinos do app; o resto fica com o navegador. */
 object AniListLink {
     fun parse(scheme: String?, host: String?, path: List<String>): AppLink? {
         if (scheme !in setOf("https", "http") || host?.removePrefix("www.") != "anilist.co") return null
@@ -34,6 +36,8 @@ object AniListLink {
             "character" -> arg.toIntOrNull()?.let { AppLink.Character(it) }
             "studio" -> arg.toIntOrNull()?.let { AppLink.Studio(it) }
             "user" -> AppLink.User(arg)
+            "activity" -> arg.toIntOrNull()?.let { AppLink.Activity(it) }
+            "forum" -> if (arg == "thread") path.getOrNull(2)?.toIntOrNull()?.let { AppLink.Thread(it) } else null
             else -> null
         }
     }
