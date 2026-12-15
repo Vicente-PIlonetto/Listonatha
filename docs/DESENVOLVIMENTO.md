@@ -145,6 +145,22 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 ### Backup
 *Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados.
 
+### Assinatura
+O Android só instala uma atualização por cima se o APK novo tiver **a mesma chave** do instalado. Se a chave se perder, todo mundo precisa desinstalar (e perde as notas especiais) para instalar versões novas. Por isso o release usa um keystore próprio, fora do repositório:
+
+```properties
+# local.properties
+RELEASE_STORE_FILE=/caminho/para/listonatha-release.jks
+RELEASE_STORE_PASSWORD=...
+RELEASE_KEY_ALIAS=androiddebugkey
+RELEASE_KEY_PASSWORD=...
+```
+
+- A chave é a mesma que assinou da v1.0 à v1.4.4 (era o `debug.keystore` do Android SDK). Digest SHA-256 do certificado: `c551cd79b4b281f79c00e39ce3f1686146be81ba2c231c86ac6244b0c3d8f52b`.
+- Guarde uma cópia do `.jks` e das senhas fora do computador. Sem `RELEASE_STORE_FILE` o build usa a chave de debug da máquina (serve para testar, não para publicar).
+- Conferir um APK: `apksigner verify --print-certs Listonatha.apk` precisa mostrar o digest acima.
+- Trocar de chave não é uma opção: a rotação de chave (APK Signature Scheme v3) exige Android 9, e o app roda a partir do Android 8.
+
 ## Testar no emulador
 O APK de **debug** tem um modo *Visitante* na tela de login: digite um usuário público do AniList para abrir a lista dele só para leitura, sem login. O release não tem isso.
 

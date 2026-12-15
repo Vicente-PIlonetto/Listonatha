@@ -38,13 +38,24 @@ android {
         manifestPlaceholders["authScheme"] = "listaanimes"
     }
 
+    // Chave de release fora do repositório (local.properties). Sem ela, um clone ainda compila com a de debug.
+    val releaseStore = localProps.getProperty("RELEASE_STORE_FILE", "").trim()
+    signingConfigs {
+        if (releaseStore.isNotEmpty()) create("release") {
+            storeFile = file(releaseStore)
+            storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD", "")
+            keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS", "")
+            keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD", "")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Uso pessoal: assina o release com a chave de debug para facilitar a instalação.
-            signingConfig = signingConfigs.getByName("debug")
+            // Atualizações só instalam por cima com a mesma chave: ver "Assinatura" em docs/DESENVOLVIMENTO.md.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // Celulares são ARM; tirar x86 corta as bibliotecas nativas do ML Kit pela metade.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
