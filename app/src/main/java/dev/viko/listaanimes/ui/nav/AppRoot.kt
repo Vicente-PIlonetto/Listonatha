@@ -530,9 +530,21 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("thread/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ThreadScreen(nav, it.arguments!!.getInt("id")) }
 }
 
-/** Abre o login do AniList no navegador. */
-fun startLogin(context: android.content.Context, c: AppContainer) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, c.auth.authorizeUrl()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+/** Abre o login do AniList numa aba do navegador dentro do app; o retorno volta pelo link listaanimes://auth. */
+fun startLogin(context: android.content.Context, c: AppContainer) = openInApp(context, c.auth.authorizeUrl())
+
+/** Página do AniList para criar conta. */
+const val ANILIST_SIGNUP = "https://anilist.co/signup"
+
+/** Abre [uri] numa Custom Tab (sem sair do app). Sem navegador compatível, abre no navegador normal. */
+fun openInApp(context: android.content.Context, uri: android.net.Uri, toolbarColor: Int? = null) {
+    val tab = androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).apply {
+        toolbarColor?.let { setDefaultColorSchemeParams(androidx.browser.customtabs.CustomTabColorSchemeParams.Builder().setToolbarColor(it).build()) }
+    }.build()
+    tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try { tab.launchUrl(context, uri) } catch (_: android.content.ActivityNotFoundException) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }
 
 /** Barra "Ep. 8 marcado · Desfazer" que some sozinha depois de alguns segundos. */
