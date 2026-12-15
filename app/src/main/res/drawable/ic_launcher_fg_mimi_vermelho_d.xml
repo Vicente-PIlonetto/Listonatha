@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contorno da Mimi na cor vermelho (escuro), dentro da área segura. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="21%">
+    <bitmap android:src="@drawable/mimi_icon_head_outline" android:tint="#E88080" />
+</inset>

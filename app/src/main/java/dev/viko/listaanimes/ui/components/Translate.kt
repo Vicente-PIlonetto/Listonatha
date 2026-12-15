@@ -40,8 +40,12 @@ import kotlin.coroutines.suspendCoroutine
  * O markdown é preservado: só os trechos de texto entre marcações são traduzidos.
  */
 object TextTranslator {
-    fun target(): String? = when (I18n.lang) {
+    fun target(): String? = I18n.lang.takeUnless { it == AppLanguage.EN }?.let { mlkit(it.tag) }
+
+    /** Código do ML Kit para uma tag de idioma do app ("pt-BR", "en", "zh-CN"…). */
+    fun mlkit(tag: String): String? = when (AppLanguage.entries.firstOrNull { it.tag.equals(tag, true) } ?: AppLanguage.entries.firstOrNull { it.tag.substringBefore('-') == tag.substringBefore('-').lowercase() && it != AppLanguage.SYSTEM }) {
         AppLanguage.PT_BR -> TranslateLanguage.PORTUGUESE
+        AppLanguage.EN -> TranslateLanguage.ENGLISH
         AppLanguage.ES -> TranslateLanguage.SPANISH
         AppLanguage.FR -> TranslateLanguage.FRENCH
         AppLanguage.DE -> TranslateLanguage.GERMAN
@@ -54,9 +58,12 @@ object TextTranslator {
 
     private val TOKENS = Regex("""(~!|!~|~~~|__|\*\*|\[|\]\([^)]*\)|<[^>]+>|https?://\S+|img\d*%?\([^)]*\)|\n)""")
 
-    suspend fun translate(text: String): String {
-        val lang = target() ?: return text
-        val tr = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ENGLISH).setTargetLanguage(lang).build())
+    suspend fun translate(text: String): String { return translate(text, TranslateLanguage.ENGLISH, target() ?: return text) }
+
+    /** Traduz de [source] para [lang] (códigos do ML Kit); baixa o modelo se preciso. */
+    suspend fun translate(text: String, source: String, lang: String): String {
+        if (source == lang) return text
+        val tr = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(lang).build())
         try {
             suspendCoroutine { c -> tr.downloadModelIfNeeded().addOnSuccessListener { c.resume(Unit) }.addOnFailureListener { c.resumeWithException(it) } }
             val out = StringBuilder()

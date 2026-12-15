@@ -23,8 +23,9 @@ android {
         applicationId = "dev.viko.listaanimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.4"
+        versionCode = 12
+        // -PtestVersionName=1.0.0 simula uma versão antiga para testar o aviso/bloqueio de atualização no celular.
+        versionName = (project.findProperty("testVersionName") as String?) ?: "1.5.0"
         resourceConfigurations += listOf("pt-rBR", "pt")
         buildConfigField("String", "ANILIST_CLIENT_ID", "\"$anilistClientId\"")
         // Links opcionais da página Sobre (local.properties): repositório e apoio ao projeto.
@@ -38,17 +39,34 @@ android {
         manifestPlaceholders["authScheme"] = "listaanimes"
     }
 
+    // Chave de release fora do repositório (local.properties). Sem ela, um clone ainda compila com a de debug.
+    val releaseStore = localProps.getProperty("RELEASE_STORE_FILE", "").trim()
+    signingConfigs {
+        if (releaseStore.isNotEmpty()) create("release") {
+            storeFile = file(releaseStore)
+            storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD", "")
+            keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS", "")
+            keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD", "")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Uso pessoal: assina o release com a chave de debug para facilitar a instalação.
-            signingConfig = signingConfigs.getByName("debug")
+            // Atualizações só instalam por cima com a mesma chave: ver "Assinatura" em docs/DESENVOLVIMENTO.md.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // Celulares são ARM; tirar x86 corta as bibliotecas nativas do ML Kit pela metade.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
+    // Robolectric lê recursos e os schemas do Room (testes de migração rodam na JVM, nunca no celular).
+    testOptions { unitTests.isIncludeAndroidResources = true }
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    // Termos de uso: o mesmo texto de docs/legal vai no app (TERMOS.md e TERMS.md na raiz dos assets).
+    sourceSets.getByName("main").assets.srcDir("$rootDir/docs/legal")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -93,6 +111,7 @@ ksp {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.browser)
     implementation(libs.mlkit.translate)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -125,4 +144,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.room.testing)
 }

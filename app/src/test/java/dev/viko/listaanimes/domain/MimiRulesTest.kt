@@ -1,0 +1,29 @@
+package dev.viko.listaanimes.domain
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** A Mimi aparece de vez em quando (20%) e, depois de fugir, não volta naquela tela até reabrir o app. */
+class MimiRulesTest {
+    @Test fun appearsAtTwentyPercent() {
+        assertTrue(MimiRules { 0.19 }.shouldAppear("a"))
+        assertFalse(MimiRules { 0.21 }.shouldAppear("a"))
+    }
+
+    @Test fun decisionIsStablePerScreen() {
+        var r = 0.1
+        val rules = MimiRules { r }
+        assertTrue(rules.shouldAppear("a"))
+        r = 0.9
+        assertTrue(rules.shouldAppear("a"))
+        assertFalse(rules.shouldAppear("b"))
+    }
+
+    @Test fun neverReturnsAfterRunningAway() {
+        val rules = MimiRules { 0.0 }
+        rules.ranAway("a")
+        assertFalse(rules.shouldAppear("a"))
+        assertTrue(rules.shouldAppear("b"))
+    }
+}

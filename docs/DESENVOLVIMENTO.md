@@ -143,7 +143,31 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 - Xiaomi/Redmi: em *Configurações > Apps > Listonatha > Economia de bateria*, escolha *Sem restrições* para os avisos chegarem na hora.
 
 ### Backup
-*Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados.
+*Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados. Desde a v1.5.0 (formato 2) o arquivo guarda a conta e a versão do app; restaurar um backup de outra conta pede confirmação.
+
+### Contas
+Cada conta tem os próprios dados locais (notas especiais, rascunhos, fila de envio, estilo do perfil, filtros recentes). Ao trocar de conta, os da conta que saiu vão para a tabela `account_stash` e os da que entrou voltam; o cache do AniList é apagado. A fila só é enviada depois de conferir que o token atual é da conta dona dela (`FlushGuard`).
+
+### Atualizações
+Ao abrir, o app lê `GET /repos/Vicente-PIlonetto/Listonatha/releases` (no máximo a cada 6 h; sem internet usa a última lista). Só releases publicadas contam (sem rascunho e sem pré-release), com tag `v1.2.3`. Até 3 versões atrás: aviso que dá para adiar (uma vez por dia). Mais que isso: tela que só sai atualizando. O APK baixado só é instalado se tiver a mesma assinatura, `versionCode` maior e, quando as notas da release têm uma linha `SHA-256: <hash>`, o mesmo hash.
+
+Publicar uma versão: anexe o APK de release (assinado com a chave da seção abaixo) e coloque nas notas `SHA-256: ` + a saída de `sha256sum Listonatha.apk`. Para testar o aviso no celular, compile com `-PtestVersionName=1.0.0` (bloqueio) ou uma versão 1–3 releases atrás (aviso).
+
+### Assinatura
+O Android só instala uma atualização por cima se o APK novo tiver **a mesma chave** do instalado. Se a chave se perder, todo mundo precisa desinstalar (e perde as notas especiais) para instalar versões novas. Por isso o release usa um keystore próprio, fora do repositório:
+
+```properties
+# local.properties
+RELEASE_STORE_FILE=/caminho/para/listonatha-release.jks
+RELEASE_STORE_PASSWORD=...
+RELEASE_KEY_ALIAS=androiddebugkey
+RELEASE_KEY_PASSWORD=...
+```
+
+- A chave é a mesma que assinou da v1.0 à v1.4.4 (era o `debug.keystore` do Android SDK). Digest SHA-256 do certificado: `c551cd79b4b281f79c00e39ce3f1686146be81ba2c231c86ac6244b0c3d8f52b`.
+- Guarde uma cópia do `.jks` e das senhas fora do computador. Sem `RELEASE_STORE_FILE` o build usa a chave de debug da máquina (serve para testar, não para publicar).
+- Conferir um APK: `apksigner verify --print-certs Listonatha.apk` precisa mostrar o digest acima.
+- Trocar de chave não é uma opção: a rotação de chave (APK Signature Scheme v3) exige Android 9, e o app roda a partir do Android 8.
 
 ## Testar no emulador
 O APK de **debug** tem um modo *Visitante* na tela de login: digite um usuário público do AniList para abrir a lista dele só para leitura, sem login. O release não tem isso.

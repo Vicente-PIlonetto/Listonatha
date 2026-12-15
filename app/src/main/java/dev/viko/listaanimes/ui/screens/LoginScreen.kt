@@ -95,6 +95,18 @@ fun LoginScreen() {
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 modifier = Modifier.fillMaxWidth().height(54.dp).enterAnimation(2),
             ) { Text(t("Entrar com AniList"), style = MaterialTheme.typography.titleMedium) }
+            TextButton(
+                onClick = { dev.viko.listaanimes.ui.nav.openInApp(ctx, android.net.Uri.parse(dev.viko.listaanimes.ui.nav.ANILIST_SIGNUP)) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            ) { Text(t("Ainda não tem conta? Criar conta no AniList"), color = p.accent) }
+            var terms by remember { androidx.compose.runtime.mutableStateOf(false) }
+            Text(
+                t("Ao entrar, você concorda com os Termos de uso."),
+                style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { terms = true }.padding(8.dp),
+            )
+            if (terms) dev.viko.listaanimes.ui.components.TermsDialog { terms = false }
             // Contas já usadas neste aparelho: volta para elas sem novo login.
             val saved = remember { c.auth.savedAccounts() }
             val scope = androidx.compose.runtime.rememberCoroutineScope()

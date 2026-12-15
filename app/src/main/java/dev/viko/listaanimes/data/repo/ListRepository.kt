@@ -31,12 +31,12 @@ import dev.viko.listaanimes.graphql.SaveEntryMutation
 import dev.viko.listaanimes.graphql.ToggleFavouriteMutation
 import dev.viko.listaanimes.graphql.ViewerQuery
 import dev.viko.listaanimes.graphql.type.MediaType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.ZoneId
@@ -48,7 +48,15 @@ class ListRepository(
     private val json: Json,
     private val requestFlush: () -> Unit,
     private val auth: dev.viko.listaanimes.data.auth.AuthManager? = null,
+    private val accountData: AccountData = AccountData(db, settings),
 ) {
+    private val recorder = ProgressRecorder(db, viewerId = { if (auth?.guestName != null) null else settings.viewerIdNow() }, now = { now() })
+    private val flushGuard = FlushGuard(
+        token = { auth?.token() },
+        ownerOfToken = { api.run(api.apollo.query(ViewerQuery())).Viewer?.id },
+        activeAccount = { settings.viewerIdNow() },
+    )
+
     private val zone = ZoneId.systemDefault()
     private fun now() = System.currentTimeMillis() / 1000
     private fun today() = LocalDate.now(zone)
@@ -83,10 +91,11 @@ class ListRepository(
             ?: throw ApiException(ApiErrorKind.AUTH, t("Sem usuário"))
         val previous = settings.viewerIdNow()
         if (previous != null && previous != viewer.id) {
-            withContext(Dispatchers.IO) { db.clearAllTables() }
+            accountData.switch(previous, viewer.id)
             settings.resetAccountState()
         }
         settings.setViewerId(viewer.id)
+        flushGuard.markVerified(auth?.token())
         flush()
         val s = settings.current()
         if (s.titleLanguageFromAccount) {
@@ -124,7 +133,7 @@ class ListRepository(
             ?: throw ApiException(ApiErrorKind.REJECTED, t("Usuário não encontrado"))
         val previous = settings.viewerIdNow()
         if (previous != null && previous != u.id) {
-            withContext(Dispatchers.IO) { db.clearAllTables() }
+            accountData.switch(previous, u.id)
             settings.resetAccountState()
         }
         settings.setViewerId(u.id)
@@ -182,6 +191,14 @@ class ListRepository(
     /** Última mudança rápida (+1, status, adicionar) que ainda dá para desfazer. */
     data class UndoOffer(val mediaId: Int, val label: String, val before: ListEntry?, val beforeSpecial: Int?, val after: ListEntry, val id: Long = System.nanoTime())
 
+    private val _completedUnscored = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    /** Obras que o +1 (ou o progresso) acabou de levar a Completo e ainda não têm nota: a tela pergunta a nota. */
+    val completedUnscored: kotlinx.coroutines.flow.SharedFlow<Int> = _completedUnscored
+
+    private fun announceIfCompleted(before: ListEntry, after: ListEntry) {
+        if (ProgressRules.justCompleted(before, after) && after.scoreRaw == 0) _completedUnscored.tryEmit(after.mediaId)
+    }
+
     private val _undo = kotlinx.coroutines.flow.MutableStateFlow<UndoOffer?>(null)
     val undo: kotlinx.coroutines.flow.StateFlow<UndoOffer?> = _undo
 
@@ -208,6 +225,7 @@ class ListRepository(
         _undo.value = null
         val e = if (special != null) entry.copy(scoreRaw = SpecialScores.compress(special)) else entry
         db.withTransaction {
+            recorder.record(previous = db.entries().get(e.mediaId), next = e)
             db.entries().upsert(e.copy(updatedAt = now()))
             if (special != null) db.specials().upsert(SpecialScore(e.mediaId, special))
             else db.specials().get(e.mediaId)?.let { sp ->
@@ -226,6 +244,7 @@ class ListRepository(
         val sp = db.specials().get(mediaId)?.position
         saveKeepingSpecial(updated)
         if (offer) offerUndo(entry, sp, updated)
+        announceIfCompleted(entry, updated)
         return updated
     }
 
@@ -234,6 +253,7 @@ class ListRepository(
         val media = db.media().get(mediaId) ?: return null
         val updated = ProgressRules.applyProgress(entry, media, value, today(), now())
         saveKeepingSpecial(updated)
+        announceIfCompleted(entry, updated)
         return updated
     }
 
@@ -290,7 +310,20 @@ class ListRepository(
 
     // ---------- Envio da fila ----------
 
-    suspend fun flush(): FlushResult = queue.flush(sender = { change ->
+    /** Envia a fila, só se o token atual for da conta dona dela (ver [FlushGuard]). */
+    suspend fun flush(): FlushResult {
+        if (!flushGuard.mayFlush()) return FlushResult(0, emptyList(), db.pending().all().size)
+        return sendQueue()
+    }
+
+    suspend fun hasUnsent(): Boolean = accountData.hasUnsent()
+
+    /** Histórico de progresso desta obra na conta ativa (mais recente primeiro). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun progressHistory(mediaId: Int): kotlinx.coroutines.flow.Flow<List<dev.viko.listaanimes.data.db.ProgressEvent>> =
+        settings.viewerId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else db.progressEvents().forMedia(id, mediaId) }
+
+    private suspend fun sendQueue(): FlushResult = queue.flush(sender = { change ->
         try {
             when (change.type) {
                 ChangeType.SAVE -> {
@@ -315,7 +348,7 @@ class ListRepository(
                 }
             }
         } catch (e: ApiException) {
-            if (e.kind == ApiErrorKind.REJECTED) SendResult.Rejected(e.message ?: "") else SendResult.RetryLater
+            if (dev.viko.listaanimes.data.api.ApiErrors.isPermanent(e.kind)) SendResult.Rejected(e.message ?: "") else SendResult.RetryLater
         }
     }, onSent = { change, sent ->
         if (change.type == ChangeType.SAVE && sent.entryId != null) {

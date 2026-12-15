@@ -1,0 +1,64 @@
+package dev.viko.listaanimes.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Até 3 versões atrás: aviso que dá para adiar. Mais que isso: atualização obrigatória. */
+class UpdatePolicyTest {
+    private fun v(s: String) = AppVersion.parse(s)!!
+    private fun rel(vararg tags: String) = tags.map { ReleaseInfo(v(it), notes = "", apkUrl = "https://x/$it.apk", apkSize = 1) }
+
+    @Test fun parsesTags() {
+        assertEquals(AppVersion(1, 5, 0), AppVersion.parse("v1.5.0"))
+        assertEquals(AppVersion(1, 5, 0), AppVersion.parse("1.5.0"))
+        assertEquals(AppVersion(1, 0, 0), AppVersion.parse("v1.0"))
+        assertNull(AppVersion.parse("v1.5.0-rc1"))
+        assertNull(AppVersion.parse("lançamento"))
+        assertNull(AppVersion.parse(""))
+    }
+
+    @Test fun comparesNumerically() {
+        assertTrue(v("1.10.0") > v("1.9.9"))
+        assertTrue(v("2.0.0") > v("1.99.99"))
+    }
+
+    @Test fun upToDate() {
+        assertEquals(UpdateDecision.UpToDate, UpdatePolicy.decide(v("1.5.0"), rel("1.5.0", "1.4.4", "1.4.3")))
+    }
+
+    @Test fun emptyListIsUpToDate() {
+        assertEquals(UpdateDecision.UpToDate, UpdatePolicy.decide(v("1.5.0"), emptyList()))
+    }
+
+    @Test fun oneBehindIsOptional() {
+        val d = UpdatePolicy.decide(v("1.4.4"), rel("1.5.0", "1.4.4"))
+        assertEquals(UpdateDecision.Optional(rel("1.5.0").single(), behind = 1), d)
+    }
+
+    @Test fun threeBehindIsOptional() {
+        val d = UpdatePolicy.decide(v("1.4.1"), rel("1.5.0", "1.4.4", "1.4.2", "1.4.1"))
+        assertTrue(d is UpdateDecision.Optional && d.behind == 3)
+    }
+
+    @Test fun fourBehindIsRequired() {
+        val d = UpdatePolicy.decide(v("1.4.0"), rel("1.5.0", "1.4.4", "1.4.2", "1.4.1", "1.4.0"))
+        assertTrue(d is UpdateDecision.Required && d.behind == 4 && d.latest.version == v("1.5.0"))
+    }
+
+    @Test fun ignoresOlderReleases() {
+        val d = UpdatePolicy.decide(v("1.4.4"), rel("1.5.0", "1.4.4", "1.4.3", "1.4.2", "1.4.1", "1.4.0"))
+        assertTrue(d is UpdateDecision.Optional && d.behind == 1)
+    }
+
+    @Test fun latestIsNewestEvenIfListUnsorted() {
+        val d = UpdatePolicy.decide(v("1.4.4"), rel("1.4.5", "1.5.0", "1.4.4"))
+        assertTrue(d is UpdateDecision.Optional && d.latest.version == v("1.5.0") && d.behind == 2)
+    }
+
+    @Test fun duplicateTagsCountOnce() {
+        val d = UpdatePolicy.decide(v("1.4.4"), rel("1.5.0", "v1.5.0", "1.4.4"))
+        assertTrue(d is UpdateDecision.Optional && d.behind == 1)
+    }
+}

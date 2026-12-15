@@ -57,6 +57,10 @@ data class Settings(
     val iconDark: Boolean = false,
     /** Ícone CCL (só vale para early adopters). */
     val iconCcl: Boolean = false,
+    /** Ícone da Mimi: null = nunca escolheu (vira Mimi se não tinha fixado uma cor; ver IconRules.useMimi). */
+    val iconMimi: Boolean? = null,
+    /** Mimi colorida nos ícones de cor (só apoiadores). */
+    val iconColored: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
@@ -97,6 +101,10 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 
 class SettingsRepository(private val context: Context) {
     private object K {
+        val filterHistory = stringPreferencesKey("filter_history")
+        val updateJson = stringPreferencesKey("update_cache_json")
+        val updateCheckedAt = longPreferencesKey("update_checked_at")
+        val updateDialogDay = longPreferencesKey("update_dialog_shown_day")
         val titleLang = stringPreferencesKey("title_language")
         val titleFromAccount = booleanPreferencesKey("title_from_account")
         val primary = stringPreferencesKey("primary_score")
@@ -112,6 +120,8 @@ class SettingsRepository(private val context: Context) {
         val iconAccent = stringPreferencesKey("icon_accent")
         val iconDark = booleanPreferencesKey("icon_dark")
         val iconCcl = booleanPreferencesKey("icon_ccl")
+        val iconMimi = booleanPreferencesKey("icon_mimi")
+        val iconColored = booleanPreferencesKey("icon_colored")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
@@ -157,6 +167,8 @@ class SettingsRepository(private val context: Context) {
             iconAccent = p[K.iconAccent]?.let { v -> Accent.entries.firstOrNull { it.name == v } },
             iconDark = p[K.iconDark] ?: false,
             iconCcl = p[K.iconCcl] ?: false,
+            iconMimi = p[K.iconMimi],
+            iconColored = p[K.iconColored] ?: false,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
@@ -213,7 +225,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGridLayout(v: Boolean) = context.dataStore.edit { it[K.grid] = v }
     suspend fun setGridScore(v: Boolean) = context.dataStore.edit { it[K.gridScore] = v }
     suspend fun setAskScoreOnComplete(v: Boolean) = context.dataStore.edit { it[K.askScore] = v }
-    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name }
+    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
+    suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
+    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
     suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
@@ -261,6 +275,45 @@ class SettingsRepository(private val context: Context) {
         it[K.collapsed] = if (key in cur) cur - key else cur + key
     }
 
+    /** Última lista de releases do GitHub (para avisar de atualização sem internet). */
+    val updateCache = object : dev.viko.listaanimes.data.update.UpdateCache {
+        override suspend fun read(): Pair<String, Long>? = context.dataStore.data.first().let { p -> p[K.updateJson]?.let { it to (p[K.updateCheckedAt] ?: 0L) } }
+        override suspend fun write(json: String, at: Long) { context.dataStore.edit { it[K.updateJson] = json; it[K.updateCheckedAt] = at } }
+    }
+
+    /** Dia (epoch day) em que o aviso de atualização opcional apareceu pela última vez. */
+    suspend fun updateDialogDay(): Long = context.dataStore.data.first()[K.updateDialogDay] ?: -1L
+    suspend fun setUpdateDialogDay(day: Long) = context.dataStore.edit { it[K.updateDialogDay] = day }
+
+    /** Filtros usados recentemente na busca (mais novo primeiro). */
+    val filterHistory: Flow<List<dev.viko.listaanimes.domain.SearchFilters>> =
+        context.dataStore.data.map { dev.viko.listaanimes.domain.FilterHistory.decode(it[K.filterHistory]) }
+    suspend fun pushFilterHistory(f: dev.viko.listaanimes.domain.SearchFilters) = context.dataStore.edit { p ->
+        val cur = dev.viko.listaanimes.domain.FilterHistory.decode(p[K.filterHistory])
+        p[K.filterHistory] = dev.viko.listaanimes.domain.FilterHistory.encode(dev.viko.listaanimes.domain.FilterHistory.push(cur, f))
+    }
+    suspend fun removeFilterHistory(f: dev.viko.listaanimes.domain.SearchFilters) = context.dataStore.edit { p ->
+        p[K.filterHistory] = dev.viko.listaanimes.domain.FilterHistory.encode(dev.viko.listaanimes.domain.FilterHistory.decode(p[K.filterHistory]) - f)
+    }
+
+    /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory)
+
+    /** Tira as configurações da conta ativa (devolve o que havia). */
+    suspend fun takeAccountScoped(): Map<String, String> {
+        var out = emptyMap<String, String>()
+        context.dataStore.edit { p ->
+            out = accountScoped.mapNotNull { k -> p[k]?.let { k.name to it } }.toMap()
+            accountScoped.forEach { p.remove(it) }
+        }
+        return out
+    }
+
+    /** Devolve as configurações guardadas de uma conta que voltou a ficar ativa. */
+    suspend fun putAccountScoped(values: Map<String, String>) = context.dataStore.edit { p ->
+        accountScoped.forEach { k -> values[k.name]?.let { p[k] = it } }
+    }
+
     /** Troca de conta: zera o que é da conta anterior (sincronização, notificações vistas, idioma da conta). */
     suspend fun resetAccountState() = context.dataStore.edit {
         it.remove(K.lastSync)
@@ -286,6 +339,7 @@ class SettingsRepository(private val context: Context) {
         if (s.iconAccent == null) it.remove(K.iconAccent) else it[K.iconAccent] = s.iconAccent.name
         it[K.iconDark] = s.iconDark
         it[K.iconCcl] = s.iconCcl
+        it[K.iconColored] = s.iconColored
         it[K.showAdult] = s.showAdult
         it[K.blurAdult] = s.blurAdult
         it[K.blockedGenres] = s.blockedGenres

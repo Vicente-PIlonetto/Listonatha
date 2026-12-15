@@ -125,13 +125,32 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
             message = runCatching { c.backup.export(uri) }.fold({ t("Backup salvo.") }, { t("Não foi possível salvar o backup.") })
         }
     }
+    fun runImport(uri: android.net.Uri) = scope.launch {
+        message = runCatching { c.backup.import(uri) }.fold(
+            { t("Backup restaurado: {0} notas especiais, {1} rascunhos.", it.specialScores.size, it.reviewDrafts.size) },
+            { t("Arquivo inválido.") },
+        )
+    }
+    var otherAccountBackup by remember { mutableStateOf<android.net.Uri?>(null) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            message = runCatching { c.backup.import(uri) }.fold(
-                { t("Backup restaurado: {0} notas especiais, {1} rascunhos.", it.specialScores.size, it.reviewDrafts.size) },
-                { t("Arquivo inválido.") },
-            )
+            val peek = runCatching { c.backup.peek(uri) }.getOrNull()
+            when {
+                peek == null -> message = t("Arquivo inválido.")
+                dev.viko.listaanimes.data.backup.BackupFormat.isFromOtherAccount(peek, c.settings.viewerIdNow()) -> otherAccountBackup = uri
+                else -> runImport(uri)
+            }
         }
+    }
+    otherAccountBackup?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { otherAccountBackup = null },
+            title = { Text(t("Backup de outra conta")) },
+            text = { Text(t("Este backup é de outra conta. Restaurar mesmo assim vai substituir as notas especiais e rascunhos desta conta.")) },
+            confirmButton = { TextButton(onClick = { otherAccountBackup = null; runImport(uri) }) { Text(t("Restaurar")) } },
+            dismissButton = { TextButton(onClick = { otherAccountBackup = null }) { Text(t("Cancelar")) } },
+            shape = RoundedCornerShape(6.dp),
+        )
     }
 
     val cat = SettingsCategory.entries.firstOrNull { it.route == section }
@@ -183,9 +202,16 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         }
                     }
                     Group(t("Ícone do app")) {
-                        Box(Modifier.padding(vertical = 12.dp)) { IconPicker(s.iconAccent, s.accent, s.iconDark) { a -> scope.launch { c.settings.setIconAccent(a) } } }
-                        SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconDark(v) } }
-                        val mySelos by c.mySelos.collectAsStateWithLifecycle(initialValue = emptySet())
+                        val mimiIcon = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
+                        val mySelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
+                        val colored = s.iconColored && dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos
+                        Box(Modifier.padding(vertical = 12.dp)) {
+                            IconPicker(s.iconAccent.takeUnless { mimiIcon }, s.accent, s.iconDark, colored, mimiSelected = mimiIcon, onMimi = { scope.launch { c.settings.setIconMimi() } }) { a -> scope.launch { c.settings.setIconAccent(a) } }
+                        }
+                        SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
+                        if (dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos) {
+                            SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
+                        }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
                             SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }
                         }
@@ -274,10 +300,16 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
         }
     }
 
+    val unsent by c.db.pending().observeCount().collectAsStateWithLifecycle(initialValue = 0)
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },
         title = { Text(t("Sair da conta?")) },
-        text = { Text(t("Os dados locais ficam no aparelho até outra conta entrar.")) },
+        text = {
+            Text(
+                if (unsent > 0) t("Há alterações não enviadas ao AniList. Sair mesmo assim? Elas ficam guardadas e são enviadas quando você entrar de novo nesta conta.")
+                else t("As notas especiais e os rascunhos desta conta ficam guardados no aparelho e voltam quando você entrar de novo."),
+            )
+        },
         confirmButton = { TextButton(onClick = { confirmLogout = false; c.auth.logout() }) { Text(t("Sair")) } },
         dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(t("Cancelar")) } },
         shape = RoundedCornerShape(6.dp),
@@ -419,40 +451,70 @@ private fun CategoryRow(k: SettingsCategory, summary: String, modifier: Modifier
 
 /** Escolha do ícone: seguir a cor de destaque ou uma cor fixa. */
 @Composable
-private fun IconPicker(selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, onPick: (dev.viko.listaanimes.data.settings.Accent?) -> Unit) {
+private fun IconPicker(
+    selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, colored: Boolean,
+    mimiSelected: Boolean, onMimi: () -> Unit, onPick: (dev.viko.listaanimes.data.settings.Accent?) -> Unit,
+) {
     val p = AppTheme.palette
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Column(Modifier.width(64.dp).pressable(onClick = onMimi), horizontalAlignment = Alignment.CenterHorizontally) {
+            MimiTile(androidx.compose.ui.graphics.Color(0xFF4B1D96), androidx.compose.ui.graphics.Color(0xFF2C1060), mimiSelected)
+            Text("Mimi", style = MaterialTheme.typography.labelSmall, color = if (mimiSelected) p.accent else p.textSecondary, maxLines = 1)
+        }
         val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries
         options.forEach { a ->
-            val sel = a == selected
+            val sel = !mimiSelected && a == selected
             Column(
                 Modifier.width(64.dp).pressable(onClick = { onPick(a) }),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                MiniIcon(a ?: accent, dark, sel)
+                MiniIcon(a ?: accent, dark, colored, sel)
                 Text(a?.label ?: t("Destaque"), style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary, maxLines = 1)
             }
         }
     }
 }
 
+/** Prévia do ícone: a Mimi no fundo da cor (o mesmo cálculo de res/drawable/ic_launcher_bg_mimi_*). */
 @Composable
-private fun MiniIcon(a: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, selected: Boolean) {
+private fun MiniIcon(a: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, colored: Boolean, selected: Boolean) {
+    if (colored) { val (start, end) = mimiIconBg(a, dark); MimiTile(start, end, selected); return }
+    // Ícone de todos: fundo neutro e o contorno da Mimi na cor (res/mipmap-anydpi-v26/ic_launcher_<cor>_<l|d>).
     val p = AppTheme.palette
     val bg = androidx.compose.ui.graphics.Color(if (dark) 0xFF1B1A18 else 0xFFF6F4EF)
-    val bars = androidx.compose.ui.graphics.Color(if (dark) 0xFFEDE8DF else 0xFF2A2723)
-    val dot = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
+    val line = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    androidx.compose.foundation.Canvas(
-        Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .background(bg).border(ring, p.accent, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
-    ) {
-        val u = size.width / 108f
-        for (y in listOf(40f, 52f, 64f)) drawRect(bars, androidx.compose.ui.geometry.Offset(36f * u, y * u), androidx.compose.ui.geometry.Size(28f * u, 4f * u))
-        drawCircle(dot, 4f * u, androidx.compose.ui.geometry.Offset(74f * u, 42f * u))
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(Modifier.size(52.dp).clip(shape).background(bg).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head_outline), null, Modifier.size(36.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(line),
+        )
     }
+}
+
+private fun mimiIconBg(a: dev.viko.listaanimes.data.settings.Accent, dark: Boolean): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> {
+    fun mix(c: Long, to: Float, t: Float): androidx.compose.ui.graphics.Color {
+        val ch = { shift: Int -> ((c shr shift) and 0xFF).toFloat() / 255f }
+        val m = { v: Float -> v * (1 - t) + to * t }
+        return androidx.compose.ui.graphics.Color(m(ch(16)), m(ch(8)), m(ch(0)))
+    }
+    return if (dark) mix(a.light, 0f, 0.25f) to mix(a.light, 0f, 0.62f) else mix(a.dark, 1f, 0.72f) to mix(a.dark, 1f, 0.40f)
+}
+
+@Composable
+private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.compose.ui.graphics.Color, selected: Boolean) {
+    val p = AppTheme.palette
+    val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(
+        Modifier.size(52.dp).clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(start, end)))
+            .border(ring, p.accent, shape),
+        contentAlignment = Alignment.Center,
+    ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp)) }
 }
 
 /**

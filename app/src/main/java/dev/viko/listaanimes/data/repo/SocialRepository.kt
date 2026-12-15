@@ -45,6 +45,15 @@ class SocialRepository(private val api: AniListApi) {
     // ---------- Feed e atividades ----------
 
     /** [postsOnly]: só postagens (status de texto e mensagens no perfil), sem as atualizações de lista. */
+    /** Personagens favoritos de [userId], página a página (foto grande, para a grade). */
+    suspend fun favCharacters(userId: Int, page: Int): Paged<FavCharacter> {
+        val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.FavCharactersQuery(userId = userId, page = page))).User?.favourites?.characters
+        return Paged(
+            c?.nodes.orEmpty().mapNotNull { n -> n?.let { FavCharacter(it.id, it.name?.full ?: return@mapNotNull null, it.image?.large) } },
+            c?.pageInfo?.hasNextPage == true,
+        )
+    }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,
@@ -57,7 +66,7 @@ class SocialRepository(private val api: AniListApi) {
     }
 
     suspend fun activity(id: Int): Pair<ActivityItem, List<ReplyItem>> {
-        val a = api.run(api.apollo.query(ActivityThreadQuery(id))).Activity ?: error(t("Atividade não encontrada"))
+        val a = api.run(api.apollo.query(ActivityThreadQuery(id))).Activity ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Atividade não encontrada"))
         val item = a.activityFields.toItem() ?: error(t("Atividade não suportada"))
         val replies = (a.onListActivity?.replies?.map { it?.replyFields }
             ?: a.onTextActivity?.replies?.map { it?.replyFields }
@@ -97,7 +106,7 @@ class SocialRepository(private val api: AniListApi) {
 
     suspend fun profile(id: Int?, name: String? = null): UserProfileData {
         val u = api.run(api.apollo.query(UserProfileQuery(Optional.presentIfNotNull(id), Optional.presentIfNotNull(name)))).User
-            ?: error(t("Usuário não encontrado"))
+            ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Usuário não encontrado"))
         return UserProfileData(
             id = u.id, name = u.name, avatar = u.avatar?.large, banner = u.bannerImage,
             about = u.about.orEmpty(), isFollowing = u.isFollowing == true, isFollower = u.isFollower == true,
@@ -115,7 +124,7 @@ class SocialRepository(private val api: AniListApi) {
 
     /** Números da tela Estatísticas (o gráfico de notas sai da lista, no sistema de nota do app). */
     suspend fun stats(userId: Int): UserStats {
-        val u = api.run(api.apollo.query(dev.viko.listaanimes.graphql.UserStatsQuery(userId))).User ?: error(t("Usuário não encontrado"))
+        val u = api.run(api.apollo.query(dev.viko.listaanimes.graphql.UserStatsQuery(userId))).User ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Usuário não encontrado"))
         // "7-16" -> 7, "101+" -> 101, "1" -> 1; faixa sem tamanho conhecido fica de fora.
         fun order(l: String) = l.takeWhile { it.isDigit() }.toIntOrNull() ?: Int.MAX_VALUE
         fun status(s: String?) = ListStatus.parse(s)
@@ -209,7 +218,7 @@ class SocialRepository(private val api: AniListApi) {
     }
 
     suspend fun thread(id: Int): ThreadItem {
-        val t = api.run(api.apollo.query(ThreadDetailQuery(id))).Thread ?: error(t("Tópico não encontrado"))
+        val t = api.run(api.apollo.query(ThreadDetailQuery(id))).Thread ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Tópico não encontrado"))
         return t.threadRow.toItem().copy(body = t.body.orEmpty(), isSubscribed = t.isSubscribed == true)
     }
 

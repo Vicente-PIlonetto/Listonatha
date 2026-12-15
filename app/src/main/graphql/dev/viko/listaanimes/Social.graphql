@@ -162,3 +162,15 @@ query ActivityLikes($id: Int!) {
 query ReplyLikes($id: Int!) {
   ActivityReply(id: $id) { likes { ...UserRef } }
 }
+
+# Todos os personagens favoritos de alguém, em páginas (o perfil só traz os 25 primeiros).
+query FavCharacters($userId: Int!, $page: Int!) {
+  User(id: $userId) {
+    favourites {
+      characters(page: $page, perPage: 25) {
+        pageInfo { hasNextPage }
+        nodes { id name { full } image { large } }
+      }
+    }
+  }
+}

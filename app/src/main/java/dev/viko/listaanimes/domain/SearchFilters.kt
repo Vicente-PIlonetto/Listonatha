@@ -15,6 +15,7 @@ enum class SearchSort(val key: String?) {
 }
 
 /** Filtros da busca de anime e mangá. */
+@kotlinx.serialization.Serializable
 data class SearchFilters(
     val sort: SearchSort = SearchSort.RELEVANCE,
     val formats: Set<String> = emptySet(),

@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private var latest: Settings? = null
     /** null até os selos carregarem. */
     private var earlyAdopter: Boolean? = null
+    private var supporter: Boolean? = null
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
@@ -37,8 +38,16 @@ class MainActivity : ComponentActivity() {
         container.appScope.launch { dev.viko.listaanimes.widget.WatchingWidget.refresh(applicationContext) }
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl) }
+            val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
+            val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
+                .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        dev.viko.listaanimes.ui.HomeShortcut.offerIfPending(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +57,7 @@ class MainActivity : ComponentActivity() {
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
         lifecycleScope.launch {
-            container.mySelos.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it }
+            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
@@ -81,6 +90,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
+                        dev.viko.listaanimes.ui.screens.UpdateGate()
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
                         if (intro) dev.viko.listaanimes.ui.components.IntroOverlay(onDone = { intro = false })
                     }

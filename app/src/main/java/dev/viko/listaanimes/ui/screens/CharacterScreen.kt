@@ -75,11 +75,15 @@ import kotlinx.coroutines.launch
 class CharacterViewModel(private val c: AppContainer, private val id: Int) : ViewModel() {
     val info = MutableStateFlow<CharacterInfo?>(null)
     val error = MutableStateFlow<String?>(null)
+    val notFound = MutableStateFlow(false)
 
     init { load() }
 
     fun load() = viewModelScope.launch {
-        try { info.value = c.media.character(id); error.value = null } catch (e: Exception) { error.value = e.toUserMessage() }
+        try { info.value = c.media.character(id); error.value = null } catch (e: Exception) {
+            error.value = e.toUserMessage()
+            notFound.value = (e as? dev.viko.listaanimes.data.api.ApiException)?.kind == dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND
+        }
     }
 
     /** Favoritar com resposta imediata; desfaz se o AniList recusar. */
@@ -98,6 +102,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
     val vm = appViewModel(key = "character-$id") { CharacterViewModel(it, id) }
     val info by vm.info.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val notFound by vm.notFound.collectAsStateWithLifecycle()
     val p = AppTheme.palette
     val s = LocalSettings.current
     val uri = LocalUriHandler.current
@@ -143,7 +148,8 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     }
                 }
             }
-            error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
+            if (notFound && ch == null) dev.viko.listaanimes.ui.components.NotFoundState(error ?: t("Personagem não encontrado"))
+            else error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
         }
         if (ch == null) return@LazyColumn
         item(key = "facts") {

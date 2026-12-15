@@ -115,8 +115,10 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
     val entry = c.lists.observeEntry(id).state(null)
     val myReview = c.reviews.observeMineFor(id).state(null)
     val others = c.reviews.observeOthers(id).state(emptyList())
+    val progressHistory = c.lists.progressHistory(id).state(emptyList())
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
+    val notFound = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
     val friends = MutableStateFlow<List<dev.viko.listaanimes.data.repo.FriendEntry>>(emptyList())
 
@@ -132,6 +134,7 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
             error.value = null
         } catch (e: Exception) {
             error.value = if (detail.value == null) e.toUserMessage() else null
+            notFound.value = detail.value == null && (e as? dev.viko.listaanimes.data.api.ApiException)?.kind == dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND
         } finally { loading.value = false }
     }
 
@@ -161,8 +164,10 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val myReview by vm.myReview.collectAsStateWithLifecycle()
     val others by vm.others.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val notFound by vm.notFound.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val friends by vm.friends.collectAsStateWithLifecycle()
+    val history by vm.progressHistory.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val s = LocalSettings.current
     val p = AppTheme.palette
@@ -174,7 +179,8 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val media = cached ?: detail?.media
     if (media == null) {
         Box(Modifier.fillMaxSize()) {
-            if (error != null) Column(Modifier.statusBarsPadding().padding(top = 56.dp)) { MessageBar(error!!) }
+            if (notFound) dev.viko.listaanimes.ui.components.NotFoundState(error ?: t("Obra não encontrada"), Modifier.align(Alignment.Center))
+            else if (error != null) Column(Modifier.statusBarsPadding().padding(top = 56.dp)) { MessageBar(error!!) }
             else dev.viko.listaanimes.ui.components.SkeletonDetail()
             IconButton(onClick = nav::back, modifier = Modifier.statusBarsPadding().padding(8.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Voltar")) }
         }
@@ -252,6 +258,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                 PosterRow(d.recommendations, "drec$id") { m, k -> nav.detail(m.id, k) }
             }
         }
+        if (history.isNotEmpty()) item { ProgressHistory(history, media.kind) }
         item {
             SectionHeader(t("Reviews"), action = if (myReview == null && entry != null) t("escrever") else null, onAction = { nav.reviewEditor(id) })
         }
@@ -557,6 +564,29 @@ private fun FilterChip(text: String, accent: Boolean, onClick: () -> Unit) {
             .background(if (accent) p.accent.copy(alpha = 0.15f) else p.surfaceAlt)
             .pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
     )
+}
+
+/** Episódios/capítulos marcados no app, do mais recente para o mais antigo. */
+@Composable
+private fun ProgressHistory(events: List<dev.viko.listaanimes.data.db.ProgressEvent>, kind: MediaKind) {
+    var open by remember { mutableStateOf(false) }
+    val p = AppTheme.palette
+    val fmt = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(dev.viko.listaanimes.i18n.I18n.locale) }
+    SectionHeader(t("Histórico"), events.size, collapsed = !open, onToggle = { open = !open })
+    if (open) Column(Modifier.padding(horizontal = 20.dp).animateContentSize()) {
+        events.take(20).forEach { e ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (kind == MediaKind.ANIME) t("Ep. {0} → {1}", e.from, e.to) else t("Cap. {0} → {1}", e.from, e.to),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                )
+                Text(
+                    java.time.Instant.ofEpochSecond(e.at).atZone(java.time.ZoneId.systemDefault()).format(fmt),
+                    style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                )
+            }
+        }
+    }
 }
 
 @Composable

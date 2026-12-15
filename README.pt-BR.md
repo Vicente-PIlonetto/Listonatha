@@ -74,12 +74,32 @@ Veja o que seus amigos estão vendo, curta, responda e publique. Abra a lista co
 <tr>
 <td align="center"><img src="docs/img/icons/personalizar.svg" width="56" alt="" /></td>
 <td><b>Do seu jeito</b><br/>
-Tema claro, escuro ou preto, cor de destaque e um ícone que combina. No perfil: banner, cores especiais, fundos animados, bio e seus personagens favoritos.</td>
+Tema claro, escuro ou preto, cor de destaque e um ícone que combina (ou a Mimi). No perfil: banner, cores especiais, fundos animados, bio e seus personagens favoritos.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/offline.svg" width="56" alt="" /></td>
 <td><b>Funciona sem internet</b><br/>
 Marcou um episódio no metrô? Fica salvo no celular e vai para o AniList assim que a conexão voltar, na ordem em que você fez.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/historico.svg" width="56" alt="" /></td>
+<td><b>Histórico de cada obra</b><br/>
+Cada episódio ou capítulo que você marca no app fica registrado com data e hora. Na página da obra, a seção <i>Histórico</i> mostra quando você viu o quê.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/contas.svg" width="56" alt="" /></td>
+<td><b>Várias contas, cada uma no seu canto</b><br/>
+Troque de conta sem perder nada: as notas especiais, os rascunhos, os filtros recentes e as alterações que ainda não foram enviadas ficam guardados com cada conta e voltam quando ela entra de novo. Nada de uma conta vai parar na outra.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/atualizacao.svg" width="56" alt="" /></td>
+<td><b>Sempre atualizado</b><br/>
+O app avisa quando sai versão nova e se atualiza sozinho: baixa o APK da página de versões, confere a assinatura e só então instala. Quem ficar mais de 3 versões para trás precisa atualizar para continuar usando.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/img/icons/mimi.svg" width="56" alt="" /></td>
+<td><b>Conheça a Mimi</b><br/>
+A mascote do Listonatha sobe no nome toda vez que o app abre, virou o ícone padrão e às vezes aparece dormindo ou espiando pelas telas. Toque nela para ver o que acontece.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/idiomas.svg" width="56" alt="" /></td>
@@ -101,7 +121,7 @@ Português, inglês, espanhol, francês, alemão, italiano, russo, japonês e ch
 2. Abra o arquivo no celular. Se o Android pedir, permita **instalar apps desconhecidos** para o navegador ou para o app de arquivos.
 3. Abra o Listonatha e toque em **Entrar com AniList**.
 
-Para atualizar, baixe a versão nova e instale por cima. Sua lista, notas e configurações continuam lá.
+Depois disso, o próprio app avisa quando sai versão nova e instala por cima, sem perder sua lista, notas e configurações. Também dá para procurar em *Configurações > Sobre > Procurar atualização*.
 
 ## Primeiros passos
 
@@ -121,7 +141,7 @@ Sim, uma conta do [AniList](https://anilist.co), que é gratuita. Sua lista fica
 Não. O login acontece na página do próprio AniList, e o app recebe só uma autorização guardada de forma cifrada no celular.
 
 **Posso usar mais de uma conta?**
-Pode. Em *Configurações > Contas* você troca entre elas.
+Pode. Em *Configurações > Contas* você troca entre elas. O que só existe no celular (notas especiais, rascunhos, alterações ainda não enviadas) fica separado por conta.
 
 **E conteúdo adulto?**
 Fica escondido por padrão. Se você ativar, as capas aparecem desfocadas até você desligar essa opção.
@@ -195,11 +215,11 @@ O APK de debug tem um modo *Visitante* na tela de login, para abrir a lista púb
 ./gradlew testDebugUnitTest
 ```
 
-Os testes unitários cobrem as regras de domínio e de dados: progresso e status, conversão de notas e notas especiais, fila offline, limite de requisições, filtros de busca, ordem das listas, regras de review, layout do widget e outras (184 casos em 31 classes de teste).
+Os testes unitários cobrem as regras de domínio e de dados: progresso e status, conversão de notas e notas especiais, fila offline, limite de requisições, filtros de busca, ordem das listas, regras de review, layout do widget e outras além da troca de contas, da migração do banco e das regras de atualização (259 casos em 43 classes de teste).
 
 ## Limitações conhecidas
 
-- Não está na Play Store; a instalação é pelo APK, assinado com a chave de debug.
+- Não está na Play Store; a instalação é pelo APK. O app pede a permissão de instalar apps para se atualizar sozinho.
 - Ações sociais e favoritos precisam de internet e não entram na fila offline.
 - O AniList não aceita envio de imagens por apps, então foto de perfil e banner escolhidos da galeria aparecem só no app.
 - Em novembro de 2026 o AniList limitava os clientes a 30 requisições por minuto, o que deixa a primeira sincronização de listas grandes mais lenta.
@@ -207,7 +227,7 @@ Os testes unitários cobrem as regras de domínio e de dados: progresso e status
 
 ## Privacidade
 
-O Listonatha conversa só com o AniList. Não há anúncios, contas próprias nem coleta de dados. As imagens que você escolhe da galeria para o perfil e as notas especiais ficam apenas no seu celular, e podem ser salvas num backup em *Configurações > Backup*.
+O Listonatha conversa só com o AniList e, para procurar atualizações, com a página de versões do GitHub (sem enviar nada seu). Não há anúncios, contas próprias nem coleta de dados. As imagens que você escolhe da galeria para o perfil e as notas especiais ficam apenas no seu celular, e podem ser salvas num backup em *Configurações > Backup*.
 
 ## Apoie o projeto
 

@@ -124,6 +124,7 @@ import dev.viko.listaanimes.ui.screens.ThreadScreen
 import dev.viko.listaanimes.ui.screens.UserSearchScreen
 import dev.viko.listaanimes.ui.screens.YouScreen
 import dev.viko.listaanimes.ui.theme.AppTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -144,6 +145,7 @@ class Nav(private val c: NavHostController) {
     fun genres(kind: MediaKind, genre: String? = null, tag: String? = null) =
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
+    fun favCharacters(userId: Int) = c.navigate("favChars/$userId")
     fun studio(id: Int) = c.navigate("studio/$id")
     fun compare(userId: Int, name: String) = c.navigate("compare/$userId?name=${Uri.encode(name)}")
     fun image(cover: String, banner: String?, startOnBanner: Boolean, name: String) =
@@ -220,6 +222,12 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     var quick by remember { mutableStateOf<Media?>(null) }
     // Obra recém-marcada como completa, esperando (ou não) uma nota.
     var rateAfter by remember { mutableStateOf<Media?>(null) }
+    // +1 no último episódio/capítulo: completa sozinho e pergunta a nota (se a opção estiver ligada).
+    LaunchedEffect(Unit) {
+        c.lists.completedUnscored.collect { id ->
+            if (c.settings.settings.first().askScoreOnComplete) c.db.media().get(id)?.let { rateAfter = it }
+        }
+    }
     // Nota pelo toque longo (obra já na lista).
     var scoreFor by remember { mutableStateOf<Media?>(null) }
     val settingsNow = dev.viko.listaanimes.ui.components.LocalSettings.current
@@ -493,6 +501,9 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("studio/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StudioScreen(nav, it.arguments!!.getInt("id"))
     }
+    screen("favChars/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
+        dev.viko.listaanimes.ui.screens.FavCharactersScreen(nav, it.arguments!!.getInt("userId"))
+    }
     screen("character/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.CharacterScreen(nav, it.arguments!!.getInt("id"))
     }
@@ -530,9 +541,21 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("thread/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ThreadScreen(nav, it.arguments!!.getInt("id")) }
 }
 
-/** Abre o login do AniList no navegador. */
-fun startLogin(context: android.content.Context, c: AppContainer) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, c.auth.authorizeUrl()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+/** Abre o login do AniList numa aba do navegador dentro do app; o retorno volta pelo link listaanimes://auth. */
+fun startLogin(context: android.content.Context, c: AppContainer) = openInApp(context, c.auth.authorizeUrl())
+
+/** Página do AniList para criar conta. */
+const val ANILIST_SIGNUP = "https://anilist.co/signup"
+
+/** Abre [uri] numa Custom Tab (sem sair do app). Sem navegador compatível, abre no navegador normal. */
+fun openInApp(context: android.content.Context, uri: android.net.Uri, toolbarColor: Int? = null) {
+    val tab = androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).apply {
+        toolbarColor?.let { setDefaultColorSchemeParams(androidx.browser.customtabs.CustomTabColorSchemeParams.Builder().setToolbarColor(it).build()) }
+    }.build()
+    tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try { tab.launchUrl(context, uri) } catch (_: android.content.ActivityNotFoundException) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }
 
 /** Barra "Ep. 8 marcado · Desfazer" que some sozinha depois de alguns segundos. */

@@ -120,3 +120,17 @@ interface NotifiedDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(n: NotifiedEpisode): Long
     @Query("DELETE FROM notified_episode WHERE at < :before") suspend fun prune(before: Long)
 }
+
+@Dao
+interface StashDao {
+    @Upsert suspend fun upsert(s: AccountStash)
+    @Query("SELECT * FROM account_stash WHERE accountId = :accountId AND kind = :kind") suspend fun get(accountId: Int, kind: String): AccountStash?
+    @Query("DELETE FROM account_stash WHERE accountId = :accountId") suspend fun delete(accountId: Int)
+}
+
+@Dao
+interface ProgressEventDao {
+    @Insert suspend fun insert(e: ProgressEvent): Long
+    @Query("SELECT * FROM progress_event WHERE accountId = :accountId AND mediaId = :mediaId ORDER BY at DESC, id DESC")
+    fun forMedia(accountId: Int, mediaId: Int): Flow<List<ProgressEvent>>
+}
