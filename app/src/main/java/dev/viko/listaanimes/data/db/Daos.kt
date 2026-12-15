@@ -101,6 +101,14 @@ interface DraftDao {
 @Dao
 interface AiringDao {
     @Upsert suspend fun upsert(list: List<AiringEntity>)
+    @Query("DELETE FROM airing WHERE mediaId = :mediaId AND episode = :episode AND id != :keepId")
+    suspend fun deleteOtherSlots(mediaId: Int, episode: Int, keepId: Int)
+
+    /** Guarda os horários baixados. Episódio adiado ganha outro id no AniList: o horário antigo sai. */
+    @Transaction suspend fun save(list: List<AiringEntity>) {
+        list.forEach { deleteOtherSlots(it.mediaId, it.episode, it.id) }
+        upsert(list)
+    }
     @Query("DELETE FROM airing WHERE airingAt < :before") suspend fun deleteBefore(before: Long)
     @Query("DELETE FROM airing WHERE airingAt BETWEEN :from AND :to") suspend fun deleteRange(from: Long, to: Long)
     @Transaction
