@@ -43,7 +43,8 @@ class IconRulesTest {
 
     /** Desenho do atalho fixado na tela inicial: o mesmo mipmap do ícone ativo. */
     @Test fun mipmapForEachAlias() {
-        assertEquals("ic_launcher_mimi", IconRules.mipmapFor(".Icon_terracota_l"))
+        assertEquals("ic_launcher_mimi_outline", IconRules.mipmapFor(".Icon_terracota_l"))
+        assertEquals("ic_launcher_mimi", IconRules.mipmapFor(".Icon_mimi_cor"))
         assertEquals("ic_launcher_terracota_l", IconRules.mipmapFor(".Icon_terracota_lo"))
         assertEquals("ic_launcher_roxo_d", IconRules.mipmapFor(".Icon_roxo_d"))
         assertEquals("ic_launcher_azul_l_cor", IconRules.mipmapFor(".Icon_azul_l_cor"))
@@ -57,5 +58,11 @@ class IconRulesTest {
         assertEquals(false, IconRules.useMimi(choice = null, pickedColor = false, activeIsColor = true))
         assertEquals(true, IconRules.useMimi(choice = null, pickedColor = false, activeIsColor = false))
         assertEquals(true, IconRules.useMimi(choice = true, pickedColor = false, activeIsColor = true))
+    }
+
+    /** Ícone padrão: a Mimi só no contorno. A Mimi colorida é dos apoiadores (com "colorida" ligada). */
+    @Test fun coloredMimiIconOnlyForSupporters() {
+        assertEquals(".Icon_terracota_l", IconRules.mimiAlias(colored = false))
+        assertEquals(".Icon_mimi_cor", IconRules.mimiAlias(colored = true))
     }
 }

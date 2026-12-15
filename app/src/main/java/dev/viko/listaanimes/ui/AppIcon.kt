@@ -22,8 +22,10 @@ object AppIcon {
      * componente depois de atualizar, e o atalho da tela inicial não some.
      */
     private const val MIMI = ".Icon_terracota_l"
+    /** Mimi colorida: só apoiadores. */
+    private const val MIMI_COR = ".Icon_mimi_cor"
 
-    private fun all() = Accent.entries.flatMap { a -> listOf(false, true).flatMap { d -> listOf(alias(a, d), alias(a, d, colored = true)) } } + CCL + MIMI
+    private fun all() = Accent.entries.flatMap { a -> listOf(false, true).flatMap { d -> listOf(alias(a, d), alias(a, d, colored = true)) } } + CCL + MIMI + MIMI_COR
 
     /** O alias de lançador ligado agora (null se nenhum ou mais de um). */
     fun activeAlias(context: Context): String? {
@@ -56,14 +58,14 @@ object AppIcon {
         val active = dev.viko.listaanimes.domain.IconRules.activeAliases(
             all().associateWith { pm.getComponentEnabledSetting(ComponentName(context.packageName, context.packageName + it)) }, manifestDefault = MIMI,
         )
-        return active.isNotEmpty() && active.none { it == MIMI || it == CCL }
+        return active.isNotEmpty() && active.none { it == MIMI || it == MIMI_COR || it == CCL }
     }
 
     /** [ccl]: ícone CCL dos early adopters; [mimi]: ícone da Mimi (padrão). Os dois têm prioridade sobre a cor. [colored]: Mimi colorida no fundo da cor (apoiadores). */
     /** Troca o ícone; devolve o alias novo quando trocou (null se já era esse). */
     fun apply(context: Context, accent: Accent, dark: Boolean, ccl: Boolean = false, mimi: Boolean = false, colored: Boolean = false): String? {
         val pm = context.packageManager
-        val target = when { ccl -> CCL; mimi -> MIMI; else -> alias(accent, dark, colored) }
+        val target = when { ccl -> CCL; mimi -> dev.viko.listaanimes.domain.IconRules.mimiAlias(colored); else -> alias(accent, dark, colored) }
         val all = all()
         val name = { a: String -> ComponentName(context.packageName, context.packageName + a) }
         // Nada a fazer se só o alvo está ativo (evita o lançador recarregar à toa).
