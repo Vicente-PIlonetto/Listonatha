@@ -106,7 +106,10 @@ function criarFormulario() {
 
 function instalarGatilhos() {
   const form = abrirForm_();
-  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  const meus = ['aoEnviar', 'atualizarIdeias', 'verificarDecisoes'];
+  ScriptApp.getProjectTriggers()
+    .filter(t => meus.includes(t.getHandlerFunction()))
+    .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('aoEnviar').forForm(form).onFormSubmit().create();
   ScriptApp.newTrigger('atualizarIdeias').timeBased().everyDays(1).atHour(4).create();
   ScriptApp.newTrigger('verificarDecisoes').timeBased().everyHours(1).create();
