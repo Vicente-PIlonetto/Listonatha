@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -198,6 +199,8 @@ private fun ToggleRow(text: String, sub: String?, checked: Boolean, onChange: (B
 private const val DEV_NAME = "Vicente Pilonetto"
 private const val DEV_URL = "https://github.com/Vicente-PIlonetto"
 private const val DEV_ANILIST = "VyKTorCorher"
+/** Formulário de bugs e melhorias: cada resposta vira uma issue (scripts/formularios/sugestoes.gs). */
+private const val FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc26TWgYNmAipKGVZ875X4g4V3LERVB71CiCEg3-WG-nxAirw/viewform"
 
 private data class Lib(val name: String, val license: String, val url: String)
 
@@ -260,6 +263,7 @@ fun AboutSection() {
         dev.viko.listaanimes.ui.components.MimiEgg(dev.viko.listaanimes.ui.components.MimiPose.SITTING, screenKey = "about", height = 88.dp)
     }
     Group(null) {
+        LinkRow(t("Bugs e melhorias"), icon = Icons.Outlined.BugReport) { runCatching { uri.openUri(FEEDBACK_URL) } }
         if (BuildConfig.REPO_URL.isNotBlank()) LinkRow(t("Código-fonte"), icon = Icons.Outlined.Code) { runCatching { uri.openUri(BuildConfig.REPO_URL) } }
         if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }
         dev.viko.listaanimes.ui.components.PixDonateRow()
