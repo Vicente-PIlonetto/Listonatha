@@ -53,6 +53,9 @@ const TIPOS = {
 };
 
 function criarFormulario() {
+  if (!PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN')) {
+    throw new Error('Antes de criar o formulário, adicione GITHUB_TOKEN em Configurações do projeto > Propriedades do script.');
+  }
   const form = FormApp.create('Listonatha - sugestões e erros')
     .setDescription(
       'Sugestões, ideias e erros do Listonatha. Cada resposta vira uma issue pública no GitHub ' +

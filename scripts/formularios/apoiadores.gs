@@ -43,6 +43,9 @@ const OPCOES = [
 ];
 
 function criarFormulario() {
+  if (!PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN')) {
+    throw new Error('Antes de criar o formulário, adicione GITHUB_TOKEN em Configurações do projeto > Propriedades do script.');
+  }
   const form = FormApp.create('Listonatha - personalização para apoiadores')
     .setDescription(
       'Obrigado por apoiar o Listonatha. Conte o que você quer de personalizado. ' +
