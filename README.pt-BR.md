@@ -245,7 +245,9 @@ Chave aleatória: `274972f2-15d1-406e-b968-a072d0b6fbaf` (Vicente Pilonetto)
 
 ## Encontrou um problema ou tem uma ideia?
 
-Abra uma [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues/new/choose): há modelos para relatar um erro ou sugerir uma ideia. Quer ajudar com código ou tradução? Veja o [guia de contribuição](CONTRIBUTING.md).
+Use o [formulário de bugs e melhorias](https://docs.google.com/forms/d/e/1FAIpQLSc26TWgYNmAipKGVZ875X4g4V3LERVB71CiCEg3-WG-nxAirw/viewform), sem precisar de conta no GitHub. No app, fica em *Configurações > Sobre > Bugs e melhorias*. Cada resposta vira uma [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues) pública, e por lá também dá para votar nas ideias que já estão no plano. Se deixar seu e-mail (opcional e privado), você recebe um aviso quando a sugestão for aprovada ou não.
+
+Se preferir, abra uma [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues/new/choose) direto no GitHub: há modelos para relatar um erro ou sugerir uma ideia. Quer ajudar com código ou tradução? Veja o [guia de contribuição](CONTRIBUTING.md).
 
 ## Licença
 
