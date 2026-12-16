@@ -14,5 +14,10 @@ class SelosTest {
     @Test fun garbageIsEmpty() = assertEquals(emptySet<Selo>(), Selos.parse("lixo").of("clips1806"))
     @Test fun parseOrNullRejectsGarbage() = assertEquals(null, Selos.parseOrNull("<html>portal</html>"))
     @Test fun parseOrNullRejectsNonObject() = assertEquals(null, Selos.parseOrNull("[1,2]"))
+    @Test fun readsSpecialSelos() = assertEquals(
+        setOf(Selo.APOIADOR_1, Selo.EARLY_SUPPORTER, Selo.APOIADOR, Selo.EARLY_ADOPTER),
+        Selos.parse("""{"early_adopter": ["Thigasbm"], "apoiador": ["Thigasbm"], "early_supporter": ["thigasbm"], "apoiador_1": ["Thigasbm"]}""").of("Thigasbm"),
+    )
+    @Test fun onlyNewSelosAreSpecial() = assertEquals(setOf(Selo.APOIADOR_1, Selo.EARLY_SUPPORTER), Selo.entries.filter { it.special }.toSet())
     @Test fun parseOrNullAcceptsValid() = assertEquals(setOf(Selo.EARLY_ADOPTER), Selos.parseOrNull(json)?.of("clips1806"))
 }

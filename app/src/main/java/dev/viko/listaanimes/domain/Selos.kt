@@ -5,7 +5,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-enum class Selo(val key: String) { APOIADOR("apoiador"), EARLY_ADOPTER("early_adopter") }
+/** A ordem aqui é a ordem em que os selos aparecem no perfil. [special]: selo único, desenhado cheio (não só contornado). */
+enum class Selo(val key: String, val special: Boolean = false) {
+    APOIADOR_1("apoiador_1", special = true),
+    EARLY_SUPPORTER("early_supporter", special = true),
+    APOIADOR("apoiador"),
+    EARLY_ADOPTER("early_adopter"),
+}
 
 /** Selos por nome de usuário do AniList (sem diferenciar maiúsculas), lidos do selos.json do repositório. */
 class Selos private constructor(private val byName: Map<String, Set<Selo>>) {

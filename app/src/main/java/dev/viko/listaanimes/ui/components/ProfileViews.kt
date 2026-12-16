@@ -2,6 +2,8 @@ package dev.viko.listaanimes.ui.components
 
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import android.content.Context
@@ -120,7 +122,7 @@ fun ProfileHeader(
     }
 }
 
-/** Selos de apoiador e early adopter ao lado do nome. */
+/** Selos ao lado do nome. Os especiais (#1 apoiador, early supporter) vêm cheios, na cor de destaque. */
 @Composable
 fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
     val p = AppTheme.palette
@@ -129,14 +131,20 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
             val (icon, label) = when (selo) {
                 dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> Icons.Outlined.WorkspacePremium to t("Early adopter")
                 dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
+                dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
+                dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> Icons.Outlined.EmojiEvents to t("#1 Apoiador")
             }
+            val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
+            val fg = if (selo.special) onAccent else p.accent
             Row(
-                Modifier.clip(RoundedCornerShape(6.dp)).border(0.75.dp, p.accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(0.75.dp, p.accent, RoundedCornerShape(6.dp)))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.Icon(icon, null, tint = p.accent, modifier = Modifier.size(13.dp))
+                androidx.compose.material3.Icon(icon, null, tint = fg, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = p.accent)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = fg)
             }
         }
     }
