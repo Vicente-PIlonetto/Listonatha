@@ -394,7 +394,7 @@ private fun openLinkSettings(ctx: android.content.Context) {
 }
 
 @Composable
-private fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val p = AppTheme.palette
     // A linha inteira liga e desliga, não só o switch.
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

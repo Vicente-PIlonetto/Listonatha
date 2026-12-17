@@ -776,5 +776,8 @@
  "Abertura da Poke": "Pokes Intro",
  "#1 apoiador. A Poke se espreguiça na abertura.": "Unterstützer #1. Poke streckt sich im Intro.",
  "Poke no carregamento": "Poke beim Laden",
- "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Unterstützer #1. Die farbige Poke blinzelt beim Laden statt der Silhouette."
+ "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Unterstützer #1. Die farbige Poke blinzelt beim Laden statt der Silhouette.",
+ "Continuar": "Fortsetzen",
+ "Pausar": "Pausieren",
+ "Recomeçar": "Neu starten"
 }

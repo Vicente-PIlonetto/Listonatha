@@ -82,6 +82,9 @@ fun DebugSection() {
         LinkRow(t("Ver a abertura completa (apoiadores)"), icon = Icons.Outlined.Movie) { intro = true }
         if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
             LinkRow(t("Ver a abertura da Poke (#1 apoiador)"), icon = Icons.Outlined.Movie) { pokeIntro = true }
+            val st = dev.viko.listaanimes.ui.components.LocalSettings.current
+            SwitchRow(t("Abertura da Poke"), st.introPoke) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+            SwitchRow(t("Poke no carregamento"), st.loaderPoke) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
         }
     }
 
@@ -100,7 +103,7 @@ fun DebugSection() {
     }
 
     if (pokeIntro) Dialog(onDismissRequest = { pokeIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        IntroOverlay(supporter = true, onDone = { pokeIntro = false }, poke = true)
+        dev.viko.listaanimes.ui.components.PokeIntro(onDone = { pokeIntro = false }, controls = true)
     }
     intro?.let { full ->
         Dialog(onDismissRequest = { intro = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

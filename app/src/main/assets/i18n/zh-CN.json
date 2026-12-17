@@ -776,5 +776,8 @@
  "Abertura da Poke": "Poke 开场",
  "#1 apoiador. A Poke se espreguiça na abertura.": "第一支持者。开场时 Poke 会伸懒腰。",
  "Poke no carregamento": "加载时的 Poke",
- "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "第一支持者。加载时由彩色 Poke 眨眼，代替剪影。"
+ "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "第一支持者。加载时由彩色 Poke 眨眼，代替剪影。",
+ "Continuar": "继续",
+ "Pausar": "暂停",
+ "Recomeçar": "重新开始"
 }

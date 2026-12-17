@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
@@ -79,8 +80,20 @@ private val CONFETTI = listOf(PURPLE, PINK, BLUE, Color.White, Color(0xFFFFD84A)
 fun pokeIntroAvailable(context: android.content.Context): Boolean =
     runCatching { context.assets.list("secret/poke")?.any { it.startsWith("08_") } == true }.getOrDefault(false)
 
+private fun ease(x: Float): Float { val c = x.coerceIn(0f, 1f); return 1f - (1f - c) * (1f - c) * (1f - c) }
+
+/** Momentos (ms) da abertura, contados pelo relógio dela: pausar congela tudo junto. */
+private const val T_ENTER = 0f
+private const val T_FRAMES = 120f
+private val T_TROPHY = T_FRAMES + HOLD.dropLast(1).sum()
+private val T_END = T_FRAMES + HOLD.sum()
+private const val EXIT_MS = 300f
+
+/**
+ * [controls]: tela de teste; mostra pausar/continuar e recomeçar, tocar não pula e no fim ela fica parada no troféu.
+ */
 @Composable
-fun PokeIntro(onDone: () -> Unit) {
+fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
     val ctx = LocalContext.current
     val noMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val sprites: Map<String, ImageBitmap> = remember {
@@ -88,47 +101,38 @@ fun PokeIntro(onDone: () -> Unit) {
             ctx.assets.open("secret/poke/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
         }
     }
-    var frame by remember { mutableIntStateOf(0) }
-    var prev by remember { mutableIntStateOf(0) }
-    val blend = remember { Animatable(1f) }
-    // Respiração contínua: leve, só para a pixel art não ficar parada entre um quadro e outro.
-    val breath by androidx.compose.animation.core.rememberInfiniteTransition(label = "poke").animateFloat(
-        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath",
-    )
-    val slide = remember { Animatable(0f) }
-    val enter = remember { Animatable(0f) }
-    val confetti = remember { Animatable(0f) }
-    val phrase = remember { Animatable(0f) }
-    val exit = remember { Animatable(0f) }
+    val silhouette = ImageBitmap.imageResource(dev.viko.listaanimes.R.drawable.loader_cat_open)
+    // Relógio da abertura em ms. Um só valor dirige tudo: fica fluido e dá para pausar.
+    var clock by remember { androidx.compose.runtime.mutableFloatStateOf(if (noMotion) T_TROPHY + 900f else 0f) }
+    var paused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var runId by remember { mutableIntStateOf(0) }
     val finish = remember { { IntroState.played = true; onDone() } }
 
-    LaunchedEffect(Unit) {
-        if (noMotion) {
-            slide.snapTo(1f); enter.snapTo(1f); phrase.snapTo(1f); frame = 5
-            delay(900); finish(); return@LaunchedEffect
-        }
+    LaunchedEffect(runId) {
+        if (noMotion && !controls) { delay(900); finish(); return@LaunchedEffect }
         // Espera dois quadros desenhados e um respiro: no começo o app ainda está abrindo e a animação engasgaria.
         androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
-        delay(250)
-        coroutineScope {
-            launch { slide.animateTo(1f, tween(520, easing = FastOutSlowInEasing)) }
-            launch { delay(180); enter.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
-            launch {
-                delay(300)
-                for (i in FRAMES.indices) {
-                    if (i > 0) { prev = frame; blend.snapTo(0f); launch { blend.animateTo(1f, tween(140, easing = LinearEasing)) } }
-                    frame = i
-                    if (FRAMES[i].startsWith("08_") && confetti.value == 0f) {
-                        launch { confetti.animateTo(1f, tween(1900, easing = LinearEasing)) }
-                        launch { phrase.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
-                    }
-                    delay(HOLD[i])
-                }
-            }
+        delay(200)
+        var last = androidx.compose.runtime.withFrameNanos { it }
+        while (true) {
+            val now = androidx.compose.runtime.withFrameNanos { it }
+            if (!paused) clock += (now - last) / 1_000_000f
+            last = now
+            if (clock >= T_END + EXIT_MS) { if (controls) clock = T_END else { finish(); break } }
         }
-        exit.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
-        finish()
     }
+
+    // Quadro atual pelo relógio.
+    var acc = T_FRAMES; var frame = 0
+    for (i in HOLD.indices) { if (clock >= acc) frame = i; acc += HOLD[i] }
+    val frameStart = T_FRAMES + HOLD.take(frame).sum()
+    val blend = if (frame == 0) 1f else ((clock - frameStart) / 140f).coerceIn(0f, 1f)
+    val prev = (frame - 1).coerceAtLeast(0)
+    val enter = ease((clock - T_ENTER) / 380f)
+    val confetti = ((clock - T_TROPHY) / 1900f).coerceIn(0f, 1f)
+    val phrase = ease((clock - T_TROPHY) / 420f)
+    val exit = if (controls) 0f else ((clock - T_END) / EXIT_MS).coerceIn(0f, 1f)
+    val breath = (1f - kotlin.math.cos(clock / 900f * PI_F)) / 2f
 
     // Confete em "pixels": quadradinhos com posição, cor e velocidade sorteadas uma vez.
     val pieces = remember {
@@ -138,48 +142,53 @@ fun PokeIntro(onDone: () -> Unit) {
 
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer { alpha = 1f - exit.value }
-            .background(Color(0xFF14082E))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
+            .graphicsLayer { alpha = 1f - exit }
+            .background(PURPLE)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (controls) paused = !paused else finish() },
     ) {
-        // Fundo: rosa em cima à esquerda, azul embaixo à direita, uma faixa roxa na diagonal entrando de lado.
+        // Fundo roxo com a silhueta pixelada da Poke repetida, deslizando devagar na diagonal.
         Canvas(Modifier.fillMaxSize()) {
-            val w = size.width; val h = size.height; val s = slide.value
-            drawRect(PINK)
-            val blue = Path().apply {
-                moveTo(w * (1.6f - s), 0f); lineTo(w * 2f, 0f); lineTo(w * 2f, h); lineTo(w * (1.4f - s), h); close()
+            val w = size.width; val h = size.height
+            val cell = 72.dp.toPx(); val icon = 32.dp.toPx()
+            val shift = (clock / 40f).dp.toPx() % cell
+            val tint = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF9B6BF0))
+            var row = -1
+            var y = -cell + shift
+            while (y < h + cell) {
+                var x = -cell + shift + (if (row % 2 == 0) cell / 2 else 0f)
+                while (x < w + cell) {
+                    drawImage(
+                        silhouette, IntOffset.Zero, IntSize(silhouette.width, silhouette.height),
+                        IntOffset(x.toInt(), y.toInt()), IntSize(icon.toInt(), icon.toInt()),
+                        colorFilter = tint, filterQuality = FilterQuality.None, alpha = 0.55f * enter,
+                    )
+                    x += cell
+                }
+                y += cell; row++
             }
-            drawPath(blue, BLUE)
-            val band = Path().apply {
-                moveTo(w * (1.6f - s) - w * 0.10f, 0f); lineTo(w * (1.6f - s), 0f)
-                lineTo(w * (1.4f - s), h); lineTo(w * (1.4f - s) - w * 0.10f, h); close()
-            }
-            drawPath(band, PURPLE)
-            val c = confetti.value
-            if (c > 0f) {
+            if (confetti > 0f) {
                 val px = 6.dp.toPx()
-                pieces.forEach { (x, y0, v, ph, ci) ->
-                    val y = (y0 - 0.55f + c * v * 1.4f) * h
-                    val dx = kotlin.math.sin(ph + c * 9f) * 14.dp.toPx()
-                    drawRect(CONFETTI[ci.toInt()].copy(alpha = (1.2f - c).coerceIn(0f, 1f)), Offset(x * w + dx, y), Size(px, px))
+                pieces.forEach { (x0, y0, v, ph, ci) ->
+                    val cy = (y0 - 0.55f + confetti * v * 1.4f) * h
+                    val dx = kotlin.math.sin(ph + confetti * 9f) * 14.dp.toPx()
+                    drawRect(CONFETTI[ci.toInt()].copy(alpha = (1.2f - confetti).coerceIn(0f, 1f)), Offset(x0 * w + dx, cy), Size(px, px))
                 }
             }
         }
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             // Quadro anterior saindo e o novo entrando (140 ms), com a mesma respiração nos dois.
             Box(Modifier.size(256.dp).graphicsLayer {
-                alpha = enter.value
-                translationY = (1f - enter.value) * 40.dp.toPx()
-                val b = breath
-                scaleY = 1f + 0.018f * b; scaleX = 1f - 0.008f * b
+                alpha = enter
+                translationY = (1f - enter) * 40.dp.toPx()
+                scaleY = 1f + 0.018f * breath; scaleX = 1f - 0.008f * breath
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.97f)
             }) {
-                listOf(prev to { 1f - blend.value }, frame to { blend.value }).forEach { (i, a) ->
+                listOf(prev to 1f - blend, frame to blend).forEach { (i, a) ->
                     val bmp = sprites.getValue(FRAMES[i])
                     // Pixel art nítida: sem suavização ao ampliar 64 → 256 dp.
                     Image(
                         BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None), null,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = a() },
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = a },
                     )
                 }
             }
@@ -187,13 +196,27 @@ fun PokeIntro(onDone: () -> Unit) {
                 t("Cuidado com os arranhões!"),
                 style = TextStyle(
                     fontFamily = PixelFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Color.White,
-                    textAlign = TextAlign.Center, shadow = Shadow(PURPLE, Offset(0f, 6f), 0f),
+                    textAlign = TextAlign.Center, shadow = Shadow(Color(0xFF3A1680), Offset(0f, 6f), 0f),
                 ),
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).graphicsLayer {
-                    alpha = phrase.value
-                    scaleX = 0.85f + 0.15f * phrase.value; scaleY = scaleX
+                    alpha = phrase
+                    scaleX = 0.85f + 0.15f * phrase; scaleY = scaleX
                 },
             )
         }
+        if (controls) androidx.compose.foundation.layout.Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+            androidx.compose.material3.FilledTonalButton(onClick = { paused = !paused }) { Text(if (paused) t("Continuar") else t("Pausar")) }
+            androidx.compose.material3.FilledTonalButton(onClick = { clock = 0f; paused = false; runId++ }) { Text(t("Recomeçar")) }
+            androidx.compose.material3.FilledTonalButton(onClick = onDone) { Text(t("Fechar")) }
+        }
+        if (controls) Text(
+            "${clock.toInt()} ms · ${FRAMES[frame]}", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = Color.White.copy(alpha = 0.8f),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp),
+        )
     }
 }
+
+private const val PI_F = 3.1415927f

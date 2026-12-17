@@ -776,5 +776,8 @@
  "Abertura da Poke": "Pokeのオープニング",
  "#1 apoiador. A Poke se espreguiça na abertura.": "No.1サポーター。オープニングでPokeが伸びをします。",
  "Poke no carregamento": "読み込み中のPoke",
- "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "No.1サポーター。読み込み中、シルエットの代わりにカラーのPokeがまばたきします。"
+ "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "No.1サポーター。読み込み中、シルエットの代わりにカラーのPokeがまばたきします。",
+ "Continuar": "再開",
+ "Pausar": "一時停止",
+ "Recomeçar": "最初から"
 }
