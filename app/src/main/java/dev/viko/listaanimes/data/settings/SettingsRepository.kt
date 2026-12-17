@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")), DARK(t("Escuro")), OLED(t("Preto (OLED)")) }
+/** [OLED_PLUS]: preto com a cor de destaque tingindo cartões, divisórias e textos (só apoiadores). */
+enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")), DARK(t("Escuro")), OLED(t("Preto (OLED)")), OLED_PLUS(t("OLED+")) }
 
 /** Cor de destaque: (claro, escuro). */
 @Serializable

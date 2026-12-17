@@ -139,6 +139,7 @@ fun buildPalette(
     accent: Accent,
     materialYou: Boolean,
     oled: Boolean,
+    plus: Boolean = false,
 ): Palette {
     var p = if (materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
         fromDynamic(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
@@ -146,6 +147,19 @@ fun buildPalette(
         (if (dark) DarkPalette else LightPalette).copy(accent = Color(if (dark) accent.dark else accent.light))
     }
     if (dark && oled) p = p.copy(background = Color.Black, surfaceAlt = Color(0xFF121212), divider = Color(0xFF222222))
+    // OLED+: o destaque tinge o resto, como no Material You (fundo continua preto puro).
+    if (dark && plus) {
+        val a = p.accent
+        fun mix(base: Color, amount: Float) = androidx.compose.ui.graphics.lerp(base, a, amount)
+        p = p.copy(
+            background = Color.Black,
+            surfaceAlt = mix(Color(0xFF0E0E0E), 0.16f),
+            divider = mix(Color(0xFF1C1C1C), 0.28f),
+            text = mix(Color(0xFFF2F0EC), 0.08f),
+            textSecondary = mix(Color(0xFFA8A39B), 0.35f),
+            textTertiary = mix(Color(0xFF6E6A64), 0.35f),
+        )
+    }
     return p
 }
 
@@ -153,7 +167,7 @@ fun buildPalette(
 fun isDark(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
     ThemeMode.LIGHT -> false
-    ThemeMode.DARK, ThemeMode.OLED -> true
+    ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
 }
 
 @Composable
@@ -166,8 +180,9 @@ fun ListaAnimesTheme(
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
-    val black = mode == ThemeMode.OLED || (dark && oled)
-    val target = remember(dark, accent, materialYou, black) { buildPalette(ctx, dark, accent, materialYou, black) }
+    val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
+    val plus = mode == ThemeMode.OLED_PLUS
+    val target = remember(dark, accent, materialYou, black, plus) { buildPalette(ctx, dark, accent, materialYou, black, plus) }
     // Troca de tema/cor animada.
     val spec = tween<Color>(350)
     val p = target.copy(

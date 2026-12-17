@@ -178,7 +178,8 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                 SettingsCategory.ACCOUNT -> AccountsSection(onMessage = { message = it }, onLogout = { confirmLogout = true })
                 SettingsCategory.APPEARANCE -> {
                     Group(t("Tema")) {
-                        ThemePicker(s.theme, s.accent) { scope.launch { c.settings.setTheme(it) } }
+                        val themeSelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
+                        ThemePicker(s.theme, s.accent, plus = dev.viko.listaanimes.domain.Selo.APOIADOR in themeSelos) { scope.launch { c.settings.setTheme(it) } }
                         if (Build.VERSION.SDK_INT >= 31) {
                             SwitchRow(t("Material You (cores do papel de parede)"), s.materialYou) { v -> scope.launch { c.settings.setMaterialYou(v) } }
                         }
@@ -347,17 +348,19 @@ private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (
 
 /** Tema em miniaturas lado a lado: o fundo, duas linhas de texto e a cor de destaque de cada um. */
 @Composable
-private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.settings.Accent, onSelect: (ThemeMode) -> Unit) {
+private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.settings.Accent, plus: Boolean, onSelect: (ThemeMode) -> Unit) {
     val p = AppTheme.palette
     data class Look(val bg: Long, val line: Long, val dark: Boolean)
     fun look(m: ThemeMode) = when (m) {
         ThemeMode.LIGHT -> Look(0xFFF6F4EF, 0xFF1F1D1A, false)
         ThemeMode.DARK -> Look(0xFF161616, 0xFFECE8E1, true)
         ThemeMode.OLED -> Look(0xFF000000, 0xFFECE8E1, true)
+        ThemeMode.OLED_PLUS -> Look(0xFF000000, accent.dark, true)
         ThemeMode.SYSTEM -> Look(0xFF161616, 0xFFECE8E1, true)
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ThemeMode.entries.forEach { m ->
+        // OLED+ só aparece para apoiadores.
+        ThemeMode.entries.filter { it != ThemeMode.OLED_PLUS || plus }.forEach { m ->
             val l = look(m); val sel = m == selected
             Column(Modifier.weight(1f).clickable { onSelect(m) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 val shape = RoundedCornerShape(8.dp)

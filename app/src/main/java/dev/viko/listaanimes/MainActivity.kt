@@ -85,14 +85,17 @@ class MainActivity : ComponentActivity() {
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.OLED -> true
+                ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
             androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme) {
-                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
+                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
                 val style = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ListaAnimesTheme(settings.theme, settings.accent, settings.materialYou, settings.oled) {
+            // OLED+ é dos apoiadores: sem o selo (ou antes de os selos carregarem), vira o OLED comum.
+            val themePerks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
+            val theme = if (settings.theme == ThemeMode.OLED_PLUS && themePerks?.contains(dev.viko.listaanimes.domain.Selo.APOIADOR) != true) ThemeMode.OLED else settings.theme
+            ListaAnimesTheme(theme, settings.accent, settings.materialYou, settings.oled) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
@@ -155,7 +158,7 @@ class MainActivity : ComponentActivity() {
         val want = when (mode) {
             ThemeMode.SYSTEM -> android.app.UiModeManager.MODE_NIGHT_AUTO
             ThemeMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
-            ThemeMode.DARK, ThemeMode.OLED -> android.app.UiModeManager.MODE_NIGHT_YES
+            ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> android.app.UiModeManager.MODE_NIGHT_YES
         }
         runCatching { ui.setApplicationNightMode(want) }
     }
