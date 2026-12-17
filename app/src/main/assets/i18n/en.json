@@ -751,5 +751,7 @@
  "Continuar em segundo plano": "Continue in background",
  "Baixando… {0}% · {1} de {2} MB": "Downloading… {0}% · {1} of {2} MB",
  "Baixando… {0} MB": "Downloading… {0} MB",
- "Baixada e conferida. Toque em Instalar.": "Downloaded and verified. Tap Install."
+ "Baixada e conferida. Toque em Instalar.": "Downloaded and verified. Tap Install.",
+ "Dev": "Dev",
+ "Tester": "Tester"
 }

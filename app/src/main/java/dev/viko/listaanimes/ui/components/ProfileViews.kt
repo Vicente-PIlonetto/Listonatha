@@ -3,6 +3,11 @@ package dev.viko.listaanimes.ui.components
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -122,13 +127,24 @@ fun ProfileHeader(
     }
 }
 
-/** Selos ao lado do nome. Os especiais (#1 apoiador, early supporter) vêm cheios, na cor de destaque. */
+/**
+ * Selos ao lado do nome: só os ícones; um toque abre os nomes (e outro fecha).
+ * Os especiais (dev, #1 apoiador, early supporter) vêm cheios, na cor de destaque.
+ */
 @Composable
 fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
     val p = AppTheme.palette
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-        dev.viko.listaanimes.domain.Selo.entries.filter { it in selos }.forEach { selo ->
+    val shown = dev.viko.listaanimes.domain.Selo.entries.filter { it in selos && it.visible }
+    if (shown.isEmpty()) return
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    Row(
+        Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).clickable { open = !open }.animateContentSize(),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        shown.forEach { selo ->
             val (icon, label) = when (selo) {
+                dev.viko.listaanimes.domain.Selo.DEV -> Icons.Outlined.Code to t("Dev")
+                dev.viko.listaanimes.domain.Selo.TESTER -> Icons.Outlined.Code to t("Tester")
                 dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> Icons.Outlined.WorkspacePremium to t("Early adopter")
                 dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
                 dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
@@ -139,12 +155,14 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
             Row(
                 Modifier.clip(RoundedCornerShape(6.dp))
                     .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(0.75.dp, p.accent, RoundedCornerShape(6.dp)))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = if (open) 6.dp else 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.Icon(icon, null, tint = fg, modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = fg)
+                androidx.compose.material3.Icon(icon, label, tint = fg, modifier = Modifier.size(13.dp))
+                if (open) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
+                }
             }
         }
     }
