@@ -14,7 +14,7 @@ import dev.viko.listaanimes.domain.Media
         ReviewEntity::class, AiringEntity::class, CacheBlob::class, NotifiedEpisode::class,
         AccountStash::class, ProgressEvent::class, ListActivityEntity::class, ActivitySyncState::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
         /** v2: coluna isAdult (obras 18+). */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -49,6 +49,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `account_stash` (`accountId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `json` TEXT NOT NULL, PRIMARY KEY(`accountId`, `kind`))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `progress_event` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `accountId` INTEGER NOT NULL, `mediaId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `from` INTEGER NOT NULL, `to` INTEGER NOT NULL, `at` INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_progress_event_accountId_mediaId` ON `progress_event` (`accountId`, `mediaId`)")
+            }
+        }
+
+        /** v5: listas personalizadas da entrada (null até a próxima sincronização). */
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `list_entry` ADD COLUMN `customListsJson` TEXT")
             }
         }
 

@@ -648,7 +648,7 @@ private fun FilterHistoryChips(
 private fun FilterHistoryEmpty() {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_lying_outline), null,
+            dev.viko.listaanimes.ui.components.rememberPokeSprite("04_deitada_sonolenta") ?: androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_lying_outline), null,
             modifier = Modifier.size(width = 126.dp, height = 96.dp),
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(AppTheme.palette.textTertiary),
         )

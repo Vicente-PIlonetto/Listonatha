@@ -23,6 +23,8 @@ class UpdateChecker(
     private val fetch: suspend () -> String,
     private val installed: AppVersion,
     private val now: () -> Long,
+    /** A conta tem o selo tester: recebe também as versões de teste (pré-releases). */
+    private val tester: suspend () -> Boolean = { false },
 ) {
     private val _decision = MutableStateFlow<UpdateDecision>(UpdateDecision.UpToDate)
     val decision: StateFlow<UpdateDecision> = _decision
@@ -42,11 +44,12 @@ class UpdateChecker(
             if (got != null) { cache.write(got, now()); json = got; fresh = true }
         }
         if (force || cached == null || now() - cached.second >= INTERVAL_SEC) tryFetch()
-        var d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it)) } ?: UpdateDecision.UpToDate
+        val pre = runCatching { tester() }.getOrDefault(false)
+        var d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it, pre)) } ?: UpdateDecision.UpToDate
         // Só bloqueia com o GitHub alcançável agora: sem internet não haveria como baixar (vira aviso adiável).
         if (d is UpdateDecision.Required && !fresh) {
             tryFetch()
-            d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it)) } ?: UpdateDecision.UpToDate
+            d = json?.let { UpdatePolicy.decide(installed, ReleaseParser.parse(it, pre)) } ?: UpdateDecision.UpToDate
             if (!fresh && d is UpdateDecision.Required) d = UpdateDecision.Optional(d.latest, d.behind)
         }
         _decision.value = d

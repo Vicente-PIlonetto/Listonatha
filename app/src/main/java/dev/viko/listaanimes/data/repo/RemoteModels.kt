@@ -65,6 +65,9 @@ data class Profile(
     val volumesRead: Int,
     val about: String = "",
     val favCharacters: List<FavCharacter> = emptyList(),
+    /** Nomes das listas personalizadas da conta. */
+    val animeCustomLists: List<String> = emptyList(),
+    val mangaCustomLists: List<String> = emptyList(),
 )
 
 /** Personagem favorito (perfil). */

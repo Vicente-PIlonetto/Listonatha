@@ -69,6 +69,12 @@ android {
     // Robolectric lê recursos e os schemas do Room (testes de migração rodam na JVM, nunca no celular).
     testOptions { unitTests.isIncludeAndroidResources = true }
     sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    // Arte encomendada por apoiadores que não vai para o repositório (ex.: o ícone da Poke). Os recursos de
+    // src/secret/res substituem os de mesmo nome em src/main; sem a pasta (CI, clones), fica a versão de src/main.
+    if (file("src/secret/res").isDirectory) {
+        sourceSets.getByName("debug").res.srcDir("src/secret/res")
+        sourceSets.getByName("release").res.srcDir("src/secret/res")
+    }
     // Termos de uso: o mesmo texto de docs/legal vai no app (TERMOS.md e TERMS.md na raiz dos assets).
     sourceSets.getByName("main").assets.srcDir("$rootDir/docs/legal")
 

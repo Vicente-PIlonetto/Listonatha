@@ -17,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.FilterList
@@ -201,22 +204,46 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
             },
             onBack = { if (selected != null) selected = null else nav.back() },
         ) {
-            if (other == null && selected == null) IconButton(onClick = { selected = emptySet() }) {
-                Icon(Icons.Outlined.Checklist, t("Selecionar"))
-            }
-            dev.viko.listaanimes.ui.components.LayoutToggle(s.gridLayout) { vm.toggleGrid(!s.gridLayout) }
+            // Só buscar e filtrar ficam à vista; ordem, grade, seleção e aparência vão para o menu.
             IconButton(onClick = { searching = !searching; if (!searching) vm.query.value = "" }) { Icon(Icons.Outlined.Search, t("Buscar na lista")) }
             IconButton(onClick = { filterSheet = true }) {
                 Icon(Icons.Outlined.FilterList, t("Filtros"), tint = if (filter.active) AppTheme.palette.accent else AppTheme.palette.text)
             }
             Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, t("Ordenar")) }
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.MoreVert, t("Mais opções")) }
                 DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    val pal = AppTheme.palette
+                    @Composable fun header(text: String) = Text(
+                        text, style = MaterialTheme.typography.labelMedium, color = pal.textTertiary,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
+                    )
+                    @Composable fun check(on: Boolean) { if (on) Icon(Icons.Filled.Check, null, tint = pal.accent) }
+                    header(t("Ordenar por"))
                     // "Sai hoje" só faz sentido para anime (mangá não tem horário de lançamento).
                     ListSort.entries.filter { it != ListSort.AIRING_TODAY || kind == MediaKind.ANIME }.forEach {
                         DropdownMenuItem(
-                            text = { Text(it.label, color = if (it == sort) AppTheme.palette.accent else AppTheme.palette.text) },
+                            text = { Text(it.label) },
+                            trailingIcon = { check(it == sort) },
                             onClick = { vm.setSort(it); sortMenu = false },
+                        )
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = pal.divider)
+                    header(t("Exibição"))
+                    DropdownMenuItem(
+                        text = { Text(t("Em grade")) },
+                        trailingIcon = { check(s.gridLayout) },
+                        onClick = { vm.toggleGrid(!s.gridLayout) },
+                    )
+                    val sc = androidx.compose.runtime.rememberCoroutineScope()
+                    val lc = dev.viko.listaanimes.ui.nav.LocalContainer.current
+                    DropdownMenuItem(text = { Text(t("Cores das capas")) }, trailingIcon = { check(s.coverColors) }, onClick = { sc.launch { lc.settings.setCoverColors(!s.coverColors) } })
+                    DropdownMenuItem(text = { Text(t("Barra de progresso")) }, trailingIcon = { check(s.progressBar) }, onClick = { sc.launch { lc.settings.setProgressBar(!s.progressBar) } })
+                    if (other == null && selected == null) {
+                        androidx.compose.material3.HorizontalDivider(color = pal.divider)
+                        DropdownMenuItem(
+                            text = { Text(t("Selecionar")) },
+                            leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
+                            onClick = { selected = emptySet(); sortMenu = false },
                         )
                     }
                 }
@@ -277,6 +304,24 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                                 entry = row.entry, media = row.media!!, special = row.special?.position,
                                 showScore = true, showPlusOne = plus && selected == null, coverKey = k,
                                 onClick = { val sel = selected; if (sel != null) selected = dev.viko.listaanimes.domain.Selection.toggle(sel, row.entry.mediaId) else nav.detail(row.entry.mediaId, k) },
+                                onIncrement = { vm.increment(row.entry.mediaId) },
+                                onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
+                            )
+                        }
+                    }
+                }
+                // Listas personalizadas (só na minha lista): depois das de status, cada uma com as obras marcadas nela.
+                if (other == null) {
+                    val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
+                    customNames.forEach { name ->
+                        val group = filtered.filter { name in it.entry.customLists.orEmpty() }
+                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size) }
+                        items(group, key = { "c-$name-${it.entry.mediaId}" }) { row ->
+                            val k = dev.viko.listaanimes.ui.components.coverKey("list-c", row.entry.mediaId)
+                            EntryRow(
+                                entry = row.entry, media = row.media!!, special = row.special?.position,
+                                showScore = true, showPlusOne = false, coverKey = k,
+                                onClick = { nav.detail(row.entry.mediaId, k) },
                                 onIncrement = { vm.increment(row.entry.mediaId) },
                                 onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
                             )

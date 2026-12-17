@@ -174,3 +174,53 @@ query FavCharacters($userId: Int!, $page: Int!) {
     }
   }
 }
+
+# Todos os animes (ou mangás) favoritos de alguém, para a grade do perfil.
+query FavMedia($userId: Int!, $page: Int!, $anime: Boolean!) {
+  User(id: $userId) {
+    favourites {
+      anime(page: $page, perPage: 25) @include(if: $anime) {
+        pageInfo { hasNextPage }
+        nodes { ...MediaCore }
+      }
+      manga(page: $page, perPage: 25) @skip(if: $anime) {
+        pageInfo { hasNextPage }
+        nodes { ...MediaCore }
+      }
+    }
+  }
+}
+
+# Atividades por dia (o AniList guarda o último ano): mapa de calor do perfil dos outros.
+query UserActivityHeat($id: Int!) {
+  User(id: $id) {
+    stats { activityHistory { date amount } }
+  }
+}
+
+# Números públicos para as conquistas do perfil (iguais no app de todo mundo).
+query AchievementStats($id: Int!) {
+  User(id: $id) {
+    mediaListOptions { scoreFormat }
+    statistics {
+      anime {
+        scores { score count }
+        episodesWatched
+        minutesWatched
+        statuses { status count }
+        genres(limit: 60) { genre count }
+        formats { format count }
+      }
+      manga {
+        scores { score count }
+        chaptersRead
+        statuses { status count }
+      }
+    }
+    favourites {
+      anime(perPage: 1) { pageInfo { total } }
+      manga(perPage: 1) { pageInfo { total } }
+      characters(perPage: 1) { pageInfo { total } }
+    }
+  }
+}

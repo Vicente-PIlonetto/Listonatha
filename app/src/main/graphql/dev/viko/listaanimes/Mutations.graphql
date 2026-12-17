@@ -1,12 +1,12 @@
 mutation SaveEntry(
   $id: Int, $mediaId: Int, $status: MediaListStatus, $scoreRaw: Int, $progress: Int,
-  $progressVolumes: Int, $repeat: Int, $notes: String, $private: Boolean,
+  $progressVolumes: Int, $repeat: Int, $notes: String, $private: Boolean, $customLists: [String],
   $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput
 ) {
   SaveMediaListEntry(
     id: $id, mediaId: $mediaId, status: $status, scoreRaw: $scoreRaw, progress: $progress,
     progressVolumes: $progressVolumes, repeat: $repeat, notes: $notes, private: $private,
-    startedAt: $startedAt, completedAt: $completedAt
+    startedAt: $startedAt, completedAt: $completedAt, customLists: $customLists
   ) {
     ...EntryFields
   }
@@ -36,5 +36,13 @@ mutation DeleteReview($id: Int!) {
 mutation ToggleFavouriteCharacter($id: Int!) {
   ToggleFavourite(characterId: $id) {
     characters(perPage: 1) { pageInfo { total } }
+  }
+}
+
+# Listas personalizadas: o AniList guarda os nomes nas opções do usuário.
+mutation SetCustomLists($anime: [String], $manga: [String]) {
+  UpdateUser(animeListOptions: { customLists: $anime }, mangaListOptions: { customLists: $manga }) {
+    id
+    mediaListOptions { animeList { customLists } mangaList { customLists } }
   }
 }

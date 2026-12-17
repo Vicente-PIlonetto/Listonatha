@@ -37,6 +37,7 @@ fragment EntryFields on MediaList {
   completedAt { year month day }
   updatedAt
   createdAt
+  customLists(asArray: true)
 }
 
 fragment ReviewFields on Review {

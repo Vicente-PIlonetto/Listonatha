@@ -20,18 +20,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")), DARK(t("Escuro")), OLED(t("Preto (OLED)")) }
+/** [OLED_PLUS]: preto com a cor de destaque tingindo cartões, divisórias e textos (só apoiadores). */
+enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")), DARK(t("Escuro")), OLED(t("Preto (OLED)")), OLED_PLUS(t("OLED+")) }
 
 /** Cor de destaque: (claro, escuro). */
 @Serializable
 enum class Accent(val label: String, val light: Long, val dark: Long) {
-    TERRACOTA(t("Terracota"), 0xFFA4502F, 0xFFD98A66),
-    AZUL(t("Azul"), 0xFF2F6CA8, 0xFF6FAEE8),
-    VERDE(t("Verde"), 0xFF3B7A4C, 0xFF7CC08E),
-    ROSA(t("Rosa"), 0xFFAD4470, 0xFFE58AAE),
-    ROXO(t("Roxo"), 0xFF6A4CA6, 0xFFAD96E6),
-    AMBAR(t("Âmbar"), 0xFF94650F, 0xFFE2B252),
-    VERMELHO(t("Vermelho"), 0xFFB23A3A, 0xFFE88080),
+    TERRACOTA(t("Terracota"), 0xFFC0502A, 0xFFD98A66),
+    AZUL(t("Azul"), 0xFF1E6FCF, 0xFF6FAEE8),
+    VERDE(t("Verde"), 0xFF23893F, 0xFF7CC08E),
+    ROSA(t("Rosa"), 0xFFCC3A78, 0xFFE58AAE),
+    ROXO(t("Roxo"), 0xFF6E45D4, 0xFFAD96E6),
+    AMBAR(t("Âmbar"), 0xFFB07400, 0xFFE2B252),
+    VERMELHO(t("Vermelho"), 0xFFCF3030, 0xFFE88080),
+    /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
+    BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
 }
 
 @Serializable
@@ -63,8 +66,23 @@ data class Settings(
     val iconColored: Boolean = false,
     /** Apoiadores: abertura completa (true) ou só o contorno da Mimi piscando. */
     val introFull: Boolean = true,
+    /** #1 apoiador (e dev): abertura da Poke no lugar da abertura completa. */
+    /** Desligada por padrão: liberada para todos, liga pelo tema da Poke ou pelo switch. */
+    val introPoke: Boolean = false,
+    /** #1 apoiador (e dev): a Poke colorida piscando no carregamento, no lugar da silhueta. */
+    val loaderPoke: Boolean = false,
+    /** #1 apoiador: ícone da Poke no lançador (tem prioridade sobre os outros). */
+    val iconPoke: Boolean = false,
+    /** Lista: linhas e números de progresso na cor de cada capa (false = todos na cor de destaque). */
+    val coverColors: Boolean = true,
+    /** Lista: barra de progresso embaixo de cada obra. */
+    val progressBar: Boolean = true,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
     val mimiEggs: Boolean = true,
+    /** Easter eggs já achados neste aparelho ([dev.viko.listaanimes.domain.Egg]). */
+    val eggsFound: Set<String> = emptySet(),
+    /** A Poke aparece pelo app no lugar da Mimi (tema da Poke). */
+    val mascotPoke: Boolean = false,
     /** Ferramentas de teste liberadas (7 toques na versão, tela Sobre). Não vai no backup. */
     val devTools: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
@@ -129,7 +147,15 @@ class SettingsRepository(private val context: Context) {
         val iconMimi = booleanPreferencesKey("icon_mimi")
         val iconColored = booleanPreferencesKey("icon_colored")
         val introFull = booleanPreferencesKey("intro_full")
+        val introPoke = booleanPreferencesKey("intro_poke")
+        val loaderPoke = booleanPreferencesKey("loader_poke")
+        val iconPoke = booleanPreferencesKey("icon_poke")
+        val coverColors = booleanPreferencesKey("cover_colors")
+        val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
+        val eggsFound = stringSetPreferencesKey("eggs_found")
+        val mascotPoke = booleanPreferencesKey("mascot_poke")
+        val achievementsSeen = stringSetPreferencesKey("achievements_seen")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
@@ -179,7 +205,14 @@ class SettingsRepository(private val context: Context) {
             iconMimi = p[K.iconMimi],
             iconColored = p[K.iconColored] ?: false,
             introFull = p[K.introFull] ?: true,
+            introPoke = p[K.introPoke] ?: false,
+            loaderPoke = p[K.loaderPoke] ?: false,
+            iconPoke = p[K.iconPoke] ?: false,
+            coverColors = p[K.coverColors] ?: true,
+            progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
+            eggsFound = p[K.eggsFound] ?: emptySet(),
+            mascotPoke = p[K.mascotPoke] ?: false,
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
@@ -230,6 +263,25 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPrimaryScore(s: ScoreSystem) = context.dataStore.edit { it[K.primary] = s.name }
     suspend fun setSecondaryScore(s: ScoreSystem?) = context.dataStore.edit { it[K.secondary] = s?.name ?: "NONE" }
     suspend fun setMyServices(s: Set<String>) = context.dataStore.edit { it[K.services] = s }
+    /** Aplica um tema pronto de uma vez (uma só escrita, a tela não pisca passo a passo). */
+    suspend fun applyLook(l: Look) = context.dataStore.edit {
+        it[K.theme] = l.theme.name
+        it[K.accent] = l.accent.name
+        it[K.materialYou] = false
+        it[K.introPoke] = l.poke
+        it[K.loaderPoke] = l.poke
+        it[K.iconPoke] = l.poke
+        it[K.mascotPoke] = l.poke
+        it[K.mimiEggs] = l.mimiEggs
+        if (l.mimiIcon) it[K.iconMimi] = true
+        else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+    }
+
+    suspend fun foundEgg(e: dev.viko.listaanimes.domain.Egg) = context.dataStore.edit {
+        val now = it[K.eggsFound] ?: emptySet()
+        if (e.key !in now) it[K.eggsFound] = now + e.key
+    }
+
     suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }
     suspend fun setAccent(a: Accent) = context.dataStore.edit { it[K.accent] = a.name }
     suspend fun setMaterialYou(v: Boolean) = context.dataStore.edit { it[K.materialYou] = v }
@@ -240,6 +292,23 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
+    suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v }
+    suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v }
+    /** Níveis de conquista já avisados ("ANIME:3"); null = nunca registrado (primeira vez não avisa nada). */
+    suspend fun achievementsSeen(): Map<dev.viko.listaanimes.domain.AchievementId, Int>? =
+        context.dataStore.data.first()[K.achievementsSeen]?.mapNotNull { e ->
+            val (id, lv) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val a = runCatching { dev.viko.listaanimes.domain.AchievementId.valueOf(id) }.getOrNull() ?: return@mapNotNull null
+            a to (lv.toIntOrNull() ?: 0)
+        }?.toMap()
+
+    suspend fun setAchievementsSeen(m: Map<dev.viko.listaanimes.domain.AchievementId, Int>) =
+        context.dataStore.edit { it[K.achievementsSeen] = m.map { (k, v) -> "${k.name}:$v" }.toSet() }
+
+    suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
+    suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v }
+    suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
+    suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
     suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
@@ -358,6 +427,11 @@ class SettingsRepository(private val context: Context) {
         it[K.iconCcl] = s.iconCcl
         it[K.iconColored] = s.iconColored
         it[K.introFull] = s.introFull
+        it[K.introPoke] = s.introPoke
+        it[K.loaderPoke] = s.loaderPoke
+        it[K.iconPoke] = s.iconPoke
+        it[K.coverColors] = s.coverColors
+        it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult
         it[K.blurAdult] = s.blurAdult

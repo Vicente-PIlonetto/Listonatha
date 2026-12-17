@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -135,12 +137,26 @@ fun HomeScreen(nav: Nav) {
 
     Column(Modifier.fillMaxSize()) {
         TopBar(dev.viko.listaanimes.i18n.tc("tab", "Início")) {
-            dev.viko.listaanimes.ui.components.LayoutToggle(s.gridLayout) { vm.toggleGrid(!s.gridLayout) }
+            dev.viko.listaanimes.ui.components.StreakFlame()
             IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
             IconButton(onClick = { nav.notifications() }) {
                 Box {
                     Icon(Icons.Outlined.Notifications, t("Notificações"))
                     if (unread) NewDot(Modifier.align(Alignment.TopEnd))
+                }
+            }
+            // Exibição da lista do início (as mesmas opções da tela de lista).
+            Box {
+                var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                IconButton(onClick = { menu = true }) { Icon(androidx.compose.material.icons.Icons.Default.MoreVert, t("Mais opções")) }
+                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    val pal = dev.viko.listaanimes.ui.theme.AppTheme.palette
+                    val sc = androidx.compose.runtime.rememberCoroutineScope()
+                    val lc = dev.viko.listaanimes.ui.nav.LocalContainer.current
+                    @androidx.compose.runtime.Composable fun check(on: Boolean) { if (on) Icon(androidx.compose.material.icons.Icons.Default.Check, null, tint = pal.accent) }
+                    androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Em grade")) }, trailingIcon = { check(s.gridLayout) }, onClick = { vm.toggleGrid(!s.gridLayout) })
+                    androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Cores das capas")) }, trailingIcon = { check(s.coverColors) }, onClick = { sc.launch { lc.settings.setCoverColors(!s.coverColors) } })
+                    androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Barra de progresso")) }, trailingIcon = { check(s.progressBar) }, onClick = { sc.launch { lc.settings.setProgressBar(!s.progressBar) } })
                 }
             }
         }

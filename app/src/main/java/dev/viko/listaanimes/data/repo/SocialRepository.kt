@@ -54,6 +54,47 @@ class SocialRepository(private val api: AniListApi) {
         )
     }
 
+    suspend fun favMedia(userId: Int, anime: Boolean, page: Int): Paged<Media> {
+        val f = api.run(api.apollo.query(dev.viko.listaanimes.graphql.FavMediaQuery(userId = userId, page = page, anime = anime))).User?.favourites
+        val nodes = if (anime) f?.anime?.nodes?.map { it?.mediaCore } else f?.manga?.nodes?.map { it?.mediaCore }
+        val next = if (anime) f?.anime?.pageInfo?.hasNextPage else f?.manga?.pageInfo?.hasNextPage
+        return Paged(nodes.orEmpty().mapNotNull { it?.toMedia() }, next == true)
+    }
+
+    /** Atividades por dia no último ano, como o AniList conta (qualquer usuário). */
+    suspend fun activityHeat(userId: Int, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Map<java.time.LocalDate, Int> =
+        api.run(api.apollo.query(dev.viko.listaanimes.graphql.UserActivityHeatQuery(id = userId))).User?.stats?.activityHistory.orEmpty()
+            .mapNotNull { h -> h ?: return@mapNotNull null; val d = h.date ?: return@mapNotNull null
+                java.time.Instant.ofEpochSecond(d.toLong()).atZone(zone).toLocalDate() to (h.amount ?: 0) }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+
+    /** Estatísticas públicas para as conquistas (seguidores e sequência vêm de fora). */
+    suspend fun achievementInput(userId: Int): dev.viko.listaanimes.domain.AchievementInput {
+        val u = api.run(api.apollo.query(dev.viko.listaanimes.graphql.AchievementStatsQuery(id = userId))).User
+        val a = u?.statistics?.anime
+        val m = u?.statistics?.manga
+        fun completed(list: List<Pair<String?, Int?>>?) = list?.firstOrNull { it.first == "COMPLETED" }?.second ?: 0
+        val formats = a?.formats.orEmpty().mapNotNull { f -> f?.let { it.format?.rawValue to (it.count) } }.toMap()
+        val fav = u?.favourites
+        // As notas vêm na escala de cada pessoa: a máxima depende do formato.
+        val top = when (u?.mediaListOptions?.scoreFormat?.rawValue) { "POINT_10", "POINT_10_DECIMAL" -> 10; "POINT_5" -> 5; "POINT_3" -> 3; else -> 100 }
+        val scores = a?.scores.orEmpty().mapNotNull { it?.let { s -> (s.score ?: 0) to (s.count) } } +
+            m?.scores.orEmpty().mapNotNull { it?.let { s -> (s.score ?: 0) to (s.count) } }
+        return dev.viko.listaanimes.domain.AchievementInput(
+            completedAnime = a?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
+            episodes = a?.episodesWatched,
+            minutes = a?.minutesWatched,
+            chapters = m?.chaptersRead,
+            scored = if (u?.statistics == null) null else scores.filter { it.first > 0 }.sumOf { it.second },
+            perfect = if (u?.statistics == null) null else scores.filter { it.first >= top }.sumOf { it.second },
+            completedManga = m?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
+            genres = a?.genres?.count { (it?.count ?: 0) >= dev.viko.listaanimes.domain.Achievements.GENRE_MIN },
+            movies = a?.let { formats["MOVIE"] ?: 0 },
+            extras = a?.let { listOf("OVA", "ONA", "SPECIAL").sumOf { k -> formats[k] ?: 0 } },
+            favourites = fav?.let { (it.anime?.pageInfo?.total ?: 0) + (it.manga?.pageInfo?.total ?: 0) + (it.characters?.pageInfo?.total ?: 0) },
+        )
+    }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,

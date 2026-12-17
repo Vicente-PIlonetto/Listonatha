@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     /** null até os selos carregarem. */
     private var earlyAdopter: Boolean? = null
     private var supporter: Boolean? = null
+    private var topSupporter: Boolean? = null
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
@@ -42,7 +43,9 @@ class MainActivity : ComponentActivity() {
             if (activeIsColor) container.appScope.launch { container.settings.keepColorIconIfUnset() }
             val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null, activeIsColor = activeIsColor)
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
+            // Mesma regra do CCL: só vale para quem tem o selo (#1 apoiador); null = selos ainda não carregaram.
+            val poke = s.iconPoke && dev.viko.listaanimes.ui.components.pokeIntroAvailable(this)
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored, poke = poke) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
     }
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
         lifecycleScope.launch {
-            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
+            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it; topSupporter = dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it }
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
@@ -82,14 +85,17 @@ class MainActivity : ComponentActivity() {
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.OLED -> true
+                ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
             androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme) {
-                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
+                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
                 val style = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ListaAnimesTheme(settings.theme, settings.accent, settings.materialYou, settings.oled) {
+            // OLED+ é dos apoiadores: sem o selo (ou antes de os selos carregarem), vira o OLED comum.
+            val themePerks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
+            val theme = if (settings.theme == ThemeMode.OLED_PLUS && themePerks?.contains(dev.viko.listaanimes.domain.Selo.APOIADOR) != true) ThemeMode.OLED else settings.theme
+            ListaAnimesTheme(theme, settings.accent, settings.materialYou, settings.oled) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
@@ -98,6 +104,11 @@ class MainActivity : ComponentActivity() {
                             AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
                         }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
+                        // Conquistas: verifica a cada sincronização e quando um segredo é achado; o aviso desce no topo.
+                        val lastSync by container.settings.lastSync.collectAsStateWithLifecycle(initialValue = 0L)
+                        androidx.compose.runtime.LaunchedEffect(lastSync) { if (lastSync > 0) container.achievements.refresh() }
+                        androidx.compose.runtime.LaunchedEffect(settings.eggsFound) { container.achievements.check() }
+                        dev.viko.listaanimes.ui.components.AchievementToastHost(container.achievements.unlocked)
                         // Atualização baixada com o app em segundo plano: ao voltar, abre a instalação.
                         val download by container.downloads.state.collectAsStateWithLifecycle()
                         androidx.compose.runtime.LaunchedEffect(download) {
@@ -109,6 +120,9 @@ class MainActivity : ComponentActivity() {
                             dev.viko.listaanimes.ui.components.IntroOverlay(
                                 supporter = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR in it && settings.introFull },
                                 onDone = { intro = false },
+                                // Liberada para todos pelo #1 apoiador; só existe nos builds com os sprites.
+                                poke = settings.introPoke &&
+                                    androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(this@MainActivity) },
                             )
                         }
                     }
@@ -149,7 +163,7 @@ class MainActivity : ComponentActivity() {
         val want = when (mode) {
             ThemeMode.SYSTEM -> android.app.UiModeManager.MODE_NIGHT_AUTO
             ThemeMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
-            ThemeMode.DARK, ThemeMode.OLED -> android.app.UiModeManager.MODE_NIGHT_YES
+            ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> android.app.UiModeManager.MODE_NIGHT_YES
         }
         runCatching { ui.setApplicationNightMode(want) }
     }

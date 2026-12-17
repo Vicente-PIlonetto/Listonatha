@@ -38,4 +38,12 @@ class ReleaseParserTest {
         assertTrue(ReleaseParser.parse("{\"message\":\"API rate limit exceeded\"}").isEmpty())
         assertTrue(ReleaseParser.parse("not json").isEmpty())
     }
+
+    @Test fun testersAlsoSeePrereleases() {
+        val pre = """[{"tag_name":"v1.6.0-test1","draft":false,"prerelease":true,"body":"","assets":[{"name":"a.apk","browser_download_url":"https://g/t.apk","size":1}]}]"""
+        assertTrue(ReleaseParser.parse(pre).isEmpty())
+        val r = ReleaseParser.parse(pre, prereleases = true).single()
+        assertEquals(AppVersion(1, 6, 0, pre = 1), r.version)
+        assertTrue(r.prerelease)
+    }
 }

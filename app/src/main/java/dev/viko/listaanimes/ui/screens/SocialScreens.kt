@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.automirrored.outlined.ViewList
@@ -459,6 +460,7 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
         Icons.Outlined.RateReview to t("Reviews"),
         Icons.Outlined.FavoriteBorder to t("Favoritos"),
         Icons.Outlined.Info to t("Sobre"),
+        Icons.Outlined.EmojiEvents to t("Conquistas"),
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
         tabs.forEachIndexed { i, (icon, label) ->
@@ -466,15 +468,11 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                     .background(if (sel) p.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelect(i) }.padding(vertical = 6.dp),
+                    .clickable(onClickLabel = label) { onSelect(i) }.padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(icon, null, tint = if (sel) p.accent else p.textTertiary, modifier = Modifier.size(20.dp))
-                Text(
-                    label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary,
-                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                // Só o ícone, maior; o nome fica para o leitor de tela.
+                Icon(icon, label, tint = if (sel) p.accent else p.textTertiary, modifier = Modifier.size(26.dp))
             }
         }
     }
@@ -572,6 +570,7 @@ class ProfileViewModel(private val c: AppContainer, private val userId: Int?, pr
     fun load() = viewModelScope.launch {
         if (secret) {
             profile.value = dev.viko.listaanimes.data.repo.SecretProfile.build(c)
+            c.settings.foundEgg(dev.viko.listaanimes.domain.Egg.SECRET_PROFILE)
             follows.value = 0 to 0
             return@launch
         }
@@ -608,7 +607,8 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
     val follows by vm.follows.collectAsStateWithLifecycle()
     val me = LocalViewerId.current
     val p = AppTheme.palette
-    var tab by remember { mutableStateOf(if (vm.secret) 4 else 0) }
+    // Abre nos favoritos: é o que mais interessa a quem visita o perfil.
+    var tab by remember { mutableStateOf(4) }
     val pr = profile
     if (pr == null) {
         Column(Modifier.fillMaxSize()) {
@@ -710,12 +710,19 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     2 -> item { ProfileList(vm, nav) }
                     3 -> item { if (vm.secret) EmptyState(t("Nenhuma review.")) else ProfileReviews(reviews, nav, mine = pr.id == me) }
                     4 -> item {
-                        if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
-                        if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
+                        if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size, action2 = t("Ver todos"), onAction2 = { nav.favMedia(pr.id, anime = true) }); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
+                        if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size, action2 = t("Ver todos"), onAction2 = { nav.favMedia(pr.id, anime = false) }); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size, action2 = t("Ver todos"), onAction2 = { nav.favCharacters(pr.id) }); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
                     5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    6 -> item {
+                        if (vm.secret) EmptyState(t("Nada por aqui. Só pirulito."))
+                        else {
+                            val sel by dev.viko.listaanimes.ui.nav.LocalContainer.current.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
+                            dev.viko.listaanimes.ui.components.ProfileAchievements(pr.id, mine = pr.id == me, followers = follows?.first, selos = sel.of(pr.name))
+                        }
+                    }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }

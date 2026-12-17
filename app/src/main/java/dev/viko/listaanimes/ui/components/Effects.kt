@@ -201,37 +201,24 @@ fun Modifier.bounceOn(key: Any?): Modifier = composed {
     graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
-/** Indicador de puxar-para-atualizar: um anel que enche com o puxão e gira ao carregar. */
+/** Indicador de puxar-para-atualizar: a gatinha em pixel art desce com o puxão e pisca ao carregar. */
 @Composable
 fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) {
     val p = AppTheme.palette
     val frac = state.distanceFraction
     if (!refreshing && frac <= 0f) return
-    val t = rememberInfiniteTransition(label = "spin")
-    val rot by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "rot")
-    val sweepAnim = remember { Animatable(0f) }
-    LaunchedEffect(refreshing) {
-        if (refreshing) launch {
-            while (true) { sweepAnim.animateTo(280f, tween(600)); sweepAnim.animateTo(40f, tween(600)) }
-        }
-    }
     Box(
         modifier.padding(top = 8.dp).graphicsLayer {
             translationY = (if (refreshing) 1f else frac.coerceAtMost(1.2f)) * 60.dp.toPx() - 30.dp.toPx()
             alpha = if (refreshing) 1f else frac.coerceIn(0f, 1f)
             val sc = if (refreshing) 1f else 0.6f + 0.4f * frac.coerceIn(0f, 1f)
             scaleX = sc; scaleY = sc
-        }.size(40.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt),
+        }.size(60.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(22.dp)) {
-            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            if (refreshing) {
-                drawArc(p.accent, rot, sweepAnim.value.coerceAtLeast(30f), false, style = stroke)
-            } else {
-                drawArc(p.accent, -90f, 360f * frac.coerceIn(0f, 1f), false, style = stroke)
-            }
-        }
+        // Só a gatinha, sem círculo em volta: piscando ao carregar; puxando, aparece aos poucos com os olhos abertos.
+        if (refreshing) CatLoader(size = 56.dp)
+        else CatLoader(size = 56.dp, blink = false)
     }
 }
 

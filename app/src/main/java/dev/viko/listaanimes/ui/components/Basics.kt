@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.blur
 import dev.viko.listaanimes.i18n.t
@@ -463,4 +464,25 @@ fun gridColumns(): Int = (androidx.compose.ui.platform.LocalConfiguration.curren
 fun headerHeight(portrait: Dp, fraction: Float): Dp {
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
     return if (isLandscape()) minOf(portrait, h * fraction) else portrait
+}
+
+
+/** Cabeçalho de uma lista personalizada, no mesmo desenho do de status. */
+@Composable
+fun CustomListHeader(name: String, count: Int) {
+    val p = AppTheme.palette
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.accent, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
+            Text("$count", style = Mono.style(12), color = p.textSecondary)
+        }
+    }
 }

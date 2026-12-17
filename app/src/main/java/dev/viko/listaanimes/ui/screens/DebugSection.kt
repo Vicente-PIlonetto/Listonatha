@@ -48,6 +48,7 @@ fun DebugSection() {
     val p = AppTheme.palette
     val perks by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
     var intro by remember { mutableStateOf<Boolean?>(null) }
+    var pokeIntro by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -79,6 +80,23 @@ fun DebugSection() {
     Group(t("Abertura")) {
         LinkRow(t("Ver a abertura curta"), icon = Icons.Outlined.Movie) { intro = false }
         LinkRow(t("Ver a abertura completa (apoiadores)"), icon = Icons.Outlined.Movie) { intro = true }
+        // Coisas da Poke: só para quem tem o selo do #1 apoiador (o dev tem todos).
+        if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
+            LinkRow(t("Ver a abertura da Poke (#1 apoiador)"), icon = Icons.Outlined.Movie) { pokeIntro = true }
+            val st = dev.viko.listaanimes.ui.components.LocalSettings.current
+            SwitchRow(t("Abertura da Poke"), st.introPoke) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+            SwitchRow(t("Ícone da Poke"), st.iconPoke) { v -> scope.launch { c.settings.setIconPoke(v) } }
+            SwitchRow(t("Poke no carregamento"), st.loaderPoke) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
+        }
+    }
+
+    Group(t("Selos")) {
+        LinkRow(t("Atualizar selos agora"), sub = t("Baixa o selos.json de novo, sem esperar a próxima hora.")) {
+            scope.launch {
+                c.selos.refreshIfStale(force = true)
+                android.widget.Toast.makeText(ctx, t("Selos atualizados"), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     Group(t("Informações")) {
@@ -95,6 +113,9 @@ fun DebugSection() {
         }
     }
 
+    if (pokeIntro) Dialog(onDismissRequest = { pokeIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        dev.viko.listaanimes.ui.components.PokeIntro(onDone = { pokeIntro = false }, controls = true)
+    }
     intro?.let { full ->
         Dialog(onDismissRequest = { intro = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(p.background)) { IntroOverlay(supporter = full, onDone = { intro = null }) }

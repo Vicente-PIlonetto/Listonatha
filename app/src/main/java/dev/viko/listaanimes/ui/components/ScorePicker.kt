@@ -229,18 +229,19 @@ private fun NumberRow(values: List<Int>, selected: Int?, onPick: (Int) -> Unit) 
 @Composable
 private fun FacesRow(items: List<Triple<Int, String, Int>>, selectedLevel: Int?, onPick: (Int) -> Unit) {
     val p = AppTheme.palette
-    Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+    Row(modifier = Modifier.fillMaxWidth()) {
         items.forEach { (level, label, raw) ->
             val sel = level == selectedLevel
+            // Cada carinha divide a largura igualmente: com 7, um texto fixo de 44 dp cortava "Gostei".
             Column(
-                Modifier.clip(RoundedCornerShape(4.dp)).clickable { onPick(raw) }.padding(4.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).clickable { onPick(raw) }.padding(vertical = 4.dp, horizontal = 1.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Cada carinha na sua cor; as não escolhidas ficam apagadas.
                 val col = faceColor(level, threeFaces = items.size == 3)
                 FaceIcon(level, if (sel || selectedLevel == null) col else col.copy(alpha = 0.4f), if (items.size > 3) 36.dp else 48.dp, label = label)
                 Spacer(Modifier.height(4.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.text else p.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(if (items.size > 3) 44.dp else 72.dp))
+                Text(label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.text else p.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
     }

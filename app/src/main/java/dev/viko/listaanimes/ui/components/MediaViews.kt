@@ -93,7 +93,9 @@ fun EntryRow(
     val p = AppTheme.palette
     val quick = LocalQuickStatus.current
     val behind = ProgressRules.episodesBehind(entry, media, nowEpoch())
-    val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
+    val coverTint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
+    // "Cores das capas" desligado: tudo na cor de destaque.
+    val tint = if (s.coverColors) coverTint else p.accent
     Row(
         Modifier.fillMaxWidth()
             .softHighlight(behind > 0, tint)
@@ -125,7 +127,7 @@ fun EntryRow(
                 }
             }
             val total = media.total?.takeIf { it > 0 }
-            if (total != null) {
+            if (total != null && s.progressBar) {
                 Spacer(Modifier.height(6.dp))
                 ProgressBar(entry.progress / total.toFloat(), tint, height = 3.dp)
             }
@@ -161,7 +163,7 @@ fun EntryGridCell(
     val p = AppTheme.palette
     val quick = LocalQuickStatus.current
     val behind = ProgressRules.episodesBehind(entry, media, nowEpoch())
-    val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
+    val tint = if (s.coverColors) dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor) else p.accent
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = maxWidth
         Column(Modifier.pressable(onClick = onClick, onLongClick = { quick(media) })) {
@@ -172,7 +174,7 @@ fun EntryGridCell(
                         .background(tint).padding(horizontal = 6.dp, vertical = 2.dp),
                 ) { Text("+$behind", style = Mono.style(11, androidx.compose.ui.text.font.FontWeight.SemiBold), color = androidx.compose.ui.graphics.Color.Black) }
                 media.total?.takeIf { it > 0 }?.let { total ->
-                    ProgressBar(entry.progress / total.toFloat(), tint, Modifier.align(Alignment.BottomCenter).padding(6.dp), height = 4.dp)
+                    if (s.progressBar) ProgressBar(entry.progress / total.toFloat(), tint, Modifier.align(Alignment.BottomCenter).padding(6.dp), height = 4.dp)
                 }
             }
             Spacer(Modifier.height(6.dp))
