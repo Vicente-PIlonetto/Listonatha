@@ -468,15 +468,11 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                     .background(if (sel) p.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelect(i) }.padding(vertical = 6.dp),
+                    .clickable(onClickLabel = label) { onSelect(i) }.padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(icon, null, tint = if (sel) p.accent else p.textTertiary, modifier = Modifier.size(20.dp))
-                Text(
-                    label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary,
-                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                // Só o ícone, maior; o nome fica para o leitor de tela.
+                Icon(icon, label, tint = if (sel) p.accent else p.textTertiary, modifier = Modifier.size(26.dp))
             }
         }
     }

@@ -41,6 +41,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.viko.listaanimes.data.settings.AnimatedBg
 import dev.viko.listaanimes.data.settings.BannerSource
@@ -171,24 +173,25 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
     val p = AppTheme.palette
     val shown = dev.viko.listaanimes.domain.Selo.entries.filter { it in selos && it.visible }
     if (shown.isEmpty()) return
-    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var grid by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val visible = shown.take(SELOS_SHOWN)
     val extra = shown.size - visible.size
-    androidx.compose.foundation.layout.FlowRow(
-        Modifier.padding(top = 4.dp).animateContentSize(),
+    // Sempre só os ícones numa linha fixa; os nomes ficam na grade que o "+" abre (nada estica nem corta).
+    Row(
+        Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).clickable { grid = true },
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.clip(RoundedCornerShape(6.dp)).clickable { open = !open },
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-        ) { visible.forEach { SeloChip(it, open) } }
-        if (extra > 0) Text(
-            "+$extra", style = MaterialTheme.typography.labelSmall, color = p.accent,
-            modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(0.75.dp, p.accent, RoundedCornerShape(6.dp))
-                .clickable { grid = true }.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+        visible.forEach { SeloChip(it, false) }
+        Box(
+            // Mesmo tamanho dos selos: ícone de 13 dp com 2 dp de folga em cima e embaixo.
+            Modifier.clip(RoundedCornerShape(6.dp))
+                .border(0.75.dp, p.accent, RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (extra > 0) Text("+$extra", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp), color = p.accent)
+            else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Add, t("Ver selos"), tint = p.accent, modifier = Modifier.size(13.dp))
+        }
     }
     if (grid) androidx.compose.material3.AlertDialog(
         onDismissRequest = { grid = false },
@@ -211,7 +214,7 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
                             val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
                             androidx.compose.material3.Icon(icon, null, tint = if (selo.special) onAccent else p.accent, modifier = Modifier.size(24.dp))
                         }
-                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
