@@ -58,7 +58,9 @@ object ImageSaver {
             type = mime(url)
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // O menu de compartilhar só repassa a permissão (e mostra a prévia) com o ClipData.
+            clipData = android.content.ClipData.newRawUri("", uri)
         }
-        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
 }

@@ -117,6 +117,8 @@ private fun OutlineIntro(onDone: () -> Unit) {
         delay(120)
         name.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
         delay(520)
+        // As abas são montadas por baixo durante a animação; se ainda faltar, segura um pouco antes de sair.
+        Warmup.await(300)
         exit.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         finish()
     }
@@ -182,6 +184,8 @@ private fun SupporterIntro(onDone: () -> Unit) {
             launch { delay(1700); hop.animateTo(1f, tween(420, easing = LinearEasing)) }
         }
         delay(250)
+        // As abas são montadas por baixo durante a animação; se ainda faltar, segura um pouco antes de sair.
+        Warmup.await(300)
         exit.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
         finish()
     }

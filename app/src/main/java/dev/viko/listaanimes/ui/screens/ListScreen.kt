@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import kotlinx.coroutines.launch
@@ -183,6 +184,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
     var searching by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var filterSheet by remember { mutableStateOf(false) }
+    var manageLists by remember { mutableStateOf(false) }
     // null = fora do modo de seleção.
     var selected by remember { mutableStateOf<Set<Int>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -240,6 +242,11 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     DropdownMenuItem(text = { Text(t("Barra de progresso")) }, trailingIcon = { check(s.progressBar) }, onClick = { sc.launch { lc.settings.setProgressBar(!s.progressBar) } })
                     if (other == null && selected == null) {
                         androidx.compose.material3.HorizontalDivider(color = pal.divider)
+                        DropdownMenuItem(
+                            text = { Text(t("Listas personalizadas")) },
+                            leadingIcon = { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null) },
+                            onClick = { manageLists = true; sortMenu = false },
+                        )
                         DropdownMenuItem(
                             text = { Text(t("Selecionar")) },
                             leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
@@ -315,7 +322,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
                     customNames.forEach { name ->
                         val group = filtered.filter { name in it.entry.customLists.orEmpty() }
-                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size) }
+                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size, onClick = { manageLists = true }) }
                         items(group, key = { "c-$name-${it.entry.mediaId}" }) { row ->
                             val k = dev.viko.listaanimes.ui.components.coverKey("list-c", row.entry.mediaId)
                             EntryRow(
@@ -330,6 +337,11 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                 }
             }
         }
+    }
+
+    if (manageLists) {
+        val counts = entries.orEmpty().flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
+        dev.viko.listaanimes.ui.components.CustomListsManager(kind, counts, onDismiss = { manageLists = false })
     }
 
     if (filterSheet) {

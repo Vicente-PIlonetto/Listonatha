@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -182,11 +184,18 @@ fun AchievementToastHost(unlocked: kotlinx.coroutines.flow.SharedFlow<List<Achie
     LaunchedEffect(unlocked) { unlocked.collect { queue.addAll(it) } }
     var current by remember { mutableStateOf<Achievement?>(null) }
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(queue.size, current) {
-        if (current == null && queue.isNotEmpty()) {
+    var dismissed by remember { mutableStateOf(false) }
+    // Um laço só: antes o efeito reiniciava ao mostrar o aviso (a chave mudava), cancelava o
+    // "esconder" e o aviso ficava na tela até chegar outra conquista.
+    LaunchedEffect(Unit) {
+        while (true) {
+            androidx.compose.runtime.snapshotFlow { queue.isNotEmpty() }.first { it }
             current = queue.removeAt(0)
+            dismissed = false
             visible = true
-            kotlinx.coroutines.delay(3800)
+            // Fila grande (primeira sincronização): cada uma passa mais rápido.
+            val ms = if (queue.size >= 2) 1800L else 3000L
+            kotlinx.coroutines.withTimeoutOrNull(ms) { androidx.compose.runtime.snapshotFlow { dismissed }.first { it } }
             visible = false
             kotlinx.coroutines.delay(400)
             current = null
@@ -198,7 +207,7 @@ fun AchievementToastHost(unlocked: kotlinx.coroutines.flow.SharedFlow<List<Achie
             enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
         ) {
-            current?.let { AchievementToast(it) }
+            current?.let { Box(Modifier.clickable { dismissed = true }) { AchievementToast(it) } }
         }
     }
 }

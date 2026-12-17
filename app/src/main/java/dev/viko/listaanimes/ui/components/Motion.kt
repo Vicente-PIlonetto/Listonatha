@@ -34,7 +34,10 @@ val LocalNavAnimScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 fun coverKey(prefix: String, id: Int) = "c-$prefix-$id"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
-private val coverBounds = BoundsTransform { _: Rect, _: Rect -> spring(dampingRatio = 0.85f, stiffness = 380f) }
+private val coverBounds = BoundsTransform { _: Rect, _: Rect ->
+    // Mesma duração da troca de tela: a capa pousa junto com ela (a mola antiga ficava assentando depois).
+    androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+}
 
 /** A capa "voa" entre telas quando a mesma chave aparece na origem e no destino. */
 @OptIn(ExperimentalSharedTransitionApi::class)

@@ -158,6 +158,36 @@ object CustomLists {
         val m = item as? Map<*, *> ?: return@mapNotNull null
         (m["name"] as? String)?.takeIf { m["enabled"] == true }
     }
+
+    /** Limite do AniList para o nome de uma lista personalizada. */
+    const val MAX_NAME = 50
+
+    enum class NameProblem { BLANK, TOO_LONG, DUPLICATE }
+
+    /** Confere um nome novo contra os que já existem ([except] = o nome que está sendo renomeado). */
+    fun check(name: String, existing: List<String>, except: String? = null): NameProblem? {
+        val n = name.trim()
+        return when {
+            n.isEmpty() -> NameProblem.BLANK
+            n.length > MAX_NAME -> NameProblem.TOO_LONG
+            existing.any { it != except && it.equals(n, ignoreCase = true) } -> NameProblem.DUPLICATE
+            else -> null
+        }
+    }
+
+    /** Troca [old] por [new] mantendo a posição (a ordem das listas é a do AniList). */
+    fun rename(names: List<String>, old: String, new: String): List<String> = names.map { if (it == old) new.trim() else it }.distinct()
+
+    /** Listas de uma obra depois de renomear; null quando a obra não está em [old] (não precisa reenviar). */
+    fun renameIn(entryLists: List<String>?, old: String, new: String): List<String>? =
+        entryLists?.takeIf { old in it }?.let { rename(it, old, new) }
+
+    /** Põe ([inside] = true) ou tira a obra da lista [name]; null quando nada muda. */
+    fun membership(entryLists: List<String>?, name: String, inside: Boolean): List<String>? {
+        val now = entryLists.orEmpty()
+        if ((name in now) == inside) return null
+        return if (inside) now + name else now - name
+    }
 }
 
 /** Os campos editáveis de uma entrada, enviados ao AniList (snapshot completo). */

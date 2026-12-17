@@ -23,9 +23,9 @@ android {
         applicationId = "dev.viko.listaanimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
+        versionCode = 16
         // -PtestVersionName=1.0.0 simula uma versão antiga para testar o aviso/bloqueio de atualização no celular.
-        versionName = (project.findProperty("testVersionName") as String?) ?: "1.6.0-beta1"
+        versionName = (project.findProperty("testVersionName") as String?) ?: "1.6.0-beta2"
         resourceConfigurations += listOf("pt-rBR", "pt")
         buildConfigField("String", "ANILIST_CLIENT_ID", "\"$anilistClientId\"")
         // Links opcionais da página Sobre (local.properties): repositório e apoio ao projeto.
@@ -35,6 +35,8 @@ android {
         buildConfigField("String", "PIX_KEY", "\"${localProps.getProperty("PIX_KEY", "").trim()}\"")
         buildConfigField("String", "PIX_NAME", "\"${localProps.getProperty("PIX_NAME", "").trim()}\"")
         buildConfigField("String", "PIX_CITY", "\"${localProps.getProperty("PIX_CITY", "").trim()}\"")
+        // Para onde vão os relatórios de erro (local.properties, fora do repositório).
+        buildConfigField("String", "REPORT_EMAIL", "\"${localProps.getProperty("REPORT_EMAIL", "").trim()}\"")
         buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
         // Commit do build, mostrado nas ferramentas de teste ("unknown" fora de um repositório git).
         val gitCommit = runCatching {

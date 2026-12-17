@@ -255,6 +255,54 @@ class ListRepository(
         return if (kind == MediaKind.ANIME) newAnime else newManga
     }
 
+    /** Nomes atuais das listas personalizadas de [kind] (do perfil em cache). */
+    suspend fun customListNames(kind: MediaKind): List<String> {
+        val cached = db.cache().get("profile")?.let { runCatching { json.decodeFromString(Profile.serializer(), it.json) }.getOrNull() }
+        return (if (kind == MediaKind.ANIME) cached?.animeCustomLists else cached?.mangaCustomLists).orEmpty()
+    }
+
+    /**
+     * Renomeia uma lista no AniList e reenvia as obras que estavam nela com o nome novo
+     * (assim nada some, mesmo que o AniList não leve as obras junto com o nome).
+     */
+    suspend fun renameCustomList(kind: MediaKind, old: String, new: String) {
+        val name = new.trim()
+        setCustomListNames(kind, dev.viko.listaanimes.domain.CustomLists.rename(customListNames(kind), old, name))
+        db.withTransaction {
+            db.entries().getAll(kind).forEach { e ->
+                val lists = dev.viko.listaanimes.domain.CustomLists.renameIn(e.customLists, old, name) ?: return@forEach
+                val next = e.withCustomLists(lists)
+                db.entries().upsert(next)
+                queue.enqueueSave(EntryPatch.of(next))
+            }
+        }
+        requestFlush()
+    }
+
+    /** Deixa na lista [name] exatamente as obras [members] (só as entradas que mudam são enviadas). */
+    suspend fun setCustomListMembers(kind: MediaKind, name: String, members: Set<Int>) {
+        db.withTransaction {
+            db.entries().getAll(kind).forEach { e ->
+                val lists = dev.viko.listaanimes.domain.CustomLists.membership(e.customLists, name, e.mediaId in members) ?: return@forEach
+                val next = e.withCustomLists(lists)
+                db.entries().upsert(next)
+                queue.enqueueSave(EntryPatch.of(next))
+            }
+        }
+        requestFlush()
+    }
+
+    /** Apaga a lista no AniList; as obras continuam na lista normal, só saem desta. */
+    suspend fun deleteCustomList(kind: MediaKind, name: String) {
+        setCustomListNames(kind, customListNames(kind) - name)
+        db.withTransaction {
+            db.entries().getAll(kind).forEach { e ->
+                val lists = e.customLists ?: return@forEach
+                if (name in lists) db.entries().upsert(e.withCustomLists(lists - name))
+            }
+        }
+    }
+
     suspend fun increment(mediaId: Int, offer: Boolean = true): ListEntry? {
         val entry = db.entries().get(mediaId) ?: return null
         val media = db.media().get(mediaId) ?: return null

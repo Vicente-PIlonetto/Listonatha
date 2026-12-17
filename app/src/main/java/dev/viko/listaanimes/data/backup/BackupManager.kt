@@ -33,6 +33,18 @@ object BackupFormat {
     fun encode(b: Backup): String = json.encodeToString(Backup.serializer(), b)
     fun decode(text: String): Backup = json.decodeFromString(Backup.serializer(), text)
 
+    /** Texto do backup: o próprio arquivo, ou o backup.json de dentro de um .zip (começa com "PK"). */
+    fun unwrap(bytes: ByteArray): String {
+        if (bytes.size < 2 || bytes[0] != 'P'.code.toByte() || bytes[1] != 'K'.code.toByte()) return bytes.decodeToString()
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val e = zip.nextEntry ?: break
+                if (e.name.substringAfterLast('/') == "backup.json") return zip.readBytes().decodeToString()
+            }
+        }
+        error("zip sem backup.json")
+    }
+
     /** Backup marcado com outra conta: restaurar substitui os dados desta, então pede confirmação. */
     fun isFromOtherAccount(b: Backup, activeAccount: Int?): Boolean = b.accountId != null && activeAccount != null && b.accountId != activeAccount
 }
@@ -58,8 +70,11 @@ class BackupManager(
     /** Lê o arquivo sem aplicar nada (para avisar se é de outra conta). */
     suspend fun peek(uri: Uri): Backup = decode(read(uri))
 
-    private fun read(uri: Uri): String = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-        ?: error(t("Não foi possível ler o arquivo"))
+    /** Aceita o backup.json direto ou o .zip da exportação completa (lê o backup.json de dentro). */
+    private fun read(uri: Uri): String {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error(t("Não foi possível ler o arquivo"))
+        return BackupFormat.unwrap(bytes)
+    }
 
     suspend fun export(uri: Uri) {
         val text = encode(build())

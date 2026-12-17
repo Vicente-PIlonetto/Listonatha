@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.FilterAlt
 import dev.viko.listaanimes.i18n.t
@@ -127,6 +128,17 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             message = runCatching { c.backup.export(uri) }.fold({ t("Backup salvo.") }, { t("Não foi possível salvar o backup.") })
+        }
+    }
+    var exporting by remember { mutableStateOf<String?>(null) }
+    val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) scope.launch {
+            exporting = t("Preparando…")
+            message = runCatching { c.dataExport.export(uri) { exporting = it } }.fold(
+                { r -> if (r.online) t("Exportação salva: {0} obras.", r.entries) else t("Exportação salva sem postagens: o AniList não respondeu.") },
+                { t("Não foi possível salvar a exportação.") },
+            )
+            exporting = null
         }
     }
     fun runImport(uri: android.net.Uri) = scope.launch {
@@ -323,7 +335,16 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp),
                         )
                         LinkRow(t("Exportar"), icon = androidx.compose.material.icons.Icons.Outlined.Upload) { exportLauncher.launch("listonatha-backup-${LocalDate.now()}.json") }
-                        LinkRow(t("Importar"), icon = androidx.compose.material.icons.Icons.Outlined.Download) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                        LinkRow(t("Importar"), icon = androidx.compose.material.icons.Icons.Outlined.Download) { importLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "*/*")) }
+                    }
+                    Group(t("Todos os seus dados")) {
+                        Text(
+                            t("Um .zip com planilhas da lista, diário, reviews, favoritos e postagens, mais o backup do app. Abre no Excel e no Google Planilhas."),
+                            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp),
+                        )
+                        LinkRow(exporting ?: t("Exportar tudo (.zip)"), icon = androidx.compose.material.icons.Icons.Outlined.FolderZip) {
+                            if (exporting == null) scope.launch { zipLauncher.launch(c.dataExport.fileName()) }
+                        }
                     }
                 }
                 SettingsCategory.ABOUT -> AboutSection()

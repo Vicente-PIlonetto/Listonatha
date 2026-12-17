@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
@@ -142,6 +144,16 @@ fun YouScreen(nav: Nav) {
                     color = dev.viko.listaanimes.data.settings.ProfileColor.byId(style.colorId),
                     animated = style.animatedBg,
                     subtitle = t("{0} animes · {1} mangás", a, m),
+                    // Canto de cima à direita: só o troféu, leva às conquistas.
+                    top = {
+                        Spacer(Modifier.weight(1f))
+                        profile?.let { pr ->
+                            androidx.compose.material3.IconButton(
+                                onClick = { nav.achievements() },
+                                modifier = Modifier.padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f)),
+                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EmojiEvents, t("Conquistas"), tint = androidx.compose.ui.graphics.Color.White) }
+                        }
+                    },
                     trailing = {
                         androidx.compose.material3.FilledTonalIconButton(
                             onClick = { nav.customize() },
@@ -196,6 +208,7 @@ fun YouScreen(nav: Nav) {
                 }
             }
             item(key = "bio") { BioCard(profile) }
+            item(key = "cl") { dev.viko.listaanimes.ui.components.CustomListsSection(entries, profile) }
             val chars = profile?.favCharacters.orEmpty()
             if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -550,4 +563,24 @@ private fun FavCharactersDialog(
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
     )
+}
+
+/** Suas conquistas numa tela própria (o troféu do topo do Você): mapa do último ano e os níveis. */
+@Composable
+fun AchievementsScreen(nav: Nav) {
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val profile by androidx.compose.runtime.remember { c.media.observeCache("profile", Profile.serializer()) }.collectAsStateWithLifecycle(null)
+    val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
+    var followers by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    val pr = profile
+    androidx.compose.runtime.LaunchedEffect(pr?.id) {
+        pr?.id?.let { id -> runCatching { followers = c.social.followCounts(id).first } }
+    }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(t("Conquistas"), onBack = nav::back)
+        if (pr == null) { dev.viko.listaanimes.ui.components.SkeletonRows(4); return@Column }
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 24.dp)) {
+            dev.viko.listaanimes.ui.components.ProfileAchievements(pr.id, mine = true, followers = followers, selos = selos.of(pr.name))
+        }
+    }
 }

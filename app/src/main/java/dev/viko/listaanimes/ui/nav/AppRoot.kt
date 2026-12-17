@@ -158,6 +158,7 @@ class Nav(private val c: NavHostController) {
     fun notifications() = c.navigate("notifications")
     fun settings(section: String? = null) = c.navigate(if (section == null) "settings" else "settings/$section")
     fun profile(id: Int) = c.navigate("profile?id=$id")
+    fun achievements() = c.navigate("achievements")
     fun profileByName(name: String) = c.navigate("profile?name=${Uri.encode(name)}")
     fun activity(id: Int) = c.navigate("activity/$id")
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
@@ -184,22 +185,36 @@ private fun isTab(e: NavBackStackEntry) = e.destination.route in tabRoutes
 
 private const val TAB_MS = 240
 
-// Transições: entre abas, só fade; para dentro, desliza com mola; voltar, o contrário.
-private val slideSpring = spring(dampingRatio = 0.9f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
-    if (isTab(initialState) && isTab(targetState)) {
-        // Entre abas a animação é feita no próprio conteúdo (veja screen()), sem camadas extras:
-        // aqui só mantém a transição viva pelo tempo da animação.
-        slideInVertically(tween(TAB_MS)) { 0 }
-    }
-    else slideInHorizontally(slideSpring) { it / 3 } + fadeIn(tween(200))
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition =
-    if (isTab(initialState) && isTab(targetState)) slideOutVertically(tween(TAB_MS)) { 0 }
-    else slideOutHorizontally(slideSpring) { -it / 8 } + fadeOut(tween(180))
+// Transições: entre abas, só fade; para dentro, desliza; voltar, o contrário. Duração fixa (tween):
+// as molas antigas só paravam a 1 px do fim e a volta parecia não acabar.
+private const val NAV_MS = 280
+private val navEase = androidx.compose.animation.core.FastOutSlowInEasing
+private val slide = tween<IntOffset>(NAV_MS, easing = navEase)
+
+/**
+ * Abrir ou voltar de uma obra: a capa voa entre as telas. Se a tela também deslizasse, a capa
+ * pousaria onde a tela ainda não chegou (ficava deslocada e depois pulava), então aqui é só fade e um zoom leve.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.coverFlight() =
+    initialState.destination.route?.startsWith("detail/") == true || targetState.destination.route?.startsWith("detail/") == true
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition = when {
+    // Entre abas a animação é feita no próprio conteúdo (veja screen()), sem camadas extras:
+    // aqui só mantém a transição viva pelo tempo da animação.
+    isTab(initialState) && isTab(targetState) -> slideInVertically(tween(TAB_MS)) { 0 }
+    coverFlight() -> fadeIn(tween(220, delayMillis = 40)) + androidx.compose.animation.scaleIn(tween(NAV_MS, easing = navEase), initialScale = 0.97f)
+    else -> slideInHorizontally(slide) { it / 3 } + fadeIn(tween(200))
+}
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition = when {
+    isTab(initialState) && isTab(targetState) -> slideOutVertically(tween(TAB_MS)) { 0 }
+    coverFlight() -> fadeOut(tween(200))
+    else -> slideOutHorizontally(slide) { -it / 8 } + fadeOut(tween(180))
+}
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
-    slideInHorizontally(slideSpring) { -it / 8 } + fadeIn(tween(200))
+    if (coverFlight()) fadeIn(tween(220)) else slideInHorizontally(slide) { -it / 8 } + fadeIn(tween(200))
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
-    slideOutHorizontally(slideSpring) { it / 3 } + fadeOut(tween(160))
+    if (coverFlight()) fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(NAV_MS, easing = navEase), targetScale = 0.97f)
+    else slideOutHorizontally(slide) { it / 3 } + fadeOut(tween(160))
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -207,11 +222,17 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     val c = LocalContainer.current
     val session by c.auth.state.collectAsStateWithLifecycle()
     if (session == SessionState.LOGGED_OUT) {
+        // Sem abas para aquecer: a intro não espera.
+        LaunchedEffect(Unit) { dev.viko.listaanimes.ui.components.Warmup.done.value = true }
         LoginScreen()
         return
     }
     val controller = rememberNavController()
     val nav = remember(controller) { Nav(controller) }
+    // ViewModels das abas: os mesmos no aquecimento da abertura e nas abas de verdade (os dados já chegam prontos).
+    // Somem ao sair da conta, junto com esta parte da tela.
+    val tabVms = remember { object : androidx.lifecycle.ViewModelStoreOwner { override val viewModelStore = androidx.lifecycle.ViewModelStore() } }
+    androidx.compose.runtime.DisposableEffect(tabVms) { onDispose { tabVms.viewModelStore.clear() } }
     val back by controller.currentBackStackEntryAsState()
     val route = back?.destination?.route
     val p = AppTheme.palette
@@ -324,8 +345,10 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                     androidx.compose.material3.VerticalDivider(color = p.divider, thickness = 0.5.dp)
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
+                    val warmed by dev.viko.listaanimes.ui.components.Warmup.done.collectAsStateWithLifecycle()
+                    if (dev.viko.listaanimes.ui.components.Warmup.active && !warmed) WarmupHost(nav, tabVms)
                     SharedTransitionLayout {
-                        CompositionLocalProvider(LocalSharedScope provides this) {
+                        CompositionLocalProvider(LocalSharedScope provides this, LocalTabVms provides tabVms) {
                             NavHost(
                                 controller, startDestination = "home",
                                 enterTransition = { enter() }, exitTransition = { exit() },
@@ -410,27 +433,64 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
 }
 
 /** Cada destino recebe o AnimatedVisibilityScope para as capas compartilhadas. */
+private val LocalTabVms = androidx.compose.runtime.staticCompositionLocalOf<androidx.lifecycle.ViewModelStoreOwner?> { null }
+
+/**
+ * Monta cada aba por alguns quadros, por baixo da intro (que cobre a tela toda), e some.
+ * Os ViewModels ficam em [owner], o mesmo que as abas usam depois.
+ */
+@Composable
+private fun WarmupHost(nav: Nav, owner: androidx.lifecycle.ViewModelStoreOwner) {
+    var step by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { dev.viko.listaanimes.ui.components.Warmup.done.value = true } }
+    LaunchedEffect(Unit) {
+        // Deixa a intro desenhar os primeiros quadros antes.
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        for (i in 0..3) { step = i; repeat(3) { androidx.compose.runtime.withFrameNanos { } } }
+        dev.viko.listaanimes.ui.components.Warmup.done.value = true
+    }
+    CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) {
+        Box(Modifier.fillMaxSize().padding(bottom = 81.dp)) {
+            androidx.compose.runtime.key(step) {
+                when (step) {
+                    0 -> ScheduleScreen(nav)
+                    1 -> DiscoverScreen(nav)
+                    2 -> SocialScreen(nav)
+                    3 -> YouScreen(nav)
+                }
+            }
+        }
+    }
+}
+
+/** Quadro das abas: a nova sobe um pouco e aparece; deixa o espaço da barra de baixo. */
+@Composable
+private fun TabFrame(scope: androidx.compose.animation.AnimatedContentScope, entry: NavBackStackEntry, content: @Composable (NavBackStackEntry) -> Unit) {
+    // A opacidade é aplicada direto no desenho (ModulateAlpha), sem copiar a tela inteira para uma camada; é bem mais leve na GPU.
+    val v by scope.transition.animateFloat(
+        transitionSpec = { tween(TAB_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing) }, label = "tab",
+    ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
+    // Espaço fixo da barra de baixo (80dp + barra de navegação do sistema).
+    Box(
+        Modifier.fillMaxSize().padding(bottom = if (isLandscape()) 0.dp else 81.dp).navigationBarsPadding().graphicsLayer {
+            alpha = v
+            translationY = (1f - v) * 18.dp.toPx()
+            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+        },
+    ) { content(entry) }
+}
+
 private fun NavGraphBuilder.screen(
     route: String,
     arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit,
 ) = composable(route, arguments) { entry ->
     CompositionLocalProvider(LocalNavAnimScope provides this) {
-        if (route in tabRoutes) {
-            // Troca de aba: a nova sobe um pouco e aparece. A opacidade é aplicada direto no desenho
-            // (ModulateAlpha), sem copiar a tela inteira para uma camada; é bem mais leve na GPU.
-            val v by transition.animateFloat(
-                transitionSpec = { tween(TAB_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing) }, label = "tab",
-            ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
-            // Espaço fixo da barra de baixo (80dp + barra de navegação do sistema).
-            Box(
-                Modifier.fillMaxSize().padding(bottom = if (isLandscape()) 0.dp else 81.dp).navigationBarsPadding().graphicsLayer {
-                    alpha = v
-                    translationY = (1f - v) * 18.dp.toPx()
-                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                },
-            ) { content(entry) }
-        } else if (route.startsWith("image")) content(entry) // tela cheia preta: os controles já evitam a barra
+        val tabVms = LocalTabVms.current
+        if (route in tabRoutes && tabVms != null) CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides tabVms) {
+            TabFrame(this, entry, content)
+        } else if (route in tabRoutes) TabFrame(this, entry, content)
+        else if (route.startsWith("image")) content(entry) // tela cheia preta: os controles já evitam a barra
         // Telas fora das abas: o fim da tela para acima dos botões do Android, em vez de ficar atrás deles.
         else Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))) { content(entry) }
     }
@@ -520,6 +580,7 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("notifications") { NotificationsScreen(nav) }
     screen("settings") { SettingsScreen(nav) }
     screen("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
+    screen("achievements") { dev.viko.listaanimes.ui.screens.AchievementsScreen(nav) }
     screen("profile?id={id}&name={name}", listOf(
         navArgument("id") { type = NavType.IntType; defaultValue = -1 },
         navArgument("name") { type = NavType.StringType; defaultValue = "" },

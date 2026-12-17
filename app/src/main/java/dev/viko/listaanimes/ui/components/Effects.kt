@@ -59,24 +59,31 @@ fun Modifier.enterAnimation(index: Int = 0, distance: Dp = 28.dp): Modifier =
     // Só a primeira tela anima; itens que aparecem ao rolar entram parados (rolar fica leve).
     if (index > 12) this else enterAnimationImpl(index, distance)
 
+/** Entrada rápida (só um fade curto, sem cascata): para conteúdo que chega depois da tela já aberta. */
+val LocalQuickEnter = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 private fun Modifier.enterAnimationImpl(index: Int, distance: Dp): Modifier = composed {
+    val quick = LocalQuickEnter.current
     var played by rememberSaveable { mutableStateOf(false) }
     val progress = remember { Animatable(if (played) 1f else 0f) }
     val dist = with(LocalDensity.current) { distance.toPx() }
     LaunchedEffect(Unit) {
         if (!played) {
-            delay((index.coerceIn(0, 12) * 35L))
-            // Mola macia com um leve "assentar": sobe, cresce e aparece juntos.
-            progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 240f))
+            if (quick) progress.animateTo(1f, androidx.compose.animation.core.tween(160))
+            else {
+                delay((index.coerceIn(0, 12) * 35L))
+                // Mola macia com um leve "assentar": sobe, cresce e aparece juntos.
+                progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 240f))
+            }
             played = true
         }
     }
     graphicsLayer {
         val v = progress.value
         // Opacidade chega antes do movimento terminar, para não parecer atrasado.
-        alpha = (v * 1.6f).coerceIn(0f, 1f)
-        translationY = (1f - v) * dist
-        val sc = 0.94f + 0.06f * v
+        alpha = if (quick) v else (v * 1.6f).coerceIn(0f, 1f)
+        translationY = if (quick) 0f else (1f - v) * dist
+        val sc = if (quick) 1f else 0.94f + 0.06f * v
         scaleX = sc; scaleY = sc
         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
         // Sem camada fora da tela por item: a opacidade vai direto em cada desenho.
