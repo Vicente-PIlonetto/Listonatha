@@ -122,6 +122,8 @@ class ListRepository(
             mangaMean = viewer.statistics?.manga?.meanScore ?: 0.0,
             chaptersRead = viewer.statistics?.manga?.chaptersRead ?: 0,
             volumesRead = viewer.statistics?.manga?.volumesRead ?: 0,
+            animeCustomLists = viewer.mediaListOptions?.animeList?.customLists.orEmpty().filterNotNull(),
+            mangaCustomLists = viewer.mediaListOptions?.mangaList?.customLists.orEmpty().filterNotNull(),
         )
         db.cache().put(dev.viko.listaanimes.data.db.CacheBlob("profile", json.encodeToString(Profile.serializer(), profile), now()))
         settings.setLastSync(now())
@@ -236,6 +238,23 @@ class ListRepository(
         requestFlush()
     }
 
+    /**
+     * Cria ou apaga uma lista personalizada (precisa de internet: o AniList guarda os nomes na conta).
+     * Devolve os nomes novos da [kind].
+     */
+    suspend fun setCustomListNames(kind: MediaKind, names: List<String>): List<String> {
+        val cached = db.cache().get("profile")?.let { runCatching { json.decodeFromString(Profile.serializer(), it.json) }.getOrNull() }
+        val anime = if (kind == MediaKind.ANIME) names else cached?.animeCustomLists.orEmpty()
+        val manga = if (kind == MediaKind.MANGA) names else cached?.mangaCustomLists.orEmpty()
+        val res = api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.SetCustomListsMutation(
+            anime = Optional.present(anime), manga = Optional.present(manga),
+        ))).UpdateUser?.mediaListOptions
+        val newAnime = res?.animeList?.customLists?.filterNotNull() ?: anime
+        val newManga = res?.mangaList?.customLists?.filterNotNull() ?: manga
+        cached?.let { db.cache().put(dev.viko.listaanimes.data.db.CacheBlob("profile", json.encodeToString(Profile.serializer(), it.copy(animeCustomLists = newAnime, mangaCustomLists = newManga)), now())) }
+        return if (kind == MediaKind.ANIME) newAnime else newManga
+    }
+
     suspend fun increment(mediaId: Int, offer: Boolean = true): ListEntry? {
         val entry = db.entries().get(mediaId) ?: return null
         val media = db.media().get(mediaId) ?: return null
@@ -341,6 +360,7 @@ class ListRepository(
                         private = Optional.present(p.isPrivate),
                         startedAt = Optional.present(p.startedAt.toInput()),
                         completedAt = Optional.present(p.completedAt.toInput()),
+                        customLists = Optional.presentIfNotNull(p.customLists),
                     )).addHttpHeader("Authorization", "Bearer $token"))
                     SendResult.Sent(res.SaveMediaListEntry?.entryFields?.id)
                 }

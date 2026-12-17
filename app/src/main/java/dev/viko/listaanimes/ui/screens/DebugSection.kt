@@ -81,7 +81,7 @@ fun DebugSection() {
         LinkRow(t("Ver a abertura curta"), icon = Icons.Outlined.Movie) { intro = false }
         LinkRow(t("Ver a abertura completa (apoiadores)"), icon = Icons.Outlined.Movie) { intro = true }
         // Coisas da Poke: só para quem tem o selo do #1 apoiador (o dev tem todos).
-        if (dev.viko.listaanimes.domain.Selo.APOIADOR_1 in perks && remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
+        if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
             LinkRow(t("Ver a abertura da Poke (#1 apoiador)"), icon = Icons.Outlined.Movie) { pokeIntro = true }
             val st = dev.viko.listaanimes.ui.components.LocalSettings.current
             SwitchRow(t("Abertura da Poke"), st.introPoke) { v -> scope.launch { c.settings.setIntroPoke(v) } }

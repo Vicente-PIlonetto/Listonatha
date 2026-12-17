@@ -10,9 +10,11 @@ import org.junit.Test
 class LooksTest {
     @Test fun supporterThemesAreGated() {
         val free = Look.available(emptySet(), pokeAssets = true)
-        assertFalse(Look.PLUS in free); assertFalse(Look.POKE in free)
+        assertFalse(Look.PLUS in free)
+        // Liberado para todos pelo #1 apoiador.
+        assertTrue(Look.POKE in free)
         assertTrue(Look.PLUS in Look.available(setOf(Selo.APOIADOR), pokeAssets = true))
-        assertTrue(Look.POKE in Look.available(setOf(Selo.APOIADOR_1), pokeAssets = true))
+
     }
 
     @Test fun pokeThemeNeedsTheSprites() {

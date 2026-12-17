@@ -220,10 +220,10 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             SwitchRow(t("Abertura completa"), s.introFull, sub = t("Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.")) { v -> scope.launch { c.settings.setIntroFull(v) } }
                         }
                         // Encomendas do #1 apoiador (a Poke); só nos builds com os sprites.
-                        if (dev.viko.listaanimes.domain.Selo.APOIADOR_1 in mySelos && remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
-                            SwitchRow(t("Abertura da Poke"), s.introPoke, sub = t("#1 apoiador. A Poke se espreguiça na abertura.")) { v -> scope.launch { c.settings.setIntroPoke(v) } }
-                            SwitchRow(t("Ícone da Poke"), s.iconPoke, sub = t("#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconPoke(v) } }
-                            SwitchRow(t("Poke no carregamento"), s.loaderPoke, sub = t("#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.")) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
+                        if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
+                            SwitchRow(t("Abertura da Poke"), s.introPoke, sub = t("A Poke se espreguiça na abertura.")) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+                            SwitchRow(t("Ícone da Poke"), s.iconPoke, sub = t("A Poke em pixel art como ícone do app. Muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconPoke(v) } }
+                            SwitchRow(t("Poke no carregamento"), s.loaderPoke, sub = t("A Poke colorida pisca enquanto carrega, no lugar da silhueta.")) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
                         }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
                             SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }
@@ -412,14 +412,14 @@ private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, cur
     val p = AppTheme.palette
     val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            maxItemsInEachRow = 2,
-        ) {
-            looks.forEach { l -> LookCard(l, l == current, sysDark, Modifier.weight(1f)) { onPick(l) } }
-            if (looks.size % 2 == 1) Spacer(Modifier.weight(1f))
+        // Linhas de 2 montadas à mão: na FlowRow com peso o nome embaixo da miniatura era cortado.
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            looks.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { l -> LookCard(l, l == current, sysDark, Modifier.weight(1f)) { onPick(l) } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         }
         if (current == null) Text(
             t("Personalizado: você mexeu em algo depois de escolher um tema."),
@@ -439,7 +439,7 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
     val shape = RoundedCornerShape(12.dp)
     Column(modifier.clip(shape).clickable(onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1.15f).clip(shape).background(bg)
+            Modifier.fillMaxWidth().height(130.dp).clip(shape).background(bg)
                 .border(if (sel) 2.dp else 1.dp, if (sel) p.accent else p.divider, shape),
         ) {
             Column(Modifier.padding(8.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -470,7 +470,7 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(12.dp)) }
         }
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp)) {
             Text(l.label, style = MaterialTheme.typography.titleSmall, color = if (sel) p.accent else p.text, maxLines = 1)
             Text(l.description, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 2, minLines = 2)
         }

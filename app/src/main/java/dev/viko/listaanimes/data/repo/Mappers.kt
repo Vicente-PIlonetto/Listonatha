@@ -60,6 +60,7 @@ fun EntryFields.toEntry(kind: MediaKind): ListEntry = ListEntry(
     completedAt = FuzzyDate(completedAt?.year, completedAt?.month, completedAt?.day),
     updatedAt = (updatedAt ?: 0).toLong(),
     createdAt = (createdAt ?: 0).toLong(),
+    customListsJson = dev.viko.listaanimes.domain.CustomLists.fromApi(customLists)?.let(dev.viko.listaanimes.domain.CustomLists::encode),
 )
 
 fun ReviewFields.toEntity(viewerId: Int?): ReviewEntity = ReviewEntity(

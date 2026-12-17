@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
             val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null, activeIsColor = activeIsColor)
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
             // Mesma regra do CCL: só vale para quem tem o selo (#1 apoiador); null = selos ainda não carregaram.
-            val poke = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconPoke, topSupporter) ?: return@let
+            val poke = s.iconPoke && dev.viko.listaanimes.ui.components.pokeIntroAvailable(this)
             runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored, poke = poke) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
@@ -116,7 +116,8 @@ class MainActivity : ComponentActivity() {
                                 supporter = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR in it && settings.introFull },
                                 onDone = { intro = false },
                                 // Abertura encomendada pelo #1 apoiador (a Poke); só existe nos builds com os sprites.
-                                poke = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it } == true && settings.introFull && settings.introPoke &&
+                                // Liberada para todos pelo #1 apoiador; só existe nos builds com os sprites.
+                                poke = settings.introPoke &&
                                     androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(this@MainActivity) },
                             )
                         }

@@ -6,6 +6,7 @@ query Viewer {
     avatar { large }
     bannerImage
     options { titleLanguage }
+    mediaListOptions { animeList { customLists } mangaList { customLists } }
     statistics {
       anime { count meanScore minutesWatched episodesWatched }
       manga { count meanScore chaptersRead volumesRead }

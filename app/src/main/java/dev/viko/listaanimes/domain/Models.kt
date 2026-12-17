@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.domain
 
+import kotlinx.serialization.builtins.serializer
 import dev.viko.listaanimes.i18n.t
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -136,7 +137,28 @@ data class ListEntry(
     /** Epoch em segundos da última alteração (remota ou local). */
     val updatedAt: Long = 0,
     val createdAt: Long = 0,
-)
+    /**
+     * Listas personalizadas desta entrada, em JSON (["Favoritos de 2026", ...]).
+     * null = ainda não se sabe (antes da primeira sincronização com esta versão): aí nada é enviado
+     * e as listas que a pessoa já tem no AniList ficam como estão.
+     */
+    val customListsJson: String? = null,
+) {
+    val customLists: List<String>? get() = CustomLists.decode(customListsJson)
+    fun withCustomLists(names: List<String>): ListEntry = copy(customListsJson = CustomLists.encode(names))
+}
+
+object CustomLists {
+    private val ser = kotlinx.serialization.builtins.ListSerializer(String.serializer())
+    fun decode(json: String?): List<String>? = json?.let { runCatching { kotlinx.serialization.json.Json.decodeFromString(ser, it) }.getOrNull() }
+    fun encode(names: List<String>): String = kotlinx.serialization.json.Json.encodeToString(ser, names.distinct())
+
+    /** Nomes ligados em `customLists(asArray: true)` do AniList: [{name, enabled}, ...]. */
+    fun fromApi(raw: Any?): List<String>? = (raw as? List<*>)?.mapNotNull { item ->
+        val m = item as? Map<*, *> ?: return@mapNotNull null
+        (m["name"] as? String)?.takeIf { m["enabled"] == true }
+    }
+}
 
 /** Os campos editáveis de uma entrada, enviados ao AniList (snapshot completo). */
 @Serializable
@@ -151,11 +173,13 @@ data class EntryPatch(
     val isPrivate: Boolean,
     val startedAt: FuzzyDate,
     val completedAt: FuzzyDate,
+    /** null = não mexe nas listas personalizadas (fila antiga ou entrada ainda sem a informação). */
+    val customLists: List<String>? = null,
 ) {
     companion object {
         fun of(e: ListEntry) = EntryPatch(
             e.mediaId, e.status, e.scoreRaw, e.progress, e.progressVolumes, e.repeat,
-            e.notes, e.isPrivate, e.startedAt, e.completedAt,
+            e.notes, e.isPrivate, e.startedAt, e.completedAt, e.customLists,
         )
     }
 }
