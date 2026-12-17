@@ -47,7 +47,7 @@ object Notifier {
     fun postEpisodes(context: Context, items: List<Triple<Int, String, Int>>) {
         if (items.isEmpty() || !hasPermission(context)) return
         val b = NotificationCompat.Builder(context, CH_EPISODES)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.stat_mimi)
             .setColor(MIMI_COLOR)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
@@ -70,7 +70,7 @@ object Notifier {
     fun postAniList(context: Context, lines: List<String>, id: Int = 42) {
         if (lines.isEmpty() || !hasPermission(context)) return
         val b = NotificationCompat.Builder(context, CH_ANILIST)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.stat_mimi)
             .setColor(MIMI_COLOR)
             .setAutoCancel(true)
             .setContentIntent(openIntent(context, null))
@@ -84,7 +84,7 @@ object Notifier {
     }
 
     private fun updateBuilder(context: Context) = NotificationCompat.Builder(context, CH_UPDATES)
-        .setSmallIcon(R.drawable.ic_notification)
+        .setSmallIcon(R.drawable.stat_mimi)
         .setColor(MIMI_COLOR)
         .setOnlyAlertOnce(true)
         .setContentIntent(installIntent(context))
