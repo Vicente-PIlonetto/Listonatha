@@ -244,6 +244,8 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         }
         item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }, onStudio = { nav.studio(it) }) }
         if (friends.isNotEmpty()) item { FriendsSection(friends, media.kind) { nav.profile(it) } }
+        // Dados completos ainda vindo do AniList: o gatinho na cor da obra e o esqueleto do que vem.
+        if (detail == null && error == null) item(key = "loading") { DetailLoading(tint) }
         detail?.let { d ->
             if (d.description.isNotBlank()) item { Synopsis(d.description) }
             if (d.links.isNotEmpty()) item { WhereToWatch(d.links, s.myServices) { link -> dev.viko.listaanimes.ui.components.StreamingApps.open(ctx, link.site, link.url) } }
@@ -289,7 +291,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             Text(t("Nenhuma review."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(horizontal = 20.dp))
         }
         item { Spacer(Modifier.height(32.dp)) }
-        } else item { Spacer(Modifier.height(480.dp)) }
+        } else item { DetailLoading(tint); Spacer(Modifier.height(320.dp)) }
     }
 
     if (editor && entry != null) EntryEditorSheet(
@@ -780,4 +782,22 @@ private fun shareMedia(ctx: android.content.Context, media: Media, title: String
         putExtra(android.content.Intent.EXTRA_TEXT, "$title\nhttps://anilist.co/$path/${media.id}")
     }
     runCatching { ctx.startActivity(android.content.Intent.createChooser(send, t("Compartilhar"))) }
+}
+
+/** Carregando a obra: o loader do app na cor da capa e o esqueleto da sinopse e de onde assistir. */
+@Composable
+private fun DetailLoading(tint: androidx.compose.ui.graphics.Color) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        dev.viko.listaanimes.ui.components.CatLoader(size = 44.dp, tint = tint)
+        Spacer(Modifier.height(18.dp))
+        dev.viko.listaanimes.ui.components.SkeletonBox(null, 12.dp)
+        Spacer(Modifier.height(8.dp))
+        dev.viko.listaanimes.ui.components.SkeletonBox(null, 12.dp, Modifier.padding(end = 28.dp))
+        Spacer(Modifier.height(8.dp))
+        dev.viko.listaanimes.ui.components.SkeletonBox(null, 12.dp, Modifier.padding(end = 90.dp))
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(3) { dev.viko.listaanimes.ui.components.SkeletonBox(96.dp, 34.dp, radius = 17.dp) }
+        }
+    }
 }
