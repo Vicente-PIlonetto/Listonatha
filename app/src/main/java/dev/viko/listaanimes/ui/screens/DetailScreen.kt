@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
@@ -604,85 +605,94 @@ private fun Synopsis(text: String) {
     )
 }
 
+/**
+ * Linha de app externo (streaming ou leitor): ícone do app como ele é, nome, detalhe e a ação em texto discreto.
+ * Sem fundo tingido pela marca: as linhas ficam num cartão neutro, como os grupos das Configurações.
+ */
+@Composable
+private fun ExternalAppRow(
+    icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: String?, letter: String,
+    name: String, detail: String?, action: String, bold: Boolean, onClick: () -> Unit,
+) {
+    val p = AppTheme.palette
+    Row(
+        Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            when {
+                icon != null -> androidx.compose.foundation.Image(icon, null, modifier = Modifier.fillMaxSize())
+                iconUrl != null -> AsyncImage(iconUrl, null, modifier = Modifier.fillMaxSize())
+                else -> Text(letter, style = MaterialTheme.typography.titleMedium, color = p.textSecondary)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(action, style = MaterialTheme.typography.labelMedium, color = p.textTertiary)
+        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.textTertiary, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Cartão neutro com linhas separadas por um fio. */
+@Composable
+private fun <T> RowsCard(items: List<T>, row: @Composable (T) -> Unit) {
+    val p = AppTheme.palette
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)) {
+        items.forEachIndexed { i, item ->
+            if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 0.5.dp, color = p.divider)
+            row(item)
+        }
+    }
+}
+
 @Composable
 private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (StreamLink) -> Unit) {
-    val p = AppTheme.palette
     val ctx = LocalContext.current
     SectionHeader(t("Onde assistir"))
     val sorted = links.sortedWith(compareByDescending<StreamLink> { it.site in mine }.thenBy { it.site })
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        sorted.forEach { l ->
-            val isMine = l.site in mine
-            val brand = l.color?.let { runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: p.accent
-            val state = remember(l.site) { dev.viko.listaanimes.ui.components.StreamingApps.state(ctx, l.site) }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(brand.copy(alpha = if (isMine) 0.20f else 0.10f))
-                    .pressable(onClick = { open(l) }).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Ícone: o do app instalado; senão, o que o AniList fornece para o site.
-                val appIcon = remember(l.site) {
-                    dev.viko.listaanimes.ui.components.StreamingApps.installedIcon(ctx, l.site)?.let { d ->
-                        runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull()
-                    }
-                }
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(brand.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
-                    if (appIcon != null) androidx.compose.foundation.Image(appIcon, null, modifier = Modifier.fillMaxSize())
-                    else if (l.icon != null) AsyncImage(l.icon, null, modifier = Modifier.size(22.dp))
-                    else Text(l.site.take(1), style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(l.site, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (isMine) FontWeight.SemiBold else FontWeight.Normal))
-                    l.language?.let { Text(languageLabel(it), style = MaterialTheme.typography.bodySmall, color = p.textSecondary) }
-                }
-                Text(
-                    when (state) {
-                        dev.viko.listaanimes.ui.components.StreamingApps.State.INSTALLED -> t("Abrir no app")
-                        dev.viko.listaanimes.ui.components.StreamingApps.State.STORE -> t("Play Store")
-                        dev.viko.listaanimes.ui.components.StreamingApps.State.WEB -> t("Navegador")
-                    },
-                    style = MaterialTheme.typography.labelMedium, color = brand,
-                )
+    RowsCard(sorted) { l ->
+        val state = remember(l.site) { dev.viko.listaanimes.ui.components.StreamingApps.state(ctx, l.site) }
+        // Ícone: o do app instalado; senão, o que o AniList fornece para o site.
+        val appIcon = remember(l.site) {
+            dev.viko.listaanimes.ui.components.StreamingApps.installedIcon(ctx, l.site)?.let { d ->
+                runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull()
             }
         }
+        ExternalAppRow(
+            icon = appIcon, iconUrl = l.icon, letter = l.site.take(1),
+            name = l.site, detail = l.language?.let(::languageLabel),
+            action = when (state) {
+                dev.viko.listaanimes.ui.components.StreamingApps.State.INSTALLED -> t("Abrir no app")
+                dev.viko.listaanimes.ui.components.StreamingApps.State.STORE -> t("Play Store")
+                dev.viko.listaanimes.ui.components.StreamingApps.State.WEB -> t("Navegador")
+            },
+            bold = l.site in mine, onClick = { open(l) },
+        )
     }
 }
 
 /** "Ler no Komikku" etc.: só aparece se algum leitor com extensões estiver instalado. */
 @Composable
 private fun OpenInReader(media: Media) {
-    val p = AppTheme.palette
     val ctx = LocalContext.current
     val apps = remember(media.kind) { dev.viko.listaanimes.ui.components.ReaderApps.installed(ctx, media.kind) }
     if (apps.isEmpty()) return
     // Romaji costuma achar mais nas fontes; sem ele, o título que estiver.
     val query = media.titleRomaji ?: media.titleEnglish ?: media.titleNative ?: return
     SectionHeader(if (media.kind == MediaKind.ANIME) t("Assistir em") else t("Ler em"))
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.forEach { app ->
-            val icon = remember(app.pkg) {
-                dev.viko.listaanimes.ui.components.ReaderApps.icon(ctx, app)?.let { d -> runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull() }
-            }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.accent.copy(alpha = 0.10f))
-                    .pressable(onClick = { dev.viko.listaanimes.ui.components.ReaderApps.open(ctx, app, media.kind, query) })
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt), contentAlignment = Alignment.Center) {
-                    if (icon != null) androidx.compose.foundation.Image(icon, null, modifier = Modifier.fillMaxSize())
-                    else Text(app.name.take(1), style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(app.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(t("Busca por \"{0}\"", query), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                }
-                Text(t("Abrir no app"), style = MaterialTheme.typography.labelMedium, color = p.accent)
-            }
+    RowsCard(apps) { app ->
+        val icon = remember(app.pkg) {
+            dev.viko.listaanimes.ui.components.ReaderApps.icon(ctx, app)?.let { d -> runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull() }
         }
+        ExternalAppRow(
+            icon = icon, iconUrl = null, letter = app.name.take(1),
+            name = app.name, detail = t("Busca por \"{0}\"", query), action = t("Abrir no app"), bold = false,
+            onClick = { dev.viko.listaanimes.ui.components.ReaderApps.open(ctx, app, media.kind, query) },
+        )
     }
 }
 
