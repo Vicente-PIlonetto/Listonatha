@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -167,5 +169,66 @@ private fun AchievementCard(a: Achievement, modifier: Modifier) {
                 Text(if (a.maxed) "✓" else "${a.value}/$goal", style = Mono.style(11), color = p.textTertiary)
             }
         }
+    }
+}
+
+/**
+ * Aviso de conquista desbloqueada, dentro do app (como o da Steam, sem notificação do sistema):
+ * desce do topo, fica uns segundos e sobe. Várias de uma vez entram em fila.
+ */
+@Composable
+fun AchievementToastHost(unlocked: kotlinx.coroutines.flow.SharedFlow<List<Achievement>>) {
+    val queue = remember { androidx.compose.runtime.mutableStateListOf<Achievement>() }
+    LaunchedEffect(unlocked) { unlocked.collect { queue.addAll(it) } }
+    var current by remember { mutableStateOf<Achievement?>(null) }
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(queue.size, current) {
+        if (current == null && queue.isNotEmpty()) {
+            current = queue.removeAt(0)
+            visible = true
+            kotlinx.coroutines.delay(3800)
+            visible = false
+            kotlinx.coroutines.delay(400)
+            current = null
+        }
+    }
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = visible && current != null,
+            enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
+        ) {
+            current?.let { AchievementToast(it) }
+        }
+    }
+}
+
+@Composable
+private fun AchievementToast(a: Achievement) {
+    val l = look(a.id)
+    val col = tierColor(a)
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            .shadow(10.dp, shape)
+            .clip(shape)
+            .background(Color(0xFF1B1D22))
+            .border(1.dp, col.copy(alpha = 0.6f), shape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(col.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            Icon(l.icon, null, tint = col, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t("Conquista desbloqueada"), style = MaterialTheme.typography.labelSmall, color = Color(0xFFB9BDC6))
+            Text(l.title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
+            Text(
+                if (a.thresholds.size > 1) t("Nível {0}/{1}", a.level, a.thresholds.size) + " · " + l.goal(a.thresholds[a.level - 1]) else l.goal(a.thresholds.first()),
+                style = MaterialTheme.typography.bodySmall, color = col, maxLines = 1,
+            )
+        }
+        Icon(Icons.Outlined.EmojiEvents, null, tint = col, modifier = Modifier.size(22.dp))
     }
 }

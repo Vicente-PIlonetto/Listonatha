@@ -52,6 +52,11 @@ class AppContainer(private val context: Context) {
     private val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
     /** Exclusivos liberados para esta conta: selos do selos.json, ou tudo para a conta do desenvolvedor. */
     val myPerks = kotlinx.coroutines.flow.combine(selos.selosOf(myName), myName) { s, n -> dev.viko.listaanimes.domain.Perks.of(s, n) }
+    val achievements by lazy {
+        dev.viko.listaanimes.data.repo.AchievementWatcher(settings, social, activityHistory) {
+            kotlinx.coroutines.withTimeoutOrNull(3000) { myPerks.first() } ?: emptySet()
+        }
+    }
 
     fun isOnline(): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false

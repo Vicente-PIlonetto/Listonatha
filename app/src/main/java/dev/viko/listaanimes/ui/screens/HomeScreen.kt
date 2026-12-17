@@ -137,6 +137,7 @@ fun HomeScreen(nav: Nav) {
 
     Column(Modifier.fillMaxSize()) {
         TopBar(dev.viko.listaanimes.i18n.tc("tab", "Início")) {
+            dev.viko.listaanimes.ui.components.StreakFlame()
             IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
             IconButton(onClick = { nav.notifications() }) {
                 Box {

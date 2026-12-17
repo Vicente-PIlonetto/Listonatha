@@ -104,6 +104,11 @@ class MainActivity : ComponentActivity() {
                             AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
                         }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
+                        // Conquistas: verifica a cada sincronização e quando um segredo é achado; o aviso desce no topo.
+                        val lastSync by container.settings.lastSync.collectAsStateWithLifecycle(initialValue = 0L)
+                        androidx.compose.runtime.LaunchedEffect(lastSync) { if (lastSync > 0) container.achievements.refresh() }
+                        androidx.compose.runtime.LaunchedEffect(settings.eggsFound) { container.achievements.check() }
+                        dev.viko.listaanimes.ui.components.AchievementToastHost(container.achievements.unlocked)
                         // Atualização baixada com o app em segundo plano: ao voltar, abre a instalação.
                         val download by container.downloads.state.collectAsStateWithLifecycle()
                         androidx.compose.runtime.LaunchedEffect(download) {
@@ -115,7 +120,6 @@ class MainActivity : ComponentActivity() {
                             dev.viko.listaanimes.ui.components.IntroOverlay(
                                 supporter = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR in it && settings.introFull },
                                 onDone = { intro = false },
-                                // Abertura encomendada pelo #1 apoiador (a Poke); só existe nos builds com os sprites.
                                 // Liberada para todos pelo #1 apoiador; só existe nos builds com os sprites.
                                 poke = settings.introPoke &&
                                     androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(this@MainActivity) },

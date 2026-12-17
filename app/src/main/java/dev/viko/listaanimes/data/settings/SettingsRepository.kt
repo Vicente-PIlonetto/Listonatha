@@ -67,7 +67,8 @@ data class Settings(
     /** Apoiadores: abertura completa (true) ou só o contorno da Mimi piscando. */
     val introFull: Boolean = true,
     /** #1 apoiador (e dev): abertura da Poke no lugar da abertura completa. */
-    val introPoke: Boolean = true,
+    /** Desligada por padrão: liberada para todos, liga pelo tema da Poke ou pelo switch. */
+    val introPoke: Boolean = false,
     /** #1 apoiador (e dev): a Poke colorida piscando no carregamento, no lugar da silhueta. */
     val loaderPoke: Boolean = false,
     /** #1 apoiador: ícone da Poke no lançador (tem prioridade sobre os outros). */
@@ -154,6 +155,7 @@ class SettingsRepository(private val context: Context) {
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val eggsFound = stringSetPreferencesKey("eggs_found")
         val mascotPoke = booleanPreferencesKey("mascot_poke")
+        val achievementsSeen = stringSetPreferencesKey("achievements_seen")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
@@ -203,7 +205,7 @@ class SettingsRepository(private val context: Context) {
             iconMimi = p[K.iconMimi],
             iconColored = p[K.iconColored] ?: false,
             introFull = p[K.introFull] ?: true,
-            introPoke = p[K.introPoke] ?: true,
+            introPoke = p[K.introPoke] ?: false,
             loaderPoke = p[K.loaderPoke] ?: false,
             iconPoke = p[K.iconPoke] ?: false,
             coverColors = p[K.coverColors] ?: true,
@@ -292,6 +294,17 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
     suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v }
     suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v }
+    /** Níveis de conquista já avisados ("ANIME:3"); null = nunca registrado (primeira vez não avisa nada). */
+    suspend fun achievementsSeen(): Map<dev.viko.listaanimes.domain.AchievementId, Int>? =
+        context.dataStore.data.first()[K.achievementsSeen]?.mapNotNull { e ->
+            val (id, lv) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val a = runCatching { dev.viko.listaanimes.domain.AchievementId.valueOf(id) }.getOrNull() ?: return@mapNotNull null
+            a to (lv.toIntOrNull() ?: 0)
+        }?.toMap()
+
+    suspend fun setAchievementsSeen(m: Map<dev.viko.listaanimes.domain.AchievementId, Int>) =
+        context.dataStore.edit { it[K.achievementsSeen] = m.map { (k, v) -> "${k.name}:$v" }.toSet() }
+
     suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
     suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }

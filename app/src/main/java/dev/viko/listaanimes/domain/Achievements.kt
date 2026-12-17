@@ -81,6 +81,21 @@ object Achievements {
         Achievement(id, v, thresholds, level, thresholds.getOrNull(level))
     }
 
+    /**
+     * Sequência atual: dias seguidos com algo > 0 terminando hoje, ou ontem (o dia de hoje ainda não acabou,
+     * como no Duolingo: a chama só apaga se passar um dia inteiro sem nada).
+     */
+    fun currentStreak(days: Map<LocalDate, Int>, today: LocalDate): Int {
+        var d = if ((days[today] ?: 0) > 0) today else today.minusDays(1)
+        var n = 0
+        while ((days[d] ?: 0) > 0) { n++; d = d.minusDays(1) }
+        return n
+    }
+
+    /** Níveis que subiram desde [seen] (id -> nível). Conquista nova na lista conta a partir do nível 1. */
+    fun newlyUnlocked(now: List<Achievement>, seen: Map<AchievementId, Int>): List<Achievement> =
+        now.filter { it.level > (seen[it.id] ?: 0) }
+
     /** Maior sequência de dias seguidos com algo > 0. */
     fun longestStreak(days: Map<LocalDate, Int>): Int {
         val on = days.filterValues { it > 0 }.keys.sorted()
