@@ -7,6 +7,10 @@ package dev.viko.listaanimes.domain
 object Perks {
     private val DEVELOPERS = setOf("vyktorcorher")
 
-    fun of(selos: Set<Selo>, name: String?): Set<Selo> =
-        if (name?.lowercase() in DEVELOPERS) Selo.entries.toSet() else if (name == null) emptySet() else selos
+    /** O selo "dev" (selos.json) libera tudo; o nome fixo garante o mesmo antes de o selos.json carregar. */
+    fun of(selos: Set<Selo>, name: String?): Set<Selo> = when {
+        name == null -> emptySet()
+        Selo.DEV in selos || name.lowercase() in DEVELOPERS -> Selo.entries.toSet()
+        else -> selos
+    }
 }

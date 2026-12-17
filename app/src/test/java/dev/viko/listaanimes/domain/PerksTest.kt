@@ -15,6 +15,10 @@ class PerksTest {
         assertEquals(Selo.entries.toSet(), Perks.of(emptySet(), "vyktorcorher"))
     }
 
+    @Test fun devSeloUnlocksEverything() {
+        assertEquals(Selo.entries.toSet(), Perks.of(setOf(Selo.DEV), "outraconta"))
+    }
+
     @Test fun noAccountNoPerks() {
         assertEquals(emptySet<Selo>(), Perks.of(emptySet(), null))
     }

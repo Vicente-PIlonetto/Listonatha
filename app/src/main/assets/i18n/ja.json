@@ -752,6 +752,8 @@
  "Baixando… {0}% · {1} de {2} MB": "ダウンロード中… {0}% · {1} / {2} MB",
  "Baixando… {0} MB": "ダウンロード中… {0} MB",
  "Baixada e conferida. Toque em Instalar.": "ダウンロードと確認が完了しました。「インストール」をタップしてください。",
+ "Dev": "開発者",
+ "Tester": "テスター",
  "Notificações de teste": "テスト通知",
  "Episódio novo": "新しいエピソード",
  "Aviso do AniList": "AniListのお知らせ",

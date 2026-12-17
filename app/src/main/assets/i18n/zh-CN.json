@@ -752,6 +752,8 @@
  "Baixando… {0}% · {1} de {2} MB": "正在下载… {0}% · {1} / {2} MB",
  "Baixando… {0} MB": "正在下载… {0} MB",
  "Baixada e conferida. Toque em Instalar.": "已下载并验证。点按“安装”。",
+ "Dev": "开发者",
+ "Tester": "测试者",
  "Notificações de teste": "测试通知",
  "Episódio novo": "新剧集",
  "Aviso do AniList": "AniList 通知",

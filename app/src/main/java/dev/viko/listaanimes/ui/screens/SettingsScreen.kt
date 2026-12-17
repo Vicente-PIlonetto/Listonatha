@@ -1,6 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
@@ -176,7 +178,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                 SettingsCategory.ACCOUNT -> AccountsSection(onMessage = { message = it }, onLogout = { confirmLogout = true })
                 SettingsCategory.APPEARANCE -> {
                     Group(t("Tema")) {
-                        Options(ThemeMode.entries.map { it to it.label }, s.theme) { scope.launch { c.settings.setTheme(it) } }
+                        ThemePicker(s.theme, s.accent) { scope.launch { c.settings.setTheme(it) } }
                         if (Build.VERSION.SDK_INT >= 31) {
                             SwitchRow(t("Material You (cores do papel de parede)"), s.materialYou) { v -> scope.launch { c.settings.setMaterialYou(v) } }
                         }
@@ -185,22 +187,6 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         if (s.materialYou && Build.VERSION.SDK_INT >= 31) {
                             Text(t("A cor vem do papel de parede."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp))
                         } else Box(Modifier.padding(vertical = 12.dp)) { AccentPicker(s.accent) { a -> scope.launch { c.settings.setAccent(a) } } }
-                    }
-                    Group(t("Idioma")) {
-                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
-                        Options(
-                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
-                            chosenLang,
-                        ) { l ->
-                            if (l != chosenLang) {
-                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
-                                // Reabre o app no novo idioma.
-                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
-                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                                }
-                                Runtime.getRuntime().exit(0)
-                            }
-                        }
                     }
                     Group(t("Ícone do app")) {
                         val mimiIcon = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
@@ -236,6 +222,24 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                     Group(t("Idioma dos títulos")) {
                         Options(TitleLanguage.entries.map { it to it.label }, s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
+                    }
+                }
+                SettingsCategory.LANGUAGE -> {
+                    Group(null) {
+                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
+                        Options(
+                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
+                            chosenLang,
+                        ) { l ->
+                            if (l != chosenLang) {
+                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
+                                // Reabre o app no novo idioma.
+                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
+                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                                }
+                                Runtime.getRuntime().exit(0)
+                            }
+                        }
                     }
                 }
                 SettingsCategory.CONTENT -> ContentSection()
@@ -320,10 +324,56 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
     )
 }
 
+/** Escolha única em lista: o texto e uma marca na opção escolhida (sem pílulas). */
 @Composable
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEach { (v, label) -> Pill(label, v == selected, { onSelect(v) }) }
+    val p = AppTheme.palette
+    options.forEach { (v, label) ->
+        Row(
+            Modifier.fillMaxWidth().clickable { onSelect(v) }.padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), color = if (v == selected) p.text else p.textSecondary)
+            if (v == selected) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.accent, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** Tema em miniaturas lado a lado: o fundo, duas linhas de texto e a cor de destaque de cada um. */
+@Composable
+private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.settings.Accent, onSelect: (ThemeMode) -> Unit) {
+    val p = AppTheme.palette
+    data class Look(val bg: Long, val line: Long, val dark: Boolean)
+    fun look(m: ThemeMode) = when (m) {
+        ThemeMode.LIGHT -> Look(0xFFF6F4EF, 0xFF1F1D1A, false)
+        ThemeMode.DARK -> Look(0xFF161616, 0xFFECE8E1, true)
+        ThemeMode.OLED -> Look(0xFF000000, 0xFFECE8E1, true)
+        ThemeMode.SYSTEM -> Look(0xFF161616, 0xFFECE8E1, true)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ThemeMode.entries.forEach { m ->
+            val l = look(m); val sel = m == selected
+            Column(Modifier.weight(1f).clickable { onSelect(m) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val shape = RoundedCornerShape(8.dp)
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().height(72.dp).clip(shape)
+                        .border(if (sel) 2.dp else 1.dp, if (sel) p.accent else p.divider, shape),
+                ) {
+                    // "Sistema": metade clara, metade escura.
+                    if (m == ThemeMode.SYSTEM) Row(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFF6F4EF)))
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF161616)))
+                    } else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(l.bg)))
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        val lineColor = androidx.compose.ui.graphics.Color(if (m == ThemeMode.SYSTEM) 0xFF8A857D else l.line)
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor))
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.5f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor.copy(alpha = 0.5f)))
+                        androidx.compose.foundation.layout.Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(if (l.dark) accent.dark else accent.light)))
+                    }
+                }
+                Text(m.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.text else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
     }
 }
 
@@ -342,7 +392,7 @@ private fun openLinkSettings(ctx: android.content.Context) {
 private fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val p = AppTheme.palette
     // A linha inteira liga e desliga, não só o switch.
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(text, style = MaterialTheme.typography.bodyLarge)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -352,18 +402,18 @@ private fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onCha
     }
 }
 
-/** Grupo de opções num cartão arredondado, com título pequeno acima. */
+/**
+ * Grupo de opções: título pequeno em cinza e as linhas direto no fundo, como nas configurações do Android.
+ * Sem cartão nem cor no título (o visual de "blocos arredondados" parecia genérico).
+ */
 @Composable
 fun Group(title: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val p = AppTheme.palette
     if (title != null) Text(
-        title, style = MaterialTheme.typography.labelLarge, color = p.accent,
-        modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 6.dp),
-    ) else Spacer(Modifier.height(10.dp))
-    Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(vertical = 4.dp),
-        content = content,
-    )
+        title, style = MaterialTheme.typography.labelMedium, color = p.textTertiary,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
+    ) else Spacer(Modifier.height(12.dp))
+    Column(Modifier.fillMaxWidth(), content = content)
 }
 
 
@@ -397,6 +447,7 @@ enum class SettingsCategory(
     ACCOUNT("conta", t("Contas"), androidx.compose.material.icons.Icons.Outlined.AccountCircle),
     PROFILE("perfil", t("Personalizar perfil"), androidx.compose.material.icons.Icons.Outlined.Brush),
     APPEARANCE("aparencia", t("Aparência"), androidx.compose.material.icons.Icons.Outlined.Palette),
+    LANGUAGE("idioma", t("Idioma"), androidx.compose.material.icons.Icons.Outlined.Language),
     LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList),
     CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt),
     SCORES("notas", t("Sistemas de nota"), androidx.compose.material.icons.Icons.Outlined.StarOutline),
@@ -411,7 +462,7 @@ enum class SettingsCategory(
         /** [devTools]: as ferramentas de teste só aparecem depois dos 7 toques na versão. */
         fun groups(devTools: Boolean = false): List<Pair<String, List<SettingsCategory>>> = listOf(
             t("Conta") to listOf(ACCOUNT, PROFILE),
-            t("Geral") to listOf(APPEARANCE, LISTS, CONTENT, SCORES),
+            t("Geral") to listOf(APPEARANCE, LANGUAGE, LISTS, CONTENT, SCORES),
             t("Social e integrações") to listOf(SOCIAL, STREAMING, NOTIFICATIONS, BACKUP),
             t("App") to listOfNotNull(ABOUT, DEBUG.takeIf { devTools }),
         )
@@ -422,6 +473,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.ACCOUNT -> t("Trocar, adicionar ou sair")
     SettingsCategory.PROFILE -> t("Cor, banner e fundo animado")
     SettingsCategory.APPEARANCE -> listOf(s.theme.label, if (s.materialYou) t("Material You") else s.accent.label).joinToString(" · ")
+    SettingsCategory.LANGUAGE -> dev.viko.listaanimes.i18n.I18n.lang.nativeName
     SettingsCategory.LISTS -> listOf(if (s.gridLayout) t("Grade") else t("Lista"), s.titleLanguage.label).joinToString(" · ")
     SettingsCategory.CONTENT -> listOfNotNull(
         if (s.showAdult) t("18+ visível") else t("18+ oculto"),

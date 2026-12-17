@@ -5,12 +5,19 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** A ordem aqui é a ordem em que os selos aparecem no perfil. [special]: selo único, desenhado cheio (não só contornado). */
-enum class Selo(val key: String, val special: Boolean = false) {
+/**
+ * A ordem aqui é a ordem em que os selos aparecem no perfil. [special]: selo único, desenhado cheio (não só contornado).
+ * [visible] = false: não aparece no perfil, só libera algo (ex.: testers recebem as versões de teste).
+ */
+enum class Selo(val key: String, val special: Boolean = false, val visible: Boolean = true) {
+    /** Desenvolvedor: tem todos os exclusivos para poder testar. */
+    DEV("dev", special = true),
     APOIADOR_1("apoiador_1", special = true),
     EARLY_SUPPORTER("early_supporter", special = true),
     APOIADOR("apoiador"),
     EARLY_ADOPTER("early_adopter"),
+    /** Recebe as versões de teste (pré-releases) pelo atualizador do app. */
+    TESTER("tester", visible = false),
 }
 
 /** Selos por nome de usuário do AniList (sem diferenciar maiúsculas), lidos do selos.json do repositório. */
