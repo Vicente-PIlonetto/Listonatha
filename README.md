@@ -219,7 +219,7 @@ Listonatha only talks to AniList and, to look for updates, to the GitHub release
 
 ## Contributing
 
-Report a bug or suggest an idea through the [bugs and suggestions form](https://docs.google.com/forms/d/e/1FAIpQLSc26TWgYNmAipKGVZ875X4g4V3LERVB71CiCEg3-WG-nxAirw/viewform), no GitHub account needed. In the app: *Settings > About > Bugs and suggestions*. Each answer becomes a public [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues), and the form also lets you vote for ideas already planned. Leave your e-mail (optional, kept private) to hear back when your suggestion is approved or declined.
+Report a bug or suggest an idea through the [bugs and suggestions form](https://forms.gle/ZzUGQDPEDN75rBNh7), no GitHub account needed. In the app: *Settings > About > Bugs and suggestions*. Each answer becomes a public [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues), and the form also lets you vote for ideas already planned. Leave your e-mail (optional, kept private) to hear back when your suggestion is approved or declined.
 
 You can also open an [issue](https://github.com/Vicente-PIlonetto/Listonatha/issues/new/choose) directly; there are templates for bugs and ideas. For code or translations, see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). Translation files live in `app/src/main/assets/i18n/`.
 

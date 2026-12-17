@@ -200,7 +200,7 @@ private const val DEV_NAME = "Vicente Pilonetto"
 private const val DEV_URL = "https://github.com/Vicente-PIlonetto"
 private const val DEV_ANILIST = "VyKTorCorher"
 /** Formulário de bugs e melhorias: cada resposta vira uma issue (scripts/formularios/sugestoes.gs). */
-private const val FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc26TWgYNmAipKGVZ875X4g4V3LERVB71CiCEg3-WG-nxAirw/viewform"
+private const val FEEDBACK_URL = "https://forms.gle/ZzUGQDPEDN75rBNh7"
 
 private data class Lib(val name: String, val license: String, val url: String)
 
