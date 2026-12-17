@@ -1,9 +1,5 @@
 package dev.viko.listaanimes.ui.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,15 +60,18 @@ fun StreakFlame() {
     val tier = FlameTier.of(current)
     var open by remember { mutableStateOf(false) }
 
-    // A chama "respira" de leve enquanto está acesa.
-    val pulse by rememberInfiniteTransition(label = "flame").animateFloat(
-        1f, if (current > 0) 1.08f else 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse",
-    )
+    // Dois pulsos quando aparece ou quando a sequência muda, e depois para. Animar para sempre
+    // fazia o Início redesenhar 60 vezes por segundo parado, e o resto das animações travava.
+    val pulse = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(current) {
+        if (current <= 0) return@LaunchedEffect
+        repeat(2) { pulse.animateTo(1.12f, tween(260)); pulse.animateTo(1f, tween(320)) }
+    }
     Row(
         Modifier.clip(RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Flame(tier, 22.dp, Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse })
+        Flame(tier, 22.dp, Modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value })
         Spacer(Modifier.width(3.dp))
         Text("$current", style = Mono.style(15, androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (current > 0) Color(tier.color) else p.textTertiary)
     }
