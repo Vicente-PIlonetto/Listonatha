@@ -71,7 +71,7 @@ private fun Heatmap(days: Map<LocalDate, Int>, today: LocalDate, title: String, 
     val max = days.values.maxOrNull() ?: 0
     val shades = listOf(p.surfaceAlt, p.accent.copy(alpha = 0.3f), p.accent.copy(alpha = 0.5f), p.accent.copy(alpha = 0.75f), p.accent)
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = p.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = p.text, modifier = Modifier.padding(bottom = 8.dp))
         // 53 colunas × 7 linhas ocupando a largura toda.
         Canvas(Modifier.fillMaxWidth().aspectRatio(Heatmap.WEEKS / 7f)) {
             val cell = size.width / Heatmap.WEEKS
@@ -86,13 +86,13 @@ private fun Heatmap(days: Map<LocalDate, Int>, today: LocalDate, title: String, 
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Text(t("Menos"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary)
+            Text(t("Menos"), style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
             shades.forEach { s ->
-                Spacer(Modifier.width(3.dp))
-                Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(s))
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(s))
             }
-            Spacer(Modifier.width(4.dp))
-            Text(t("Mais"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary)
+            Spacer(Modifier.width(6.dp))
+            Text(t("Mais"), style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
         }
     }
 }

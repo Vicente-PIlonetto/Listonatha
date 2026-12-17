@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.FilterList
@@ -217,6 +219,20 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                         DropdownMenuItem(
                             text = { Text(it.label, color = if (it == sort) AppTheme.palette.accent else AppTheme.palette.text) },
                             onClick = { vm.setSort(it); sortMenu = false },
+                        )
+                    }
+                    // Aparência da lista, ali mesmo onde se olha para ela.
+                    androidx.compose.material3.HorizontalDivider(color = AppTheme.palette.divider)
+                    val sc = androidx.compose.runtime.rememberCoroutineScope()
+                    val lc = dev.viko.listaanimes.ui.nav.LocalContainer.current
+                    listOf(
+                        Triple(t("Cores das capas"), s.coverColors) { v: Boolean -> sc.launch { lc.settings.setCoverColors(v) } },
+                        Triple(t("Barra de progresso"), s.progressBar) { v: Boolean -> sc.launch { lc.settings.setProgressBar(v) } },
+                    ).forEach { (label, on, set) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            trailingIcon = { if (on) Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = AppTheme.palette.accent) },
+                            onClick = { set(!on) },
                         )
                     }
                 }

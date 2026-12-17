@@ -252,7 +252,7 @@ private fun FollowPart(n: Int?, label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         dev.viko.listaanimes.ui.components.AnimatedProgressText(n?.toString() ?: "–", dev.viko.listaanimes.ui.theme.Mono.style(14, androidx.compose.ui.text.font.FontWeight.SemiBold), p.text)
-        Text(" $label", style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        Text(" $label", style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, softWrap = false)
     }
 }
 
