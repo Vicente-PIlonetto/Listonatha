@@ -906,5 +906,12 @@
  "Enviar por email": "Envoyer par e-mail",
  "Relatório de erros": "Rapport d'erreurs",
  "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "Envoie par e-mail l'appareil, la version, le journal récent de l'app et la dernière erreur, s'il y en a. Vous voyez tout avant d'envoyer.",
- "Enviar relatório de erros": "Envoyer un rapport d'erreurs"
+ "Enviar relatório de erros": "Envoyer un rapport d'erreurs",
+ "tocar para escolher": "touchez pour choisir",
+ "Buscar na sua lista": "Chercher dans votre liste",
+ "{0} marcadas": "{0} cochées",
+ "Sua lista ainda está vazia.": "Votre liste est encore vide.",
+ "Não foi possível salvar.": "Impossible d'enregistrer.",
+ "gerenciar": "gérer",
+ "Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList.": "Regroupez vos œuvres à votre façon : « À revoir », « Favoris d'enfance »... Elles sont enregistrées sur votre AniList."
 }

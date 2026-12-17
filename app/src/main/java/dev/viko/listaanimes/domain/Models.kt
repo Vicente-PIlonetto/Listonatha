@@ -181,6 +181,13 @@ object CustomLists {
     /** Listas de uma obra depois de renomear; null quando a obra não está em [old] (não precisa reenviar). */
     fun renameIn(entryLists: List<String>?, old: String, new: String): List<String>? =
         entryLists?.takeIf { old in it }?.let { rename(it, old, new) }
+
+    /** Põe ([inside] = true) ou tira a obra da lista [name]; null quando nada muda. */
+    fun membership(entryLists: List<String>?, name: String, inside: Boolean): List<String>? {
+        val now = entryLists.orEmpty()
+        if ((name in now) == inside) return null
+        return if (inside) now + name else now - name
+    }
 }
 
 /** Os campos editáveis de uma entrada, enviados ao AniList (snapshot completo). */

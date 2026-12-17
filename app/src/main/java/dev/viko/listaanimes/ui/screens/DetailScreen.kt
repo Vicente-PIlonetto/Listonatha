@@ -212,7 +212,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         ready = true
     }
 
-    CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted) {
+    CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted, dev.viko.listaanimes.ui.components.LocalQuickEnter provides true) {
     LazyColumn(
         Modifier.fillMaxSize().drawBehind {
             drawRect(baseBg)
@@ -220,7 +220,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         },
         state = listState,
     ) {
-        item { Header(media, detail, coverKey ?: dev.viko.listaanimes.ui.components.coverKey("detail", media.id), listState, onBack = nav::back, onImage = { b -> media.coverLarge?.let { c -> nav.image(c, media.banner, b, "listonatha-${media.id}") } }) }
+        item { CompositionLocalProvider(dev.viko.listaanimes.ui.components.LocalQuickEnter provides false) { Header(media, detail, coverKey ?: dev.viko.listaanimes.ui.components.coverKey("detail", media.id), listState, onBack = nav::back, onImage = { b -> media.coverLarge?.let { c -> nav.image(c, media.banner, b, "listonatha-${media.id}") } }) } }
         error?.let { item { MessageBar(it) } }
         message?.let { item { MessageBar(it) } }
         if (ready) {
@@ -236,6 +236,10 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             )
             ScoreLine(entry, special, media, detail)
             NextEpisode(media)
+            // Listas personalizadas direto na obra: marcar/desmarcar grava na hora.
+            if (entry != null) Column(Modifier.padding(horizontal = 20.dp)) {
+                dev.viko.listaanimes.ui.components.CustomListsPicker(media.kind, entry.customLists) { vm.save(entry.withCustomLists(it), special) }
+            }
             Spacer(Modifier.height(8.dp))
         }
         item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }, onStudio = { nav.studio(it) }) }

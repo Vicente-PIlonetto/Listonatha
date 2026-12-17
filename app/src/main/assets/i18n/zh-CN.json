@@ -906,5 +906,12 @@
  "Enviar por email": "通过邮件发送",
  "Relatório de erros": "错误报告",
  "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "通过邮件发送设备、版本、应用近期日志和最近的错误（如有）。发送前可查看全部内容。",
- "Enviar relatório de erros": "发送错误报告"
+ "Enviar relatório de erros": "发送错误报告",
+ "tocar para escolher": "点按选择",
+ "Buscar na sua lista": "在你的列表中搜索",
+ "{0} marcadas": "已选 {0} 个",
+ "Sua lista ainda está vazia.": "你的列表还是空的。",
+ "Não foi possível salvar.": "无法保存。",
+ "gerenciar": "管理",
+ "Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList.": "按你的方式分组作品：“重温”、“童年最爱”……它们会保存在你的 AniList 中。"
 }

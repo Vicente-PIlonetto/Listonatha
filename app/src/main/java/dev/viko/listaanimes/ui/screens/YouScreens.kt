@@ -196,6 +196,7 @@ fun YouScreen(nav: Nav) {
                 }
             }
             item(key = "bio") { BioCard(profile) }
+            item(key = "cl") { dev.viko.listaanimes.ui.components.CustomListsSection(entries, profile) }
             val chars = profile?.favCharacters.orEmpty()
             if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }

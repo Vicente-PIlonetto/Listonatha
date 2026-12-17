@@ -113,6 +113,8 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
         // Espera dois quadros desenhados e um respiro: no começo o app ainda está abrindo e a animação engasgaria.
         androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
         delay(200)
+        // As abas são montadas por baixo neste começo parado; só então a animação anda (sem engasgar).
+        if (!controls) Warmup.await(900)
         var last = androidx.compose.runtime.withFrameNanos { it }
         while (true) {
             val now = androidx.compose.runtime.withFrameNanos { it }

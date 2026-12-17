@@ -906,5 +906,12 @@
  "Enviar por email": "Send by email",
  "Relatório de erros": "Error report",
  "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "Emails the device, the version, the app's recent log and the last error, if any. You see everything before sending.",
- "Enviar relatório de erros": "Send error report"
+ "Enviar relatório de erros": "Send error report",
+ "tocar para escolher": "tap to choose",
+ "Buscar na sua lista": "Search your list",
+ "{0} marcadas": "{0} selected",
+ "Sua lista ainda está vazia.": "Your list is still empty.",
+ "Não foi possível salvar.": "Couldn't save.",
+ "gerenciar": "manage",
+ "Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList.": "Group titles your way: \"Rewatch\", \"Childhood favorites\"... They're saved to your AniList."
 }

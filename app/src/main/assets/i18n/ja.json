@@ -906,5 +906,12 @@
  "Enviar por email": "メールで送信",
  "Relatório de erros": "エラーレポート",
  "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "端末、バージョン、アプリの最近のログ、直近のエラー（あれば）をメールで送ります。送信前に確認できます。",
- "Enviar relatório de erros": "エラーレポートを送信"
+ "Enviar relatório de erros": "エラーレポートを送信",
+ "tocar para escolher": "タップして選択",
+ "Buscar na sua lista": "リスト内を検索",
+ "{0} marcadas": "{0} 件選択",
+ "Sua lista ainda está vazia.": "リストはまだ空です。",
+ "Não foi possível salvar.": "保存できませんでした。",
+ "gerenciar": "管理",
+ "Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList.": "作品を自由にまとめましょう：「見直す」「子供の頃のお気に入り」…AniListに保存されます。"
 }

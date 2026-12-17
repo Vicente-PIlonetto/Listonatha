@@ -107,6 +107,8 @@ private fun OutlineIntro(onDone: () -> Unit) {
 
     LaunchedEffect(Unit) {
         if (noMotion) { enter.snapTo(1f); name.snapTo(1f); delay(700); finish(); return@LaunchedEffect }
+        // As abas são montadas por baixo antes da animação andar (sem engasgar).
+        Warmup.await(900)
         enter.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
         delay(260)
         repeat(2) { i ->
@@ -176,6 +178,7 @@ private fun SupporterIntro(onDone: () -> Unit) {
             letters.forEach { it.snapTo(1f) }; peek.snapTo(1f); hop.snapTo(1f)
             delay(600); finish(); return@LaunchedEffect
         }
+        Warmup.await(900)
         coroutineScope {
             letters.forEachIndexed { i, a -> launch { delay(150L + i * 70L); a.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f)) } }
             launch { delay(1050); peek.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }

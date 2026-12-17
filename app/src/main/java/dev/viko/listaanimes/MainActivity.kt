@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
                             if (download is dev.viko.listaanimes.domain.DownloadState.Ready) container.downloads.installIfPending()
                         }
                         var intro by androidx.compose.runtime.remember { mutableStateOf(!dev.viko.listaanimes.ui.components.IntroState.played) }
+                        androidx.compose.runtime.SideEffect { dev.viko.listaanimes.ui.components.Warmup.active = intro }
                         if (intro) {
                             val perks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
                             dev.viko.listaanimes.ui.components.IntroOverlay(

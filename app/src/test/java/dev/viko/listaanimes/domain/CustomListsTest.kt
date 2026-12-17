@@ -29,6 +29,15 @@ class CustomListsTest {
         assertNull(CustomLists.renameIn(null, "B", "Novo"))
     }
 
+    @Test fun membershipOnlyChangesWhenNeeded() {
+        assertEquals(listOf("A", "B"), CustomLists.membership(listOf("A"), "B", inside = true))
+        assertEquals(listOf("A"), CustomLists.membership(listOf("A", "B"), "B", inside = false))
+        assertEquals(listOf("B"), CustomLists.membership(null, "B", inside = true))
+        // Já está (ou já não está): nada a reenviar.
+        assertNull(CustomLists.membership(listOf("B"), "B", inside = true))
+        assertNull(CustomLists.membership(null, "B", inside = false))
+    }
+
     @Test fun checksNewNames() {
         val existing = listOf("Favoritos", "Rever")
         assertEquals(CustomLists.NameProblem.BLANK, CustomLists.check("  ", existing))

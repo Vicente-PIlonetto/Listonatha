@@ -279,6 +279,19 @@ class ListRepository(
         requestFlush()
     }
 
+    /** Deixa na lista [name] exatamente as obras [members] (só as entradas que mudam são enviadas). */
+    suspend fun setCustomListMembers(kind: MediaKind, name: String, members: Set<Int>) {
+        db.withTransaction {
+            db.entries().getAll(kind).forEach { e ->
+                val lists = dev.viko.listaanimes.domain.CustomLists.membership(e.customLists, name, e.mediaId in members) ?: return@forEach
+                val next = e.withCustomLists(lists)
+                db.entries().upsert(next)
+                queue.enqueueSave(EntryPatch.of(next))
+            }
+        }
+        requestFlush()
+    }
+
     /** Apaga a lista no AniList; as obras continuam na lista normal, só saem desta. */
     suspend fun deleteCustomList(kind: MediaKind, name: String) {
         setCustomListNames(kind, customListNames(kind) - name)

@@ -262,7 +262,7 @@ private fun Stepper(value: Int, max: Int?, onChange: (Int) -> Unit) {
  * [current] null = ainda não sincronizado com esta versão: mostra tudo desmarcado e só grava se a pessoa mexer.
  */
 @Composable
-private fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit) {
+fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit) {
     val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val p = AppTheme.palette
     val scope = androidx.compose.runtime.rememberCoroutineScope()
