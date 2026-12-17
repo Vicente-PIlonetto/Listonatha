@@ -37,5 +37,23 @@ class MigrationTest {
         db.query("SELECT COUNT(*) FROM progress_event").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
     }
 
+    @Test
+    fun migrate3To4KeepsDataAndAddsActivityHistory() {
+        helper.createDatabase(DB, 3).apply {
+            execSQL("INSERT INTO special_score (mediaId, position) VALUES (1, 3)")
+            execSQL("INSERT INTO progress_event (accountId, mediaId, kind, `from`, `to`, at) VALUES (7, 5, 'ANIME', 1, 2, 100)")
+            execSQL("INSERT INTO account_stash (accountId, kind, json) VALUES (8, 'specials', '[]')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB, 4, true, AppDatabase.MIGRATION_3_4)
+
+        db.query("SELECT position FROM special_score WHERE mediaId = 1").use { c -> c.moveToFirst(); assertEquals(3, c.getInt(0)) }
+        db.query("SELECT `to` FROM progress_event WHERE accountId = 7").use { c -> c.moveToFirst(); assertEquals(2, c.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM account_stash").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+        db.execSQL("INSERT INTO list_activity (id, accountId, mediaId, kind, status, progress, createdAt, total, duration, titleRomaji, titleEnglish, cover) VALUES (1, 7, 5, 'ANIME', 'watched episode', '1 - 3', 100, 12, 24, 'T', NULL, NULL)")
+        db.query("SELECT progress FROM list_activity WHERE id = 1").use { c -> c.moveToFirst(); assertEquals("1 - 3", c.getString(0)) }
+        db.query("SELECT COUNT(*) FROM activity_sync").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+    }
+
     private companion object { const val DB = "migration-test.db" }
 }
