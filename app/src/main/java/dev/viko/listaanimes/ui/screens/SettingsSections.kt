@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -285,8 +286,19 @@ fun AboutSection() {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         dev.viko.listaanimes.ui.components.MimiEgg(dev.viko.listaanimes.ui.components.MimiPose.SITTING, screenKey = "about", height = 88.dp)
     }
+    var reporting by remember { mutableStateOf(false) }
+    if (reporting) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        dev.viko.listaanimes.ui.components.ReportDialog(
+            title = t("Relatório de erros"),
+            intro = t("Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar."),
+            crash = dev.viko.listaanimes.data.CrashReporter.pending(ctx),
+            onDone = { reporting = false },
+        )
+    }
     Group(null) {
         LinkRow(t("Bugs e melhorias"), icon = Icons.Outlined.BugReport) { runCatching { uri.openUri(FEEDBACK_URL) } }
+        LinkRow(t("Enviar relatório de erros"), icon = Icons.Outlined.Email) { reporting = true }
         if (BuildConfig.REPO_URL.isNotBlank()) LinkRow(t("Código-fonte"), icon = Icons.Outlined.Code) { runCatching { uri.openUri(BuildConfig.REPO_URL) } }
         if (BuildConfig.DONATE_URL.isNotBlank()) LinkRow(t("Apoiar o projeto"), icon = Icons.Outlined.Favorite) { runCatching { uri.openUri(BuildConfig.DONATE_URL) } }
         dev.viko.listaanimes.ui.components.PixDonateRow()

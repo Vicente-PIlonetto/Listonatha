@@ -35,6 +35,8 @@ android {
         buildConfigField("String", "PIX_KEY", "\"${localProps.getProperty("PIX_KEY", "").trim()}\"")
         buildConfigField("String", "PIX_NAME", "\"${localProps.getProperty("PIX_NAME", "").trim()}\"")
         buildConfigField("String", "PIX_CITY", "\"${localProps.getProperty("PIX_CITY", "").trim()}\"")
+        // Para onde vão os relatórios de erro (local.properties, fora do repositório).
+        buildConfigField("String", "REPORT_EMAIL", "\"${localProps.getProperty("REPORT_EMAIL", "").trim()}\"")
         buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
         // Commit do build, mostrado nas ferramentas de teste ("unknown" fora de um repositório git).
         val gitCommit = runCatching {

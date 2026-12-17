@@ -898,5 +898,13 @@
  "Não foi possível salvar a exportação.": "エクスポートを保存できませんでした。",
  "Todos os seus dados": "すべてのデータ",
  "Um .zip com planilhas da lista, diário, reviews, favoritos e postagens, mais o backup do app. Abre no Excel e no Google Planilhas.": "リスト、日記、レビュー、お気に入り、投稿の表とアプリのバックアップを含む .zip。Excel や Google スプレッドシートで開けます。",
- "Exportar tudo (.zip)": "すべてエクスポート (.zip)"
+ "Exportar tudo (.zip)": "すべてエクスポート (.zip)",
+ "O app fechou inesperadamente": "アプリが予期せず終了しました",
+ "Quer mandar o relatório do erro para o desenvolvedor? Abre o seu app de email, e você vê tudo antes de enviar.": "エラーレポートを開発者に送りますか？メールアプリが開き、送信前に内容を確認できます。",
+ "O que você estava fazendo? (opcional)": "何をしていましたか？（任意）",
+ "Nenhum app de email encontrado.": "メールアプリが見つかりません。",
+ "Enviar por email": "メールで送信",
+ "Relatório de erros": "エラーレポート",
+ "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "端末、バージョン、アプリの最近のログ、直近のエラー（あれば）をメールで送ります。送信前に確認できます。",
+ "Enviar relatório de erros": "エラーレポートを送信"
 }

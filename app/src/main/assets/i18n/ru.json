@@ -898,5 +898,13 @@
  "Não foi possível salvar a exportação.": "Не удалось сохранить экспорт.",
  "Todos os seus dados": "Все ваши данные",
  "Um .zip com planilhas da lista, diário, reviews, favoritos e postagens, mais o backup do app. Abre no Excel e no Google Planilhas.": ".zip с таблицами списка, дневника, рецензий, избранного и постов плюс резервная копия приложения. Открывается в Excel и Google Таблицах.",
- "Exportar tudo (.zip)": "Экспортировать всё (.zip)"
+ "Exportar tudo (.zip)": "Экспортировать всё (.zip)",
+ "O app fechou inesperadamente": "Приложение неожиданно закрылось",
+ "Quer mandar o relatório do erro para o desenvolvedor? Abre o seu app de email, e você vê tudo antes de enviar.": "Отправить отчёт об ошибке разработчику? Откроется почтовое приложение, и вы увидите всё перед отправкой.",
+ "O que você estava fazendo? (opcional)": "Что вы делали? (необязательно)",
+ "Nenhum app de email encontrado.": "Почтовое приложение не найдено.",
+ "Enviar por email": "Отправить по почте",
+ "Relatório de erros": "Отчёт об ошибках",
+ "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "Отправляет по почте устройство, версию, недавний журнал приложения и последнюю ошибку, если была. Вы увидите всё перед отправкой.",
+ "Enviar relatório de erros": "Отправить отчёт об ошибках"
 }

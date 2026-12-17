@@ -3,4 +3,6 @@
     <cache-path name="compartilhar" path="compartilhar/" />
     <!-- APK baixado da atualização: plano B pelo instalador padrão quando a sessão do PackageInstaller falha. -->
     <cache-path name="atualizacao" path="update/" />
+    <!-- Relatório de erros anexado ao email. -->
+    <cache-path name="relatorio" path="relatorio/" />
 </paths>

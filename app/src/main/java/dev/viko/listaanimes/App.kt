@@ -20,6 +20,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        dev.viko.listaanimes.data.CrashReporter.install(this)
         dev.viko.listaanimes.i18n.I18n.init(this)
         container = AppContainer(this)
         Notifier.createChannels(this)

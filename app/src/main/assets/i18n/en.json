@@ -898,5 +898,13 @@
  "Não foi possível salvar a exportação.": "Couldn't save the export.",
  "Todos os seus dados": "All your data",
  "Um .zip com planilhas da lista, diário, reviews, favoritos e postagens, mais o backup do app. Abre no Excel e no Google Planilhas.": "A .zip with spreadsheets of your list, diary, reviews, favorites and posts, plus the app backup. Opens in Excel and Google Sheets.",
- "Exportar tudo (.zip)": "Export everything (.zip)"
+ "Exportar tudo (.zip)": "Export everything (.zip)",
+ "O app fechou inesperadamente": "The app closed unexpectedly",
+ "Quer mandar o relatório do erro para o desenvolvedor? Abre o seu app de email, e você vê tudo antes de enviar.": "Send the error report to the developer? It opens your email app, and you see everything before sending.",
+ "O que você estava fazendo? (opcional)": "What were you doing? (optional)",
+ "Nenhum app de email encontrado.": "No email app found.",
+ "Enviar por email": "Send by email",
+ "Relatório de erros": "Error report",
+ "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "Emails the device, the version, the app's recent log and the last error, if any. You see everything before sending.",
+ "Enviar relatório de erros": "Send error report"
 }

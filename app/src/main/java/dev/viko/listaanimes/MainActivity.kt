@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // O widget acompanha o que mudou com o app aberto.
         container.appScope.launch { dev.viko.listaanimes.widget.WatchingWidget.refresh(applicationContext) }
+        // Recriação (troca de claro/escuro ao escolher um tema): a tela volta pelo mesmo ícone, e desligá-lo
+        // agora derruba o app. O ícone muda no próximo onStop de verdade, quando a pessoa sai do app.
+        if (isChangingConfigurations) return
         latest?.let { s ->
             val ccl = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconCcl, earlyAdopter) ?: return@let
             val activeIsColor = s.iconMimi == null && runCatching { dev.viko.listaanimes.ui.AppIcon.activeIsColor(this) }.getOrDefault(false)
@@ -109,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.runtime.LaunchedEffect(lastSync) { if (lastSync > 0) container.achievements.refresh() }
                         androidx.compose.runtime.LaunchedEffect(settings.eggsFound) { container.achievements.check() }
                         dev.viko.listaanimes.ui.components.AchievementToastHost(container.achievements.unlocked)
+                        dev.viko.listaanimes.ui.components.CrashReportPrompt()
                         // Atualização baixada com o app em segundo plano: ao voltar, abre a instalação.
                         val download by container.downloads.state.collectAsStateWithLifecycle()
                         androidx.compose.runtime.LaunchedEffect(download) {

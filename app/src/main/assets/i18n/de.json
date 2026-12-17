@@ -898,5 +898,13 @@
  "Não foi possível salvar a exportação.": "Der Export konnte nicht gespeichert werden.",
  "Todos os seus dados": "Alle deine Daten",
  "Um .zip com planilhas da lista, diário, reviews, favoritos e postagens, mais o backup do app. Abre no Excel e no Google Planilhas.": "Ein .zip mit Tabellen deiner Liste, deines Tagebuchs, Reviews, Favoriten und Beiträge plus dem App-Backup. Öffnet sich in Excel und Google Tabellen.",
- "Exportar tudo (.zip)": "Alles exportieren (.zip)"
+ "Exportar tudo (.zip)": "Alles exportieren (.zip)",
+ "O app fechou inesperadamente": "Die App wurde unerwartet geschlossen",
+ "Quer mandar o relatório do erro para o desenvolvedor? Abre o seu app de email, e você vê tudo antes de enviar.": "Fehlerbericht an den Entwickler senden? Deine E-Mail-App öffnet sich, und du siehst alles vor dem Senden.",
+ "O que você estava fazendo? (opcional)": "Was hast du gerade gemacht? (optional)",
+ "Nenhum app de email encontrado.": "Keine E-Mail-App gefunden.",
+ "Enviar por email": "Per E-Mail senden",
+ "Relatório de erros": "Fehlerbericht",
+ "Manda por email o aparelho, a versão, o registro recente do app e o último erro, se houve. Você vê tudo antes de enviar.": "Sendet Gerät, Version, das aktuelle App-Protokoll und den letzten Fehler, falls vorhanden, per E-Mail. Du siehst alles vor dem Senden.",
+ "Enviar relatório de erros": "Fehlerbericht senden"
 }
