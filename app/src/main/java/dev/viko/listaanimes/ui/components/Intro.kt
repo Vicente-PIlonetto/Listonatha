@@ -52,7 +52,7 @@ import kotlin.math.sin
 /** A animação de abertura só toca quando o app é carregado na memória. */
 object IntroState { var played = false }
 
-private val Wordmark = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
+internal val Wordmark = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
 private const val WORD = "Listonatha"
 
 /** Estrelas fixas do tema escuro (x, y em fração da tela, raio em dp). */
@@ -67,7 +67,8 @@ private val STARS = listOf(
  * [supporter] null = ainda não se sabe (selos carregando): mostra só o fundo por até 300 ms e então decide, uma vez só.
  */
 @Composable
-fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit) {
+fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false) {
+    if (poke) { PokeIntro(onDone); return }
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(300); waited = true }
     var chosen by remember { mutableStateOf<Boolean?>(null) }

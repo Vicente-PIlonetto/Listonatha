@@ -42,7 +42,7 @@ enum class MimiPose(val drawable: Int) {
 }
 
 /**
- * A Mimi como easter egg: aparece em ~20% das vezes que a tela abre ([MimiRules]).
+ * A Mimi como easter egg: aparece em ~5% das vezes que a tela abre ([MimiRules]).
  * Tocou nela, ela se assusta, sai correndo para a borda mais próxima e não volta nesta tela até o app reabrir.
  */
 @Composable
