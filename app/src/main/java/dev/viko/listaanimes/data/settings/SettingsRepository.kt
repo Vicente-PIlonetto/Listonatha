@@ -26,13 +26,13 @@ enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")
 /** Cor de destaque: (claro, escuro). */
 @Serializable
 enum class Accent(val label: String, val light: Long, val dark: Long) {
-    TERRACOTA(t("Terracota"), 0xFFA4502F, 0xFFD98A66),
-    AZUL(t("Azul"), 0xFF2F6CA8, 0xFF6FAEE8),
-    VERDE(t("Verde"), 0xFF3B7A4C, 0xFF7CC08E),
-    ROSA(t("Rosa"), 0xFFAD4470, 0xFFE58AAE),
-    ROXO(t("Roxo"), 0xFF6A4CA6, 0xFFAD96E6),
-    AMBAR(t("Âmbar"), 0xFF94650F, 0xFFE2B252),
-    VERMELHO(t("Vermelho"), 0xFFB23A3A, 0xFFE88080),
+    TERRACOTA(t("Terracota"), 0xFFC0502A, 0xFFD98A66),
+    AZUL(t("Azul"), 0xFF1E6FCF, 0xFF6FAEE8),
+    VERDE(t("Verde"), 0xFF23893F, 0xFF7CC08E),
+    ROSA(t("Rosa"), 0xFFCC3A78, 0xFFE58AAE),
+    ROXO(t("Roxo"), 0xFF6E45D4, 0xFFAD96E6),
+    AMBAR(t("Âmbar"), 0xFFB07400, 0xFFE2B252),
+    VERMELHO(t("Vermelho"), 0xFFCF3030, 0xFFE88080),
     /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
     BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
 }

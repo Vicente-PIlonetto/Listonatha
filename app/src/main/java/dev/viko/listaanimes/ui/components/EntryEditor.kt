@@ -1,5 +1,11 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.Icons
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -161,6 +167,8 @@ fun EntryEditorSheet(
                 )
             }
 
+            CustomListsPicker(media.kind, e.customLists) { e = e.withCustomLists(it) }
+
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!isNew) TextButton(onClick = { confirmRemove = true }) { Text(t("Remover da lista"), color = p.textSecondary) }
@@ -247,3 +255,72 @@ private fun Stepper(value: Int, max: Int?, onChange: (Int) -> Unit) {
     }
     if (dialog) NumberDialog(t("Valor"), value, max?.takeIf { it > 0 }, { dialog = false }) { onChange(it); dialog = false }
 }
+
+
+/**
+ * Listas personalizadas da entrada: um chip por lista da conta (marcado = a obra está nela) e "Nova lista".
+ * [current] null = ainda não sincronizado com esta versão: mostra tudo desmarcado e só grava se a pessoa mexer.
+ */
+@Composable
+private fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit) {
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val p = AppTheme.palette
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }
+        .collectAsStateWithLifecycleCompat()
+    var created by remember { mutableStateOf(listOf<String>()) }
+    val names = ((if (kind == MediaKind.ANIME) profile?.animeCustomLists else profile?.mangaCustomLists).orEmpty() + created).distinct()
+    val on = current.orEmpty()
+    var creating by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Spacer(Modifier.height(18.dp))
+    Text(t("Listas personalizadas"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
+    Spacer(Modifier.height(8.dp))
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        names.forEach { n ->
+            val sel = n in on
+            androidx.compose.material3.FilterChip(
+                selected = sel,
+                onClick = { onChange(if (sel) on - n else on + n) },
+                label = { Text(n) },
+                leadingIcon = if (sel) ({ androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(selectedContainerColor = p.accent.copy(alpha = 0.18f), selectedLabelColor = p.text, selectedLeadingIconColor = p.accent),
+            )
+        }
+        androidx.compose.material3.AssistChip(
+            onClick = { creating = true; newName = ""; error = null },
+            label = { Text(t("Nova lista")) },
+            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Add, null, Modifier.size(16.dp)) },
+        )
+    }
+    if (creating) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { creating = false },
+        title = { Text(t("Nova lista")) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(newName, { newName = it.take(50) }, singleLine = true, placeholder = { Text(t("Nome da lista")) })
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp)) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = newName.isNotBlank(), onClick = {
+                val name = newName.trim()
+                scope.launch {
+                    runCatching { c.lists.setCustomListNames(kind, (names + name).distinct()) }
+                        .onSuccess { created = created + name; onChange((on + name).distinct()); creating = false }
+                        .onFailure { error = t("Não foi possível criar a lista agora. Precisa de internet.") }
+                }
+            }) { Text(t("Criar")) }
+        },
+        dismissButton = { TextButton(onClick = { creating = false }) { Text(t("Cancelar")) } },
+    )
+}
+
+@Composable
+private fun <T> kotlinx.coroutines.flow.Flow<T?>.collectAsStateWithLifecycleCompat(): androidx.compose.runtime.State<T?> =
+    collectAsStateWithLifecycle(initialValue = null)

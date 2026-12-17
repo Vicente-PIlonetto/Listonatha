@@ -849,5 +849,10 @@
  "Roxo, com a Poke na abertura, no ícone e no carregamento.": "Фиолетовая, с Поук в заставке, иконке и загрузке.",
  "A Poke se espreguiça na abertura.": "Поук потягивается в заставке.",
  "A Poke em pixel art como ícone do app. Muda quando você sai do app.": "Пиксельный Поук на иконке. Меняется после выхода из приложения.",
- "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Цветной Поук моргает при загрузке вместо силуэта."
+ "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Цветной Поук моргает при загрузке вместо силуэта.",
+ "Listas personalizadas": "Свои списки",
+ "Nova lista": "Новый список",
+ "Nome da lista": "Название списка",
+ "Criar": "Создать",
+ "Não foi possível criar a lista agora. Precisa de internet.": "Не удалось создать список. Нужен интернет."
 }

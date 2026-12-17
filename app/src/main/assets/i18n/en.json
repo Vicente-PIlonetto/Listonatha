@@ -849,5 +849,10 @@
  "Roxo, com a Poke na abertura, no ícone e no carregamento.": "Purple, with Poke in the intro, icon and loading.",
  "A Poke se espreguiça na abertura.": "Poke stretches in the intro.",
  "A Poke em pixel art como ícone do app. Muda quando você sai do app.": "Pixel-art Poke as the app icon. Changes when you leave the app.",
- "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Colored Poke blinks while loading, instead of the silhouette."
+ "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Colored Poke blinks while loading, instead of the silhouette.",
+ "Listas personalizadas": "Custom lists",
+ "Nova lista": "New list",
+ "Nome da lista": "List name",
+ "Criar": "Create",
+ "Não foi possível criar a lista agora. Precisa de internet.": "Couldn't create the list now. It needs internet."
 }

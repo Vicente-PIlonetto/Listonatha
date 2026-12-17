@@ -849,5 +849,10 @@
  "Roxo, com a Poke na abertura, no ícone e no carregamento.": "紫色，开场、图标和加载中都有 Poke。",
  "A Poke se espreguiça na abertura.": "Poke 在开场时伸懒腰。",
  "A Poke em pixel art como ícone do app. Muda quando você sai do app.": "像素风 Poke 作为图标，离开应用后生效。",
- "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "加载时由彩色 Poke 眨眼代替剪影。"
+ "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "加载时由彩色 Poke 眨眼代替剪影。",
+ "Listas personalizadas": "自定义列表",
+ "Nova lista": "新建列表",
+ "Nome da lista": "列表名称",
+ "Criar": "创建",
+ "Não foi possível criar a lista agora. Precisa de internet.": "暂时无法创建列表，需要联网。"
 }

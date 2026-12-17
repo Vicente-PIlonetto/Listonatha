@@ -29,8 +29,9 @@ fun coverTint(hex: String?, dark: Boolean, fallback: Color): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(argb, hsl)
     if (hsl[1] < 0.12f) return fallback // capa quase cinza: usa o destaque do tema
-    hsl[1] = hsl[1].coerceIn(0.40f, 0.85f)
-    hsl[2] = if (dark) hsl[2].coerceIn(0.62f, 0.75f) else hsl[2].coerceIn(0.32f, 0.42f)
+    // No claro, escurecer demais deixava a cor barrenta: mais saturação e um pouco mais de luz.
+    hsl[1] = if (dark) hsl[1].coerceIn(0.40f, 0.85f) else hsl[1].coerceIn(0.58f, 0.95f)
+    hsl[2] = if (dark) hsl[2].coerceIn(0.62f, 0.75f) else hsl[2].coerceIn(0.38f, 0.47f)
     return Color(ColorUtils.HSLToColor(hsl))
 }
 

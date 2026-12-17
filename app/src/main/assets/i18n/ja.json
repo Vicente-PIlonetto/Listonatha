@@ -849,5 +849,10 @@
  "Roxo, com a Poke na abertura, no ícone e no carregamento.": "パープル。オープニング、アイコン、読み込みにPoke。",
  "A Poke se espreguiça na abertura.": "オープニングでPokeが伸びをします。",
  "A Poke em pixel art como ícone do app. Muda quando você sai do app.": "ピクセルアートのPokeをアイコンに。アプリを離れると変わります。",
- "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "読み込み中、シルエットの代わりにカラーのPokeがまばたき。"
+ "A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "読み込み中、シルエットの代わりにカラーのPokeがまばたき。",
+ "Listas personalizadas": "カスタムリスト",
+ "Nova lista": "新しいリスト",
+ "Nome da lista": "リスト名",
+ "Criar": "作成",
+ "Não foi possível criar a lista agora. Precisa de internet.": "今はリストを作成できません。インターネットが必要です。"
 }

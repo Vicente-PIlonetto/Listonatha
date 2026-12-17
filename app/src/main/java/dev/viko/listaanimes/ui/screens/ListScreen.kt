@@ -310,6 +310,24 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                         }
                     }
                 }
+                // Listas personalizadas (só na minha lista): depois das de status, cada uma com as obras marcadas nela.
+                if (other == null) {
+                    val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
+                    customNames.forEach { name ->
+                        val group = filtered.filter { name in it.entry.customLists.orEmpty() }
+                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size) }
+                        items(group, key = { "c-$name-${it.entry.mediaId}" }) { row ->
+                            val k = dev.viko.listaanimes.ui.components.coverKey("list-c", row.entry.mediaId)
+                            EntryRow(
+                                entry = row.entry, media = row.media!!, special = row.special?.position,
+                                showScore = true, showPlusOne = false, coverKey = k,
+                                onClick = { nav.detail(row.entry.mediaId, k) },
+                                onIncrement = { vm.increment(row.entry.mediaId) },
+                                onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
