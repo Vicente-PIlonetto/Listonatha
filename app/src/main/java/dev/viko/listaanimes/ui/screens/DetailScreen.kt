@@ -70,6 +70,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.first
 import coil3.request.transformations
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.db.EntryWithMedia
@@ -198,6 +199,19 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val tinted = remember(tint, p) { p.tinted(tint, 0.10f) }
     val baseBg = p.background
 
+    // Durante a transição de abrir, só o cabeçalho (a capa voando, o título): o resto entra logo depois.
+    // Montar tudo no primeiro quadro custava 60–110 ms e travava o começo da animação.
+    // Saveable: ao voltar de outra tela para cá, já vem completo (e a rolagem volta ao lugar).
+    var ready by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val navAnim = dev.viko.listaanimes.ui.components.LocalNavAnimScope.current
+    LaunchedEffect(Unit) {
+        if (ready) return@LaunchedEffect
+        if (navAnim != null) kotlinx.coroutines.withTimeoutOrNull(450) {
+            androidx.compose.runtime.snapshotFlow { navAnim.transition.isRunning }.first { running -> !running }
+        }
+        ready = true
+    }
+
     CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted) {
     LazyColumn(
         Modifier.fillMaxSize().drawBehind {
@@ -209,6 +223,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         item { Header(media, detail, coverKey ?: dev.viko.listaanimes.ui.components.coverKey("detail", media.id), listState, onBack = nav::back, onImage = { b -> media.coverLarge?.let { c -> nav.image(c, media.banner, b, "listonatha-${media.id}") } }) }
         error?.let { item { MessageBar(it) } }
         message?.let { item { MessageBar(it) } }
+        if (ready) {
         item {
             Actions(
                 media = media, entry = entry, special = special,
@@ -270,6 +285,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             Text(t("Nenhuma review."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(horizontal = 20.dp))
         }
         item { Spacer(Modifier.height(32.dp)) }
+        } else item { Spacer(Modifier.height(480.dp)) }
     }
 
     if (editor && entry != null) EntryEditorSheet(

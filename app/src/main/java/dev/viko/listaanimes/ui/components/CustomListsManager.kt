@@ -45,8 +45,11 @@ private data class NameEdit(val from: String?, val text: String)
  * (os nomes ficam na conta), então precisa de internet. [counts] = obras em cada lista.
  */
 @Composable
-fun CustomListsManager(kind: MediaKind, counts: Map<String, Int>, onDismiss: () -> Unit) {
+fun CustomListsManager(kind: MediaKind, counts: Map<String, Int>? = null, onDismiss: () -> Unit) {
     val c = LocalContainer.current
+    // Sem contagem pronta (Início): conta pela lista no aparelho.
+    val entries by remember(kind) { c.lists.observe(kind) }.collectAsStateWithLifecycle(emptyList())
+    val counts = counts ?: entries.flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
     val p = AppTheme.palette
     val scope = rememberCoroutineScope()
     val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }

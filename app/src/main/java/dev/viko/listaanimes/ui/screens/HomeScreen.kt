@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.List
 import dev.viko.listaanimes.ui.components.pressable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -146,6 +147,7 @@ fun HomeScreen(nav: Nav) {
                 }
             }
             // Exibição da lista do início (as mesmas opções da tela de lista).
+            var manageLists by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             Box {
                 var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                 IconButton(onClick = { menu = true }) { Icon(androidx.compose.material.icons.Icons.Default.MoreVert, t("Mais opções")) }
@@ -157,7 +159,16 @@ fun HomeScreen(nav: Nav) {
                     androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Em grade")) }, trailingIcon = { check(s.gridLayout) }, onClick = { vm.toggleGrid(!s.gridLayout) })
                     androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Cores das capas")) }, trailingIcon = { check(s.coverColors) }, onClick = { sc.launch { lc.settings.setCoverColors(!s.coverColors) } })
                     androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("Barra de progresso")) }, trailingIcon = { check(s.progressBar) }, onClick = { sc.launch { lc.settings.setProgressBar(!s.progressBar) } })
+                    androidx.compose.material3.HorizontalDivider(color = pal.divider)
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { androidx.compose.material3.Text(t("Listas personalizadas")) },
+                        leadingIcon = { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null) },
+                        onClick = { menu = false; manageLists = true },
+                    )
                 }
+            }
+            if (manageLists) {
+                dev.viko.listaanimes.ui.components.CustomListsManager(kind, onDismiss = { manageLists = false })
             }
         }
         androidx.compose.animation.AnimatedVisibility(session == SessionState.EXPIRED || error != null || pending > 0) {

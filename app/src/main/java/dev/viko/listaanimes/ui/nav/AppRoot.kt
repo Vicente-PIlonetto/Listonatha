@@ -184,22 +184,36 @@ private fun isTab(e: NavBackStackEntry) = e.destination.route in tabRoutes
 
 private const val TAB_MS = 240
 
-// Transições: entre abas, só fade; para dentro, desliza com mola; voltar, o contrário.
-private val slideSpring = spring(dampingRatio = 0.9f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
-    if (isTab(initialState) && isTab(targetState)) {
-        // Entre abas a animação é feita no próprio conteúdo (veja screen()), sem camadas extras:
-        // aqui só mantém a transição viva pelo tempo da animação.
-        slideInVertically(tween(TAB_MS)) { 0 }
-    }
-    else slideInHorizontally(slideSpring) { it / 3 } + fadeIn(tween(200))
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition =
-    if (isTab(initialState) && isTab(targetState)) slideOutVertically(tween(TAB_MS)) { 0 }
-    else slideOutHorizontally(slideSpring) { -it / 8 } + fadeOut(tween(180))
+// Transições: entre abas, só fade; para dentro, desliza; voltar, o contrário. Duração fixa (tween):
+// as molas antigas só paravam a 1 px do fim e a volta parecia não acabar.
+private const val NAV_MS = 280
+private val navEase = androidx.compose.animation.core.FastOutSlowInEasing
+private val slide = tween<IntOffset>(NAV_MS, easing = navEase)
+
+/**
+ * Abrir ou voltar de uma obra: a capa voa entre as telas. Se a tela também deslizasse, a capa
+ * pousaria onde a tela ainda não chegou (ficava deslocada e depois pulava), então aqui é só fade e um zoom leve.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.coverFlight() =
+    initialState.destination.route?.startsWith("detail/") == true || targetState.destination.route?.startsWith("detail/") == true
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition = when {
+    // Entre abas a animação é feita no próprio conteúdo (veja screen()), sem camadas extras:
+    // aqui só mantém a transição viva pelo tempo da animação.
+    isTab(initialState) && isTab(targetState) -> slideInVertically(tween(TAB_MS)) { 0 }
+    coverFlight() -> fadeIn(tween(220, delayMillis = 40)) + androidx.compose.animation.scaleIn(tween(NAV_MS, easing = navEase), initialScale = 0.97f)
+    else -> slideInHorizontally(slide) { it / 3 } + fadeIn(tween(200))
+}
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition = when {
+    isTab(initialState) && isTab(targetState) -> slideOutVertically(tween(TAB_MS)) { 0 }
+    coverFlight() -> fadeOut(tween(200))
+    else -> slideOutHorizontally(slide) { -it / 8 } + fadeOut(tween(180))
+}
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
-    slideInHorizontally(slideSpring) { -it / 8 } + fadeIn(tween(200))
+    if (coverFlight()) fadeIn(tween(220)) else slideInHorizontally(slide) { -it / 8 } + fadeIn(tween(200))
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
-    slideOutHorizontally(slideSpring) { it / 3 } + fadeOut(tween(160))
+    if (coverFlight()) fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(NAV_MS, easing = navEase), targetScale = 0.97f)
+    else slideOutHorizontally(slide) { it / 3 } + fadeOut(tween(160))
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
