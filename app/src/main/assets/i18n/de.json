@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Installation fehlgeschlagen ({0}). Lade die Datei von der Versionsseite.",
  "Qual versão você quer baixar?": "Welche Version möchtest du?",
  "Estável {0}": "Stabil {0}",
- "Teste {0}": "Test {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "Neues vor allen anderen; kann Fehler haben.",
- "A versão que todo mundo usa.": "Die Version, die alle nutzen."
+ "A versão que todo mundo usa.": "Die Version, die alle nutzen.",
+ "Beta {0}": "Beta {0}"
 }

@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Установка не удалась ({0}). Скачайте файл со страницы версий.",
  "Qual versão você quer baixar?": "Какую версию скачать?",
  "Estável {0}": "Стабильная {0}",
- "Teste {0}": "Тестовая {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "Новое раньше всех; возможны ошибки.",
- "A versão que todo mundo usa.": "Версия, которой пользуются все."
+ "A versão que todo mundo usa.": "Версия, которой пользуются все.",
+ "Beta {0}": "Бета {0}"
 }

@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Formulário de bugs e melhorias (sem conta no GitHub)
-    url: https://docs.google.com/forms/d/e/1FAIpQLSc26TWgYNmAipKGVZ875X4g4V3LERVB71CiCEg3-WG-nxAirw/viewform
+    url: https://forms.gle/ZzUGQDPEDN75rBNh7
     about: Responda pelo formulário; ele abre a issue para você e avisa por e-mail quando houver resposta.
   - name: Problema com a sua conta ou dados do AniList
     url: https://anilist.co/forum/recent

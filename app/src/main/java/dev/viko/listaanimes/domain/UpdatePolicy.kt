@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 data class AppVersion(val major: Int, val minor: Int, val patch: Int, val pre: Int? = null) : Comparable<AppVersion> {
     override fun compareTo(other: AppVersion): Int =
         compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { it.pre ?: Int.MAX_VALUE })
-    override fun toString() = "$major.$minor.$patch" + (pre?.let { "-test$it" } ?: "")
+    override fun toString() = "$major.$minor.$patch" + (pre?.let { "-beta$it" } ?: "")
 
     companion object {
         private val pattern = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?(?:-(?:test|beta|rc)\.?(\d+))?$""")
