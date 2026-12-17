@@ -870,5 +870,13 @@
  "Estável {0}": "安定版 {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "誰よりも早く新機能。バグがあるかもしれません。",
  "A versão que todo mundo usa.": "みんなが使うバージョン。",
- "Beta {0}": "ベータ版 {0}"
+ "Beta {0}": "ベータ版 {0}",
+ "Não foi possível falar com o AniList agora. Precisa de internet.": "今はAniListに接続できません。インターネットが必要です。",
+ "Nenhuma lista ainda.": "まだリストはありません。",
+ "Renomear": "名前を変更",
+ "Renomear lista": "リスト名を変更",
+ "Já existe uma lista com esse nome.": "同じ名前のリストがすでにあります。",
+ "As obras desta lista vão junto para o nome novo.": "このリストの作品は新しい名前に移ります。",
+ "Apagar \"{0}\"?": "「{0}」を削除しますか？",
+ "A lista sai do seu AniList. As obras continuam na sua lista, só deixam de estar nesta.": "リストはAniListから削除されます。作品はリストに残り、このリストから外れるだけです。"
 }

@@ -870,5 +870,13 @@
  "Estável {0}": "Стабильная {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "Новое раньше всех; возможны ошибки.",
  "A versão que todo mundo usa.": "Версия, которой пользуются все.",
- "Beta {0}": "Бета {0}"
+ "Beta {0}": "Бета {0}",
+ "Não foi possível falar com o AniList agora. Precisa de internet.": "Сейчас не удалось связаться с AniList. Нужен интернет.",
+ "Nenhuma lista ainda.": "Пока нет списков.",
+ "Renomear": "Переименовать",
+ "Renomear lista": "Переименовать список",
+ "Já existe uma lista com esse nome.": "Список с таким названием уже есть.",
+ "As obras desta lista vão junto para o nome novo.": "Тайтлы из этого списка перейдут под новое название.",
+ "Apagar \"{0}\"?": "Удалить «{0}»?",
+ "A lista sai do seu AniList. As obras continuam na sua lista, só deixam de estar nesta.": "Список удалится из AniList. Тайтлы останутся в вашем списке, просто не в этом."
 }

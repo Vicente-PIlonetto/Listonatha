@@ -870,5 +870,13 @@
  "Estável {0}": "稳定版 {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "抢先体验新功能，可能有 bug。",
  "A versão que todo mundo usa.": "大家都在用的版本。",
- "Beta {0}": "测试版 {0}"
+ "Beta {0}": "测试版 {0}",
+ "Não foi possível falar com o AniList agora. Precisa de internet.": "暂时无法连接 AniList，需要网络。",
+ "Nenhuma lista ainda.": "还没有列表。",
+ "Renomear": "重命名",
+ "Renomear lista": "重命名列表",
+ "Já existe uma lista com esse nome.": "已有同名列表。",
+ "As obras desta lista vão junto para o nome novo.": "此列表中的作品会随新名称一起保留。",
+ "Apagar \"{0}\"?": "删除“{0}”？",
+ "A lista sai do seu AniList. As obras continuam na sua lista, só deixam de estar nesta.": "该列表会从你的 AniList 删除。作品仍在你的列表中，只是不再属于这个列表。"
 }

@@ -870,5 +870,13 @@
  "Estável {0}": "Estable {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "Novedades antes que nadie; puede tener errores.",
  "A versão que todo mundo usa.": "La versión que usa todo el mundo.",
- "Beta {0}": "Beta {0}"
+ "Beta {0}": "Beta {0}",
+ "Não foi possível falar com o AniList agora. Precisa de internet.": "No se pudo conectar con AniList ahora. Necesitas internet.",
+ "Nenhuma lista ainda.": "Aún no hay listas.",
+ "Renomear": "Renombrar",
+ "Renomear lista": "Renombrar lista",
+ "Já existe uma lista com esse nome.": "Ya existe una lista con ese nombre.",
+ "As obras desta lista vão junto para o nome novo.": "Los títulos de esta lista pasan al nombre nuevo.",
+ "Apagar \"{0}\"?": "¿Eliminar \"{0}\"?",
+ "A lista sai do seu AniList. As obras continuam na sua lista, só deixam de estar nesta.": "La lista se elimina de tu AniList. Los títulos siguen en tu lista, solo salen de esta."
 }

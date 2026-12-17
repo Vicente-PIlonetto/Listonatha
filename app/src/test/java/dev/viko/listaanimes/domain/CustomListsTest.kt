@@ -20,4 +20,22 @@ class CustomListsTest {
         assertNull(EntryPatch.of(e).customLists)
         assertEquals(listOf("A", "B"), EntryPatch.of(e.withCustomLists(listOf("A", "B", "A"))).customLists)
     }
+
+    @Test fun renameKeepsPositionAndOtherLists() {
+        assertEquals(listOf("A", "Novo", "C"), CustomLists.rename(listOf("A", "B", "C"), "B", " Novo "))
+        assertEquals(listOf("X", "Novo"), CustomLists.renameIn(listOf("X", "B"), "B", "Novo"))
+        // Obra fora da lista renomeada (ou ainda sem a informação): nada a reenviar.
+        assertNull(CustomLists.renameIn(listOf("X"), "B", "Novo"))
+        assertNull(CustomLists.renameIn(null, "B", "Novo"))
+    }
+
+    @Test fun checksNewNames() {
+        val existing = listOf("Favoritos", "Rever")
+        assertEquals(CustomLists.NameProblem.BLANK, CustomLists.check("  ", existing))
+        assertEquals(CustomLists.NameProblem.DUPLICATE, CustomLists.check("favoritos", existing))
+        assertEquals(CustomLists.NameProblem.TOO_LONG, CustomLists.check("x".repeat(51), existing))
+        assertNull(CustomLists.check("Comfort", existing))
+        // Renomear só mudando maiúsculas não conta como repetido.
+        assertNull(CustomLists.check("FAVORITOS", existing, except = "Favoritos"))
+    }
 }

@@ -469,10 +469,10 @@ fun headerHeight(portrait: Dp, fraction: Float): Dp {
 
 /** Cabeçalho de uma lista personalizada, no mesmo desenho do de status. */
 @Composable
-fun CustomListHeader(name: String, count: Int) {
+fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null) {
     val p = AppTheme.palette
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
