@@ -108,13 +108,17 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
         if (noMotion && !controls) { delay(900); finish(); return@LaunchedEffect }
         // Espera dois quadros desenhados e um respiro: no começo o app ainda está abrindo e a animação engasgaria.
         androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
-        delay(200)
-        // As abas são montadas por baixo neste começo parado; só então a animação anda (sem engasgar).
-        if (!controls) Warmup.await(900)
         var last = androidx.compose.runtime.withFrameNanos { it }
+        var held = 0f
         while (true) {
             val now = androidx.compose.runtime.withFrameNanos { it }
-            if (!paused) clock += (now - last) / 1_000_000f
+            // As abas são montadas por baixo enquanto ela anima: nesse tempo anda a 70%, e um quadro
+            // demorado só deixa a animação mais lenta (no máximo 34 ms por quadro), sem pular.
+            val warming = !controls && Warmup.active && !Warmup.done.value
+            var step = ((now - last) / 1_000_000f).coerceAtMost(34f) * (if (warming) 0.7f else 1f)
+            // Ainda aquecendo no fim: segura no troféu até 600 ms antes de sair.
+            if (warming && clock >= T_END && held < 600f) { held += step; step = 0f }
+            if (!paused) clock += step
             last = now
             if (clock >= T_END + EXIT_MS) { if (controls) clock = T_END else { finish(); break } }
         }
