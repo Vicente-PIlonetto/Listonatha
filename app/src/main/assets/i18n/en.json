@@ -751,5 +751,22 @@
  "Continuar em segundo plano": "Continue in background",
  "Baixando… {0}% · {1} de {2} MB": "Downloading… {0}% · {1} of {2} MB",
  "Baixando… {0} MB": "Downloading… {0} MB",
- "Baixada e conferida. Toque em Instalar.": "Downloaded and verified. Tap Install."
+ "Baixada e conferida. Toque em Instalar.": "Downloaded and verified. Tap Install.",
+ "Notificações de teste": "Test notifications",
+ "Episódio novo": "New episode",
+ "Aviso do AniList": "AniList notice",
+ "Notificação de teste do Listonatha": "Listonatha test notification",
+ "Download de atualização": "Update download",
+ "Limpar notificação de atualização": "Clear update notification",
+ "Abertura": "Intro",
+ "Ver a abertura curta": "Play the short intro",
+ "Ver a abertura completa (apoiadores)": "Play the full intro (supporters)",
+ "Informações": "Information",
+ "Exclusivos: {0}": "Exclusives: {0}",
+ "Desligar as ferramentas de teste": "Turn off test tools",
+ "Faltam {0} toques para as ferramentas de teste": "{0} more taps to the test tools",
+ "Ferramentas de teste liberadas": "Test tools unlocked",
+ "As ferramentas de teste já estão liberadas": "Test tools are already unlocked",
+ "Ferramentas de teste": "Test tools",
+ "Notificações, abertura e informações": "Notifications, intro and information"
 }

@@ -1,6 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.outlined.Forum
@@ -162,7 +163,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                 null -> {
                     // Categorias em grupos, cada uma com um resumo do que está escolhido.
                     var i = 0
-                    SettingsCategory.groups().forEach { (title, cats) ->
+                    SettingsCategory.groups(s.devTools).forEach { (title, cats) ->
                         Group(title) {
                             cats.forEach { k ->
                                 CategoryRow(k, summary(k, s), Modifier.enterAnimation(i++)) {
@@ -297,6 +298,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.ABOUT -> AboutSection()
+                SettingsCategory.DEBUG -> DebugSection()
                 SettingsCategory.PROFILE -> {}
             }
         }
@@ -402,14 +404,16 @@ enum class SettingsCategory(
     STREAMING("streaming", t("Meus serviços de streaming"), androidx.compose.material.icons.Icons.Outlined.LiveTv),
     NOTIFICATIONS("notificacoes", t("Notificações"), androidx.compose.material.icons.Icons.Outlined.Notifications),
     BACKUP("backup", t("Backup"), androidx.compose.material.icons.Icons.Outlined.CloudSync),
-    ABOUT("sobre", t("Sobre"), androidx.compose.material.icons.Icons.Outlined.Info);
+    ABOUT("sobre", t("Sobre"), androidx.compose.material.icons.Icons.Outlined.Info),
+    DEBUG("debug", t("Ferramentas de teste"), androidx.compose.material.icons.Icons.Outlined.BugReport);
 
     companion object {
-        fun groups(): List<Pair<String, List<SettingsCategory>>> = listOf(
+        /** [devTools]: as ferramentas de teste só aparecem depois dos 7 toques na versão. */
+        fun groups(devTools: Boolean = false): List<Pair<String, List<SettingsCategory>>> = listOf(
             t("Conta") to listOf(ACCOUNT, PROFILE),
             t("Geral") to listOf(APPEARANCE, LISTS, CONTENT, SCORES),
             t("Social e integrações") to listOf(SOCIAL, STREAMING, NOTIFICATIONS, BACKUP),
-            t("App") to listOf(ABOUT),
+            t("App") to listOfNotNull(ABOUT, DEBUG.takeIf { devTools }),
         )
     }
 }
@@ -429,6 +433,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial, s.notifyFriendsDone).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de {1} ligadas", it, 5) }
     SettingsCategory.BACKUP -> t("Exportar e importar")
     SettingsCategory.ABOUT -> t("Versão {0}", BuildConfig.VERSION_NAME)
+    SettingsCategory.DEBUG -> t("Notificações, abertura e informações")
 }
 
 @Composable

@@ -228,9 +228,32 @@ fun AboutSection() {
         ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(50.dp)) }
         Spacer(Modifier.height(12.dp))
         Text("Listonatha", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
+        // 7 toques na versão liberam as ferramentas de teste, como as opções do desenvolvedor do Android.
+        val c = LocalContainer.current
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val devOn = dev.viko.listaanimes.ui.components.LocalSettings.current.devTools
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var taps by remember { mutableStateOf(dev.viko.listaanimes.domain.DevTaps.State()) }
+        var toast by remember { mutableStateOf<android.widget.Toast?>(null) }
+        fun say(msg: String) {
+            toast?.cancel()
+            toast = android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
         Text(
             t("Versão {0}", BuildConfig.VERSION_NAME) + " (" + BuildConfig.VERSION_CODE + ") · " + (if (BuildConfig.DEBUG) "debug" else "release"),
             style = Mono.style(12), color = p.textSecondary,
+            modifier = Modifier.clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+            ) {
+                val (next, result) = dev.viko.listaanimes.domain.DevTaps.tap(taps, System.currentTimeMillis(), devOn)
+                taps = next
+                when (result) {
+                    is dev.viko.listaanimes.domain.DevTaps.Result.Remaining -> say(t("Faltam {0} toques para as ferramentas de teste", result.left))
+                    dev.viko.listaanimes.domain.DevTaps.Result.Enabled -> { say(t("Ferramentas de teste liberadas")); scope.launch { c.settings.setDevTools(true) } }
+                    dev.viko.listaanimes.domain.DevTaps.Result.AlreadyOn -> say(t("As ferramentas de teste já estão liberadas"))
+                    dev.viko.listaanimes.domain.DevTaps.Result.Nothing -> {}
+                }
+            },
         )
         Text(
             t("Compilado em {0}", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, dev.viko.listaanimes.i18n.I18n.locale).format(Date(BuildConfig.BUILD_TIME))),
