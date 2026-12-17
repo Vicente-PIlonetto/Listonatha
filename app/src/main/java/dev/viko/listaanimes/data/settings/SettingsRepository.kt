@@ -32,6 +32,8 @@ enum class Accent(val label: String, val light: Long, val dark: Long) {
     ROXO(t("Roxo"), 0xFF6A4CA6, 0xFFAD96E6),
     AMBAR(t("Âmbar"), 0xFF94650F, 0xFFE2B252),
     VERMELHO(t("Vermelho"), 0xFFB23A3A, 0xFFE88080),
+    /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
+    BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
 }
 
 @Serializable
