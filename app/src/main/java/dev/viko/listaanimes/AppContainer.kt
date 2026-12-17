@@ -39,6 +39,7 @@ class AppContainer(private val context: Context) {
     val backup = BackupManager(context, db, settings)
     val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
+    val activityHistory = dev.viko.listaanimes.data.repo.ActivityHistoryRepository(db, api, viewerId = { settings.viewerIdNow() })
     val updates = dev.viko.listaanimes.data.update.UpdateChecker(
         settings.updateCache, fetch = { dev.viko.listaanimes.data.update.fetchReleases() },
         // Versão fora do padrão (build local com sufixo) nunca pode travar o app: conta como a mais nova.
