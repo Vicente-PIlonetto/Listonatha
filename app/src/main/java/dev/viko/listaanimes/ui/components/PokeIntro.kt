@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,6 +62,15 @@ private val FRAMES = listOf(
 /** Quanto tempo (ms) cada quadro de [FRAMES] fica na tela. */
 private val HOLD = listOf(650L, 380L, 620L, 300L, 420L, 600L, 260L, 500L)
 
+/** Pixelify Sans (OFL, assets/licenses): letras em pixel, no mesmo estilo dos sprites. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private val PixelFont = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(
+        dev.viko.listaanimes.R.font.pixelify_sans, FontWeight.Bold,
+        variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(700)),
+    ),
+)
+
 private val BLUE = Color(0xFF2E6BFF)
 private val PINK = Color(0xFFFF4FA3)
 private val PURPLE = Color(0xFF7B3FE4)
@@ -79,6 +89,12 @@ fun PokeIntro(onDone: () -> Unit) {
         }
     }
     var frame by remember { mutableIntStateOf(0) }
+    var prev by remember { mutableIntStateOf(0) }
+    val blend = remember { Animatable(1f) }
+    // Respiração contínua: leve, só para a pixel art não ficar parada entre um quadro e outro.
+    val breath by androidx.compose.animation.core.rememberInfiniteTransition(label = "poke").animateFloat(
+        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath",
+    )
     val slide = remember { Animatable(0f) }
     val enter = remember { Animatable(0f) }
     val confetti = remember { Animatable(0f) }
@@ -91,12 +107,16 @@ fun PokeIntro(onDone: () -> Unit) {
             slide.snapTo(1f); enter.snapTo(1f); phrase.snapTo(1f); frame = 5
             delay(900); finish(); return@LaunchedEffect
         }
+        // Espera dois quadros desenhados e um respiro: no começo o app ainda está abrindo e a animação engasgaria.
+        androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
+        delay(250)
         coroutineScope {
             launch { slide.animateTo(1f, tween(520, easing = FastOutSlowInEasing)) }
             launch { delay(180); enter.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
             launch {
                 delay(300)
                 for (i in FRAMES.indices) {
+                    if (i > 0) { prev = frame; blend.snapTo(0f); launch { blend.animateTo(1f, tween(140, easing = LinearEasing)) } }
                     frame = i
                     if (FRAMES[i].startsWith("08_") && confetti.value == 0f) {
                         launch { confetti.animateTo(1f, tween(1900, easing = LinearEasing)) }
@@ -135,11 +155,6 @@ fun PokeIntro(onDone: () -> Unit) {
                 lineTo(w * (1.4f - s), h); lineTo(w * (1.4f - s) - w * 0.10f, h); close()
             }
             drawPath(band, PURPLE)
-            // Linhas de "velocidade" finas, como nos cartazes.
-            for (i in 0 until 7) {
-                val y = h * (0.12f + i * 0.13f)
-                drawRect(Color.White.copy(alpha = 0.10f), Offset(0f, y), Size(w * s, 2.dp.toPx()))
-            }
             val c = confetti.value
             if (c > 0f) {
                 val px = 6.dp.toPx()
@@ -151,19 +166,27 @@ fun PokeIntro(onDone: () -> Unit) {
             }
         }
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            val bmp = sprites.getValue(FRAMES[frame])
-            // Pixel art nítida: sem suavização ao ampliar 64 → 256 dp.
-            Image(
-                BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None), null,
-                modifier = Modifier.size(256.dp).graphicsLayer {
-                    alpha = enter.value
-                    translationY = (1f - enter.value) * 40.dp.toPx()
-                },
-            )
+            // Quadro anterior saindo e o novo entrando (140 ms), com a mesma respiração nos dois.
+            Box(Modifier.size(256.dp).graphicsLayer {
+                alpha = enter.value
+                translationY = (1f - enter.value) * 40.dp.toPx()
+                val b = breath
+                scaleY = 1f + 0.018f * b; scaleX = 1f - 0.008f * b
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.97f)
+            }) {
+                listOf(prev to { 1f - blend.value }, frame to { blend.value }).forEach { (i, a) ->
+                    val bmp = sprites.getValue(FRAMES[i])
+                    // Pixel art nítida: sem suavização ao ampliar 64 → 256 dp.
+                    Image(
+                        BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None), null,
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = a() },
+                    )
+                }
+            }
             Text(
                 t("Cuidado com os arranhões!"),
                 style = TextStyle(
-                    fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color.White,
+                    fontFamily = PixelFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Color.White,
                     textAlign = TextAlign.Center, shadow = Shadow(PURPLE, Offset(0f, 6f), 0f),
                 ),
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).graphicsLayer {
