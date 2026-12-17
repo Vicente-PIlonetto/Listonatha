@@ -127,12 +127,12 @@ fun PokeIntro(onDone: () -> Unit) {
             val w = size.width; val h = size.height; val s = slide.value
             drawRect(PINK)
             val blue = Path().apply {
-                moveTo(w * (1.6f - s), 0f); lineTo(w * 2f, 0f); lineTo(w * 2f, h); lineTo(w * (1.0f - s * 1.4f), h); close()
+                moveTo(w * (1.6f - s), 0f); lineTo(w * 2f, 0f); lineTo(w * 2f, h); lineTo(w * (1.4f - s), h); close()
             }
             drawPath(blue, BLUE)
             val band = Path().apply {
                 moveTo(w * (1.6f - s) - w * 0.10f, 0f); lineTo(w * (1.6f - s), 0f)
-                lineTo(w * (1.0f - s * 1.4f), h); lineTo(w * (1.0f - s * 1.4f) - w * 0.10f, h); close()
+                lineTo(w * (1.4f - s), h); lineTo(w * (1.4f - s) - w * 0.10f, h); close()
             }
             drawPath(band, PURPLE)
             // Linhas de "velocidade" finas, como nos cartazes.
