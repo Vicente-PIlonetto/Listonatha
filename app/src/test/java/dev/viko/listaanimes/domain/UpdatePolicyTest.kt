@@ -14,7 +14,9 @@ class UpdatePolicyTest {
         assertEquals(AppVersion(1, 5, 0), AppVersion.parse("v1.5.0"))
         assertEquals(AppVersion(1, 5, 0), AppVersion.parse("1.5.0"))
         assertEquals(AppVersion(1, 0, 0), AppVersion.parse("v1.0"))
-        assertNull(AppVersion.parse("v1.5.0-rc1"))
+        assertEquals(AppVersion(1, 6, 0, pre = 3), AppVersion.parse("v1.6.0-test3"))
+        assertEquals(AppVersion(1, 6, 0, pre = 2), AppVersion.parse("1.6.0-beta.2"))
+        assertNull(AppVersion.parse("v1.6.0-test"))
         assertNull(AppVersion.parse("lançamento"))
         assertNull(AppVersion.parse(""))
     }
@@ -79,5 +81,33 @@ class UpdatePolicyTest {
     @Test fun neverRequiredWithoutAnyApk() {
         val rels = listOf("v1.9.0", "v1.8.0", "v1.7.0", "v1.6.0").map { noApk(it) }
         assertTrue(UpdatePolicy.decide(AppVersion(1, 5, 0), rels) is UpdateDecision.Optional)
+    }
+
+    // Canal de testes: pré-releases só para quem tem o selo tester; nunca contam como "versões atrás".
+    private fun pre(vararg tags: String) = tags.map { ReleaseInfo(v(it), notes = "", apkUrl = "https://x/$it.apk", apkSize = 1, prerelease = true) }
+
+    @Test fun testBuildsSortBeforeTheirRelease() {
+        assertTrue(v("1.6.0-test1") < v("1.6.0-test2"))
+        assertTrue(v("1.6.0-test9") < v("1.6.0"))
+        assertTrue(v("1.6.0-test1") > v("1.5.2"))
+    }
+
+    @Test fun testerGetsNewerTestBuild() {
+        val d = UpdatePolicy.decide(v("1.5.2"), rel("1.5.2") + pre("1.6.0-test1"))
+        assertEquals(UpdateDecision.Optional(pre("1.6.0-test1").single(), behind = 0), d)
+    }
+
+    @Test fun testBuildsNeverForceAnUpdate() {
+        val d = UpdatePolicy.decide(v("1.0.0"), pre("1.1.0-test1", "1.2.0-test1", "1.3.0-test1", "1.4.0-test1"))
+        assertTrue(d is UpdateDecision.Optional)
+    }
+
+    @Test fun testerOnTestBuildMovesToTheRelease() {
+        val d = UpdatePolicy.decide(v("1.6.0-test3"), rel("1.6.0", "1.5.2") + pre("1.6.0-test3"))
+        assertEquals(UpdateDecision.Optional(rel("1.6.0").single(), behind = 1), d)
+    }
+
+    @Test fun olderTestBuildIsIgnored() {
+        assertEquals(UpdateDecision.UpToDate, UpdatePolicy.decide(v("1.6.0"), rel("1.6.0") + pre("1.6.0-test3")))
     }
 }

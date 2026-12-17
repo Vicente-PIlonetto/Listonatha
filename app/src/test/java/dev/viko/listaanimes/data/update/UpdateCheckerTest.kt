@@ -24,9 +24,10 @@ class UpdateCheckerTest {
     private var online = true
     private var remote = list("v1.5.0", "v1.4.4")
     private val cache = MemoryCache()
+    private var tester = false
     private fun checker(installed: String = "1.4.4") = UpdateChecker(
         cache, fetch = { fetches++; if (!online) throw java.io.IOException("offline"); remote },
-        installed = AppVersion.parse(installed)!!, now = { clock },
+        installed = AppVersion.parse(installed)!!, now = { clock }, tester = { tester },
     )
 
     @Test fun findsOptionalUpdate() = runTest {
@@ -100,5 +101,13 @@ class UpdateCheckerTest {
         online = true
         c.check(force = true)
         assertEquals(false, c.lastCheckFailed)
+    }
+
+    @Test fun onlyTestersAreOfferedTestBuilds() = runTest {
+        remote = "[" + release("v1.5.0") + "," + release("v1.6.0-test1").replace("\"prerelease\":false", "\"prerelease\":true") + "]"
+        assertEquals(UpdateDecision.UpToDate, checker("1.5.0").check())
+        tester = true
+        val d = checker("1.5.0").check()
+        assertTrue(d is UpdateDecision.Optional && d.latest.version == AppVersion.parse("1.6.0-test1"))
     }
 }

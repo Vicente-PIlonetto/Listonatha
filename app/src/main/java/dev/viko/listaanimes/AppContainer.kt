@@ -1,6 +1,7 @@
 package dev.viko.listaanimes
 
 import android.content.Context
+import kotlinx.coroutines.flow.first
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import dev.viko.listaanimes.data.api.AniListApi
@@ -43,6 +44,7 @@ class AppContainer(private val context: Context) {
         // Versão fora do padrão (build local com sufixo) nunca pode travar o app: conta como a mais nova.
         installed = dev.viko.listaanimes.domain.AppVersion.parse(BuildConfig.VERSION_NAME) ?: dev.viko.listaanimes.domain.AppVersion(Int.MAX_VALUE, 0, 0),
         now = { System.currentTimeMillis() / 1000 },
+        tester = { kotlinx.coroutines.withTimeoutOrNull(3000) { myPerks.first() }?.contains(dev.viko.listaanimes.domain.Selo.TESTER) == true },
     )
     val downloads = dev.viko.listaanimes.data.update.UpdateDownloads(context, appScope)
     /** Selos da conta logada (nome vem do perfil em cache). */
