@@ -854,5 +854,9 @@
  "Nova lista": "Новый список",
  "Nome da lista": "Название списка",
  "Criar": "Создать",
- "Não foi possível criar a lista agora. Precisa de internet.": "Не удалось создать список. Нужен интернет."
+ "Não foi possível criar a lista agora. Precisa de internet.": "Не удалось создать список. Нужен интернет.",
+ "Arraste e pince para enquadrar": "Двигайте и масштабируйте, чтобы кадрировать",
+ "Usar": "Использовать",
+ "Poke pelo app": "Поук в приложении",
+ "A Poke aparece nas telas no lugar da Mimi.": "Поук появляется вместо Мими."
 }

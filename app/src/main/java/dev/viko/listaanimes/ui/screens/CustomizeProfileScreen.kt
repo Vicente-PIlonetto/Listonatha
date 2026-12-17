@@ -93,29 +93,21 @@ fun CustomizeProfileScreen(nav: Nav) {
         catch (e: Exception) { t("Não foi possível mudar a cor no AniList. Tente de novo.") }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    ctx.contentResolver.openInputStream(uri)!!.use { input -> galleryBannerFile(ctx).outputStream().use { input.copyTo(it) } }
-                }.isSuccess
-            }
+    // A foto escolhida passa pelo enquadramento antes de virar banner ou foto de perfil.
+    var cropBanner by remember { mutableStateOf<android.net.Uri?>(null) }
+    var cropAvatar by remember { mutableStateOf<android.net.Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> cropBanner = uri }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> cropAvatar = uri }
+    cropBanner?.let { u ->
+        dev.viko.listaanimes.ui.components.ImageCropDialog(u, aspect = 2.1f, outWidth = 1600, target = galleryBannerFile(ctx)) { ok ->
+            cropBanner = null
             if (ok) { galleryVersion++; update(style.copy(bannerSource = BannerSource.GALLERY)) }
-            else message = t("Não foi possível usar essa imagem. Escolha outra.")
         }
     }
-
-    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    ctx.contentResolver.openInputStream(uri)!!.use { input ->
-                        dev.viko.listaanimes.ui.components.galleryAvatarFile(ctx).outputStream().use { input.copyTo(it) }
-                    }
-                }.isSuccess
-            }
+    cropAvatar?.let { u ->
+        dev.viko.listaanimes.ui.components.ImageCropDialog(u, aspect = 1f, outWidth = 640, target = dev.viko.listaanimes.ui.components.galleryAvatarFile(ctx)) { ok ->
+            cropAvatar = null
             if (ok) { galleryVersion++; update(style.copy(customAvatar = true)) }
-            else message = t("Não foi possível usar essa imagem. Escolha outra.")
         }
     }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current

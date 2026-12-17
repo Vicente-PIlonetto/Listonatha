@@ -854,5 +854,9 @@
  "Nova lista": "新しいリスト",
  "Nome da lista": "リスト名",
  "Criar": "作成",
- "Não foi possível criar a lista agora. Precisa de internet.": "今はリストを作成できません。インターネットが必要です。"
+ "Não foi possível criar a lista agora. Precisa de internet.": "今はリストを作成できません。インターネットが必要です。",
+ "Arraste e pince para enquadrar": "ドラッグとピンチで位置を調整",
+ "Usar": "使う",
+ "Poke pelo app": "アプリ内のPoke",
+ "A Poke aparece nas telas no lugar da Mimi.": "Mimiの代わりにPokeが登場します。"
 }

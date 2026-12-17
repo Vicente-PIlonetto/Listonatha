@@ -223,6 +223,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
                             SwitchRow(t("Abertura da Poke"), s.introPoke, sub = t("A Poke se espreguiça na abertura.")) { v -> scope.launch { c.settings.setIntroPoke(v) } }
                             SwitchRow(t("Ícone da Poke"), s.iconPoke, sub = t("A Poke em pixel art como ícone do app. Muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconPoke(v) } }
+                            SwitchRow(t("Poke pelo app"), s.mascotPoke, sub = t("A Poke aparece nas telas no lugar da Mimi.")) { v -> scope.launch { c.settings.setMascotPoke(v) } }
                             SwitchRow(t("Poke no carregamento"), s.loaderPoke, sub = t("A Poke colorida pisca enquanto carrega, no lugar da silhueta.")) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
                         }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {

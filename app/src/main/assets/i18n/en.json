@@ -854,5 +854,9 @@
  "Nova lista": "New list",
  "Nome da lista": "List name",
  "Criar": "Create",
- "Não foi possível criar a lista agora. Precisa de internet.": "Couldn't create the list now. It needs internet."
+ "Não foi possível criar a lista agora. Precisa de internet.": "Couldn't create the list now. It needs internet.",
+ "Arraste e pince para enquadrar": "Drag and pinch to frame it",
+ "Usar": "Use",
+ "Poke pelo app": "Poke around the app",
+ "A Poke aparece nas telas no lugar da Mimi.": "Poke shows up on screens instead of Mimi."
 }

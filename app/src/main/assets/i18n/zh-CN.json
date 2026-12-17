@@ -854,5 +854,9 @@
  "Nova lista": "新建列表",
  "Nome da lista": "列表名称",
  "Criar": "创建",
- "Não foi possível criar a lista agora. Precisa de internet.": "暂时无法创建列表，需要联网。"
+ "Não foi possível criar a lista agora. Precisa de internet.": "暂时无法创建列表，需要联网。",
+ "Arraste e pince para enquadrar": "拖动和缩放来调整取景",
+ "Usar": "使用",
+ "Poke pelo app": "应用里的 Poke",
+ "A Poke aparece nas telas no lugar da Mimi.": "Poke 代替 Mimi 出现在界面中。"
 }

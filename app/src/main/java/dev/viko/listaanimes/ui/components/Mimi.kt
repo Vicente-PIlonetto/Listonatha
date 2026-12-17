@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
@@ -67,8 +68,12 @@ fun MimiEgg(pose: MimiPose, screenKey: String, modifier: Modifier = Modifier, he
         startled -> R.drawable.mimi_startled
         else -> pose.drawable
     }
+    // Tema da Poke: ela no lugar da Mimi (sprites em pixel art, sem suavizar).
+    val pokeSprite = rememberPokeSprite(
+        when { running -> "05_espreguicando"; startled -> "06_espreguicando_bocejo"; pose == MimiPose.LYING -> "04_deitada_sonolenta"; else -> "07_sentada_sorrindo" },
+    )
     Image(
-        painterResource(drawable), null,
+        pokeSprite ?: painterResource(drawable), null,
         modifier = modifier.height(height)
             .onGloballyPositioned { centerX = it.positionInWindow().x + it.size.width / 2f }
             .graphicsLayer {
@@ -103,4 +108,16 @@ fun NotFoundState(text: String, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp),
         )
     }
+}
+
+
+/** Sprite da Poke de assets/secret/poke quando o tema dela está ligado; null = usa a Mimi (ou build sem os sprites). */
+@Composable
+fun rememberPokeSprite(name: String): androidx.compose.ui.graphics.painter.Painter? {
+    if (!LocalSettings.current.mascotPoke) return null
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bmp = remember(name) {
+        runCatching { ctx.assets.open("secret/poke/$name.png").use { android.graphics.BitmapFactory.decodeStream(it).asImageBitmap() } }.getOrNull()
+    } ?: return null
+    return remember(bmp) { androidx.compose.ui.graphics.painter.BitmapPainter(bmp, filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
 }

@@ -80,6 +80,8 @@ data class Settings(
     val mimiEggs: Boolean = true,
     /** Easter eggs já achados neste aparelho ([dev.viko.listaanimes.domain.Egg]). */
     val eggsFound: Set<String> = emptySet(),
+    /** A Poke aparece pelo app no lugar da Mimi (tema da Poke). */
+    val mascotPoke: Boolean = false,
     /** Ferramentas de teste liberadas (7 toques na versão, tela Sobre). Não vai no backup. */
     val devTools: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
@@ -151,6 +153,7 @@ class SettingsRepository(private val context: Context) {
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val eggsFound = stringSetPreferencesKey("eggs_found")
+        val mascotPoke = booleanPreferencesKey("mascot_poke")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
@@ -207,6 +210,7 @@ class SettingsRepository(private val context: Context) {
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
             eggsFound = p[K.eggsFound] ?: emptySet(),
+            mascotPoke = p[K.mascotPoke] ?: false,
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
@@ -265,6 +269,7 @@ class SettingsRepository(private val context: Context) {
         it[K.introPoke] = l.poke
         it[K.loaderPoke] = l.poke
         it[K.iconPoke] = l.poke
+        it[K.mascotPoke] = l.poke
         it[K.mimiEggs] = l.mimiEggs
         if (l.mimiIcon) it[K.iconMimi] = true
         else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
@@ -287,6 +292,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
     suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v }
     suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v }
+    suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
     suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
