@@ -427,22 +427,38 @@ fun Group(title: String?, content: @Composable androidx.compose.foundation.layou
 
 
 /** Bolinhas com as cores de destaque; a escolhida ganha um anel. */
+/**
+ * Cor de destaque como uma cartela de tinta: uma faixa contínua, cada cor um pedaço; a escolhida ganha um ✓
+ * e o nome aparece uma vez embaixo (no lugar de bolinhas com nome embaixo de cada uma).
+ */
 @Composable
 private fun AccentPicker(selected: dev.viko.listaanimes.data.settings.Accent, onPick: (dev.viko.listaanimes.data.settings.Accent) -> Unit) {
     val dark = AppTheme.palette.background.luminance() < 0.5f
     val p = AppTheme.palette
-    FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        dev.viko.listaanimes.data.settings.Accent.entries.forEach { a ->
-            val color = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
-            val sel = a == selected
-            val ring by androidx.compose.animation.core.animateDpAsState(if (sel) 2.dp else 0.dp, label = "ring")
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onPick(a) }) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp))) {
+            dev.viko.listaanimes.data.settings.Accent.entries.forEach { a ->
+                val color = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
+                val sel = a == selected
+                val grow by androidx.compose.animation.core.animateFloatAsState(if (sel) 1.6f else 1f, label = "grow")
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(36.dp).border(ring, p.text, androidx.compose.foundation.shape.CircleShape).padding(5.dp)
-                        .background(color, androidx.compose.foundation.shape.CircleShape),
-                )
-                Text(a.label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.text else p.textTertiary, modifier = Modifier.padding(top = 4.dp))
+                    Modifier.weight(grow).fillMaxSize().background(color).clickable { onPick(a) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (sel) androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Filled.Check, a.label,
+                        tint = if (color.luminance() > 0.55f) androidx.compose.ui.graphics.Color(0xFF111111) else androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(selected.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                "#%06X".format((if (dark) selected.dark else selected.light) and 0xFFFFFF),
+                style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = p.textTertiary,
+            )
         }
     }
 }
