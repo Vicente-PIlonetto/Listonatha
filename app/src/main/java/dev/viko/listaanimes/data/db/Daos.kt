@@ -83,6 +83,7 @@ interface ReviewDao {
     @Query("DELETE FROM review WHERE mine = 1") suspend fun clearMine()
     @Transaction
     @Query("SELECT * FROM review WHERE mine = 1 ORDER BY updatedAt DESC") fun observeMine(): Flow<List<ReviewWithMedia>>
+    @Transaction @Query("SELECT * FROM review WHERE mine = 1 ORDER BY createdAt") suspend fun mineAll(): List<ReviewWithMedia>
     @Query("SELECT * FROM review WHERE mine = 1 AND mediaId = :mediaId LIMIT 1") fun observeMineFor(mediaId: Int): Flow<ReviewEntity?>
     @Query("SELECT * FROM review WHERE mine = 1 AND mediaId = :mediaId LIMIT 1") suspend fun mineFor(mediaId: Int): ReviewEntity?
     @Query("SELECT * FROM review WHERE mediaId = :mediaId AND mine = 0 ORDER BY rating DESC") fun observeOthers(mediaId: Int): Flow<List<ReviewEntity>>
@@ -154,6 +155,7 @@ interface ProgressEventDao {
     @Insert suspend fun insert(e: ProgressEvent): Long
     @Query("SELECT * FROM progress_event WHERE accountId = :accountId AND mediaId = :mediaId ORDER BY at DESC, id DESC")
     fun forMedia(accountId: Int, mediaId: Int): Flow<List<ProgressEvent>>
+    @Query("SELECT * FROM progress_event WHERE accountId = :accountId ORDER BY at, id") suspend fun allFor(accountId: Int): List<ProgressEvent>
 }
 
 @Dao
@@ -163,6 +165,7 @@ interface ListActivityDao {
     suspend fun between(accountId: Int, from: Long, to: Long): List<ListActivityEntity>
     @Query("SELECT * FROM list_activity WHERE accountId = :accountId AND mediaId = :mediaId ORDER BY createdAt, id")
     suspend fun forMedia(accountId: Int, mediaId: Int): List<ListActivityEntity>
+    @Query("SELECT * FROM list_activity WHERE accountId = :accountId ORDER BY createdAt, id") suspend fun allFor(accountId: Int): List<ListActivityEntity>
     @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") suspend fun state(accountId: Int): ActivitySyncState?
     @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") fun observeState(accountId: Int): Flow<ActivitySyncState?>
     @Upsert suspend fun putState(s: ActivitySyncState)
