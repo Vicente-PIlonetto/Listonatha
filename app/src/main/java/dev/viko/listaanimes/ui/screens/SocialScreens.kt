@@ -711,8 +711,8 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     2 -> item { ProfileList(vm, nav) }
                     3 -> item { if (vm.secret) EmptyState(t("Nenhuma review.")) else ProfileReviews(reviews, nav, mine = pr.id == me) }
                     4 -> item {
-                        if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
-                        if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
+                        if (pr.favAnime.isNotEmpty()) { SectionHeader(t("Animes favoritos"), pr.favAnime.size, action2 = t("Ver todos"), onAction2 = { nav.favMedia(pr.id, anime = true) }); PosterRow(pr.favAnime, "pfa${pr.id}") { m, k -> nav.detail(m.id, k) } }
+                        if (pr.favManga.isNotEmpty()) { SectionHeader(t("Mangás favoritos"), pr.favManga.size, action2 = t("Ver todos"), onAction2 = { nav.favMedia(pr.id, anime = false) }); PosterRow(pr.favManga, "pfm${pr.id}") { m, k -> nav.detail(m.id, k) } }
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size, action2 = t("Ver todos"), onAction2 = { nav.favCharacters(pr.id) }); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }

@@ -54,6 +54,13 @@ class SocialRepository(private val api: AniListApi) {
         )
     }
 
+    suspend fun favMedia(userId: Int, anime: Boolean, page: Int): Paged<Media> {
+        val f = api.run(api.apollo.query(dev.viko.listaanimes.graphql.FavMediaQuery(userId = userId, page = page, anime = anime))).User?.favourites
+        val nodes = if (anime) f?.anime?.nodes?.map { it?.mediaCore } else f?.manga?.nodes?.map { it?.mediaCore }
+        val next = if (anime) f?.anime?.pageInfo?.hasNextPage else f?.manga?.pageInfo?.hasNextPage
+        return Paged(nodes.orEmpty().mapNotNull { it?.toMedia() }, next == true)
+    }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,

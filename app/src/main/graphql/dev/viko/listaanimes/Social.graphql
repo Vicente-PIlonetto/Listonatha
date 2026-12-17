@@ -174,3 +174,19 @@ query FavCharacters($userId: Int!, $page: Int!) {
     }
   }
 }
+
+# Todos os animes (ou mangás) favoritos de alguém, para a grade do perfil.
+query FavMedia($userId: Int!, $page: Int!, $anime: Boolean!) {
+  User(id: $userId) {
+    favourites {
+      anime(page: $page, perPage: 25) @include(if: $anime) {
+        pageInfo { hasNextPage }
+        nodes { ...mediaCore }
+      }
+      manga(page: $page, perPage: 25) @skip(if: $anime) {
+        pageInfo { hasNextPage }
+        nodes { ...mediaCore }
+      }
+    }
+  }
+}

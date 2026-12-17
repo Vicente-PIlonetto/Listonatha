@@ -213,12 +213,12 @@ fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: M
             alpha = if (refreshing) 1f else frac.coerceIn(0f, 1f)
             val sc = if (refreshing) 1f else 0.6f + 0.4f * frac.coerceIn(0f, 1f)
             scaleX = sc; scaleY = sc
-        }.size(48.dp),
+        }.size(60.dp),
         contentAlignment = Alignment.Center,
     ) {
         // Só a gatinha, sem círculo em volta: piscando ao carregar; puxando, aparece aos poucos com os olhos abertos.
-        if (refreshing) CatLoader(size = 44.dp)
-        else CatLoader(size = 44.dp, blink = false)
+        if (refreshing) CatLoader(size = 56.dp)
+        else CatLoader(size = 56.dp, blink = false)
     }
 }
 

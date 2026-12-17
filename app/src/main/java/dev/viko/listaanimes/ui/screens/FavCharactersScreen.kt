@@ -81,7 +81,47 @@ fun FavCharactersScreen(nav: Nav, userId: Int) {
             items(shown, key = { it.id }) { ch -> CharacterCard(ch) { nav.character(ch.id) } }
             if (loading) item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    dev.viko.listaanimes.ui.components.CatLoader(size = 40.dp)
+                    dev.viko.listaanimes.ui.components.CatLoader(size = 56.dp)
+                }
+            }
+        }
+    }
+}
+
+/** Todos os animes ou mangás favoritos de alguém, na mesma grade dos personagens. */
+@Composable
+fun FavMediaScreen(nav: Nav, userId: Int, anime: Boolean) {
+    val vm = appViewModel(key = "favMedia-$userId-$anime") { PagedViewModel<dev.viko.listaanimes.domain.Media> { page -> it.social.favMedia(userId, anime, page) } }
+    LaunchedEffect(Unit) { vm.start() }
+    val items by vm.items.collectAsStateWithLifecycle()
+    val loading by vm.loading.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
+    val st = dev.viko.listaanimes.ui.components.LocalSettings.current
+    // Respeita 18+ e gêneros bloqueados, como nas fileiras.
+    val shown = items.filter { m -> (st.showAdult || !m.isAdult) && m.genres.none { it in st.blockedGenres } }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val grid = rememberLazyGridState()
+    val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 } }
+    LaunchedEffect(grid) { snapshotFlow { nearEnd }.distinctUntilChanged().filter { it }.collect { vm.nextPage() } }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar(if (anime) t("Animes favoritos") else t("Mangás favoritos"), onBack = nav::back)
+        error?.let { MessageBar(it, t("Tentar de novo")) { vm.refresh() } }
+        if (!loading && shown.isEmpty() && error == null) EmptyState(t("Nenhum favorito."))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (landscape) 4 else 3),
+            state = grid,
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(shown, key = { it.id }) { m ->
+                GridCard(m.coverLarge ?: m.coverMedium, m.title(st.titleLanguage)) { nav.detail(m.id, null) }
+            }
+            if (loading) item(span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    dev.viko.listaanimes.ui.components.CatLoader(size = 56.dp)
                 }
             }
         }
@@ -89,16 +129,19 @@ fun FavCharactersScreen(nav: Nav, userId: Int) {
 }
 
 @Composable
-private fun CharacterCard(ch: FavCharacter, onClick: () -> Unit) {
+private fun CharacterCard(ch: FavCharacter, onClick: () -> Unit) = GridCard(ch.image, ch.name, onClick)
+
+@Composable
+private fun GridCard(image: String?, name: String, onClick: () -> Unit) {
     val p = AppTheme.palette
     Box(Modifier.fillMaxWidth().aspectRatio(0.72f).clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).pressable(onClick = onClick)) {
-        AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        AsyncImage(image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxWidth().align(Alignment.BottomCenter)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
                 .padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 6.dp),
         ) {
-            Text(ch.name, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
