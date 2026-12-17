@@ -122,50 +122,40 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
         }
     }
 
-    // Quadro atual pelo relógio.
-    var acc = T_FRAMES; var frame = 0
-    for (i in HOLD.indices) { if (clock >= acc) frame = i; acc += HOLD[i] }
-    val frameStart = T_FRAMES + HOLD.take(frame).sum()
-    val blend = if (frame == 0) 1f else ((clock - frameStart) / 140f).coerceIn(0f, 1f)
+    // Só a pose muda a composição (6 vezes); o resto lê o relógio no desenho, sem recompor a cada quadro.
+    val frame by remember { androidx.compose.runtime.derivedStateOf { frameAt(clock) } }
     val prev = (frame - 1).coerceAtLeast(0)
-    val enter = ease((clock - T_ENTER) / 380f)
-    val confetti = ((clock - T_TROPHY) / 1900f).coerceIn(0f, 1f)
-    val phrase = ease((clock - T_TROPHY) / 420f)
-    val exit = if (controls) 0f else ((clock - T_END) / EXIT_MS).coerceIn(0f, 1f)
-    val breath = (1f - kotlin.math.cos(clock / 900f * PI_F)) / 2f
+    val painters = remember(sprites) {
+        sprites.mapValues { (_, bmp) -> BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None) }
+    }
 
     // Confete em "pixels": quadradinhos com posição, cor e velocidade sorteadas uma vez.
     val pieces = remember {
         val r = Random(115)
         List(70) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.8f, r.nextFloat() * 6.28f, r.nextInt(CONFETTI.size).toFloat()) }
     }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // O fundo de silhuetas vira um padrão pronto (2 × 2 células), desenhado uma vez; animar é só deslizá-lo.
+    val pattern = remember(silhouette, density) { silhouettePattern(silhouette, with(density) { 72.dp.toPx() }, with(density) { 32.dp.toPx() }) }
 
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer { alpha = 1f - exit }
+            .graphicsLayer { alpha = 1f - exitAt(clock, controls) }
             .background(PURPLE)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (controls) paused = !paused else finish() },
     ) {
-        // Fundo roxo com a silhueta pixelada da Poke repetida, deslizando devagar na diagonal.
         Canvas(Modifier.fillMaxSize()) {
+            val c = clock
             val w = size.width; val h = size.height
-            val cell = 72.dp.toPx(); val icon = 32.dp.toPx()
-            val shift = (clock / 40f).dp.toPx() % cell
-            val tint = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF9B6BF0))
-            var row = -1
-            var y = -cell + shift
-            while (y < h + cell) {
-                var x = -cell + shift + (if (row % 2 == 0) cell / 2 else 0f)
-                while (x < w + cell) {
-                    drawImage(
-                        silhouette, IntOffset.Zero, IntSize(silhouette.width, silhouette.height),
-                        IntOffset(x.toInt(), y.toInt()), IntSize(icon.toInt(), icon.toInt()),
-                        colorFilter = tint, filterQuality = FilterQuality.None, alpha = 0.55f * enter,
-                    )
-                    x += cell
-                }
-                y += cell; row++
-            }
+            val cell = pattern.width / 2f
+            val shift = (c / 40f).dp.toPx() % (cell * 2)
+            val brush = androidx.compose.ui.graphics.ShaderBrush(
+                androidx.compose.ui.graphics.ImageShader(pattern, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated),
+            )
+            drawContext.transform.translate(shift - cell * 2, shift - cell * 2)
+            drawRect(brush, Offset.Zero, Size(w + cell * 4, h + cell * 4), alpha = 0.55f * enterAt(c))
+            drawContext.transform.translate(cell * 2 - shift, cell * 2 - shift)
+            val confetti = ((c - T_TROPHY) / 1900f).coerceIn(0f, 1f)
             if (confetti > 0f) {
                 val px = 6.dp.toPx()
                 pieces.forEach { (x0, y0, v, ph, ci) ->
@@ -178,17 +168,18 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             // Quadro anterior saindo e o novo entrando (140 ms), com a mesma respiração nos dois.
             Box(Modifier.size(256.dp).graphicsLayer {
-                alpha = enter
-                translationY = (1f - enter) * 40.dp.toPx()
+                val e = enterAt(clock)
+                val breath = (1f - kotlin.math.cos(clock / 900f * PI_F)) / 2f
+                alpha = e
+                translationY = (1f - e) * 40.dp.toPx()
                 scaleY = 1f + 0.018f * breath; scaleX = 1f - 0.008f * breath
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.97f)
             }) {
-                listOf(prev to 1f - blend, frame to blend).forEach { (i, a) ->
-                    val bmp = sprites.getValue(FRAMES[i])
+                listOf(prev to true, frame to false).forEach { (i, leaving) ->
                     // Pixel art nítida: sem suavização ao ampliar 64 → 256 dp.
                     Image(
-                        BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None), null,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = a },
+                        painters.getValue(FRAMES[i]), null,
+                        modifier = Modifier.fillMaxSize().graphicsLayer { val b = blendAt(clock, frame); alpha = if (leaving) 1f - b else b },
                     )
                 }
             }
@@ -199,6 +190,7 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
                     textAlign = TextAlign.Center, shadow = Shadow(Color(0xFF3A1680), Offset(0f, 6f), 0f),
                 ),
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).graphicsLayer {
+                    val phrase = ease((clock - T_TROPHY) / 420f)
                     alpha = phrase
                     scaleX = 0.85f + 0.15f * phrase; scaleY = scaleX
                 },
@@ -213,10 +205,46 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
             androidx.compose.material3.FilledTonalButton(onClick = onDone) { Text(t("Fechar")) }
         }
         if (controls) Text(
-            "${clock.toInt()} ms · ${FRAMES[frame]}", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = Color.White.copy(alpha = 0.8f),
+            "${clock.toInt()} ms · ${FRAMES[frame]}", // tela de teste: recompor aqui não importa style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = Color.White.copy(alpha = 0.8f),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp),
         )
     }
 }
 
 private const val PI_F = 3.1415927f
+
+private fun frameAt(clock: Float): Int {
+    var acc = T_FRAMES; var frame = 0
+    for (i in HOLD.indices) { if (clock >= acc) frame = i; acc += HOLD[i] }
+    return frame
+}
+
+private fun blendAt(clock: Float, frame: Int): Float {
+    if (frame == 0) return 1f
+    val frameStart = T_FRAMES + HOLD.take(frame).sum()
+    return ((clock - frameStart) / 140f).coerceIn(0f, 1f)
+}
+
+private fun enterAt(clock: Float) = ease((clock - T_ENTER) / 380f)
+
+private fun exitAt(clock: Float, controls: Boolean) = if (controls) 0f else ((clock - T_END) / EXIT_MS).coerceIn(0f, 1f)
+
+/**
+ * Duas linhas de silhuetas (a de baixo deslocada meia célula), já pintadas no lilás:
+ * repetida como textura, cobre a tela inteira com um só desenho.
+ */
+private fun silhouettePattern(src: ImageBitmap, cell: Float, icon: Float): ImageBitmap {
+    val side = (cell * 2).toInt().coerceAtLeast(2)
+    val out = ImageBitmap(side, side)
+    val canvas = androidx.compose.ui.graphics.Canvas(out)
+    val paint = androidx.compose.ui.graphics.Paint().apply {
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF9B6BF0))
+        filterQuality = FilterQuality.None
+    }
+    val i = icon.toInt(); val c = cell.toInt()
+    // Linha de cima em 0 e c; a de baixo em c/2 e c + c/2 (com a que passa da borda repetida do outro lado).
+    listOf(0 to 0, c to 0, c / 2 to c, c + c / 2 to c, c / 2 - side to c).forEach { (x, y) ->
+        canvas.drawImageRect(src, IntOffset.Zero, IntSize(src.width, src.height), IntOffset(x, y), IntSize(i, i), paint)
+    }
+    return out
+}
