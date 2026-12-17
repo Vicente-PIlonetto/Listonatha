@@ -15,6 +15,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,6 +178,22 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                 }
                 SettingsCategory.ACCOUNT -> AccountsSection(onMessage = { message = it }, onLogout = { confirmLogout = true })
                 SettingsCategory.APPEARANCE -> {
+                    val lookPerks by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
+                    val pokeAssets = remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }
+                    Group(t("Temas")) {
+                        LookPicker(
+                            dev.viko.listaanimes.data.settings.Look.available(lookPerks, pokeAssets),
+                            dev.viko.listaanimes.data.settings.Look.current(s),
+                        ) { l -> scope.launch { c.settings.applyLook(l) } }
+                    }
+                    Group(null) {
+                        dev.viko.listaanimes.ui.components.LinkRow(
+                            t("Personalizar tudo"),
+                            sub = t("Tema, cor de destaque, ícone, abertura e os detalhes de cada um."),
+                        ) { nav.settings(SettingsCategory.CUSTOMIZE.route) }
+                    }
+                }
+                SettingsCategory.CUSTOMIZE -> {
                     Group(t("Tema")) {
                         val themeSelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
                         ThemePicker(s.theme, s.accent, plus = dev.viko.listaanimes.domain.Selo.APOIADOR in themeSelos) { scope.launch { c.settings.setTheme(it) } }
@@ -386,6 +403,77 @@ private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.s
     }
 }
 
+/**
+ * Temas prontos em miniatura: cada cartão é a lista do app desenhada nas cores do tema
+ * (fundo, capas, linhas de progresso), com o mascote no canto quando o tema tem um.
+ */
+@Composable
+private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, current: dev.viko.listaanimes.data.settings.Look?, onPick: (dev.viko.listaanimes.data.settings.Look) -> Unit) {
+    val p = AppTheme.palette
+    val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            maxItemsInEachRow = 3,
+        ) {
+            looks.forEach { l -> LookCard(l, l == current, sysDark, Modifier.weight(1f)) { onPick(l) } }
+            repeat((3 - looks.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
+        }
+        if (current == null) Text(
+            t("Personalizado: você mexeu em algo depois de escolher um tema."),
+            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, sysDark: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = AppTheme.palette
+    val dark = when (l.theme) { ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> sysDark; else -> true }
+    val bg = when (l.theme) { ThemeMode.LIGHT -> androidx.compose.ui.graphics.Color(0xFFF6F4EF); ThemeMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161616); ThemeMode.SYSTEM -> if (sysDark) androidx.compose.ui.graphics.Color(0xFF161616) else androidx.compose.ui.graphics.Color(0xFFF6F4EF); else -> androidx.compose.ui.graphics.Color.Black }
+    val accent = androidx.compose.ui.graphics.Color(if (dark) l.accent.dark else l.accent.light)
+    val ink = if (l.theme == ThemeMode.OLED_PLUS) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFECE8E1), accent, 0.35f) else if (dark) androidx.compose.ui.graphics.Color(0xFFECE8E1) else androidx.compose.ui.graphics.Color(0xFF1F1D1A)
+    val card = if (l.theme == ThemeMode.OLED_PLUS) accent.copy(alpha = 0.16f) else ink.copy(alpha = 0.07f)
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier.clip(shape).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.72f).clip(shape).background(bg)
+                .border(if (sel) 2.dp else 1.dp, if (sel) p.accent else p.divider, shape),
+        ) {
+            Column(Modifier.padding(8.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0.75f, 0.4f, 0.9f).forEach { prog ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(card).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(10.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(accent.copy(alpha = 0.55f)))
+                        Spacer(Modifier.width(5.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.fillMaxWidth(0.8f).height(3.dp).clip(RoundedCornerShape(1.dp)).background(ink.copy(alpha = 0.8f)))
+                            Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(ink.copy(alpha = 0.15f))) {
+                                Box(Modifier.fillMaxWidth(prog).fillMaxSize().background(accent))
+                            }
+                        }
+                    }
+                }
+            }
+            val mascot = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(30.dp)
+            when {
+                l.poke -> dev.viko.listaanimes.ui.components.CatLoader(mascot, size = 30.dp, blink = true, poke = true)
+                l.mimiIcon -> androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.ic_launcher_fg_mimi_outline), null,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(44.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent),
+                )
+            }
+            if (sel) Box(
+                Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent),
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(12.dp)) }
+        }
+        Text(l.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.text else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
 /** Tela do Android onde o usuário deixa o app abrir links anilist.co. */
 private fun openLinkSettings(ctx: android.content.Context) {
     val uri = android.net.Uri.parse("package:" + ctx.packageName)
@@ -472,6 +560,8 @@ enum class SettingsCategory(
     ACCOUNT("conta", t("Contas"), androidx.compose.material.icons.Icons.Outlined.AccountCircle),
     PROFILE("perfil", t("Personalizar perfil"), androidx.compose.material.icons.Icons.Outlined.Brush),
     APPEARANCE("aparencia", t("Aparência"), androidx.compose.material.icons.Icons.Outlined.Palette),
+    /** Fora da lista principal: aberta por "Personalizar tudo" na Aparência. */
+    CUSTOMIZE("personalizar", t("Personalizar aparência"), androidx.compose.material.icons.Icons.Outlined.Palette),
     LANGUAGE("idioma", t("Idioma"), androidx.compose.material.icons.Icons.Outlined.Language),
     LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList),
     CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt),
@@ -511,6 +601,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.BACKUP -> t("Exportar e importar")
     SettingsCategory.ABOUT -> t("Versão {0}", BuildConfig.VERSION_NAME)
     SettingsCategory.DEBUG -> t("Notificações, abertura e informações")
+    SettingsCategory.CUSTOMIZE -> ""
 }
 
 @Composable

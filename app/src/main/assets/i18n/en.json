@@ -817,5 +817,17 @@
  "Early adopter do Listonatha": "Listonatha early adopter",
  "Apoiou o Listonatha": "Supported Listonatha",
  "Nível {0}/{1}": "Level {0}/{1}",
- "Não deu para carregar as conquistas.": "Couldn't load the achievements."
+ "Não deu para carregar as conquistas.": "Couldn't load the achievements.",
+ "Mais opções": "More options",
+ "Em grade": "Grid",
+ "Temas": "Themes",
+ "Padrão": "Default",
+ "Mimi": "Mimi",
+ "Noite": "Night",
+ "Papel": "Paper",
+ "Poke": "Poke",
+ "Personalizar tudo": "Customize everything",
+ "Tema, cor de destaque, ícone, abertura e os detalhes de cada um.": "Theme, accent color, icon, intro and the details of each.",
+ "Personalizar aparência": "Customize appearance",
+ "Personalizado: você mexeu em algo depois de escolher um tema.": "Custom: you changed something after picking a theme."
 }

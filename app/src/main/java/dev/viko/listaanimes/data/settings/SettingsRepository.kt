@@ -253,6 +253,19 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPrimaryScore(s: ScoreSystem) = context.dataStore.edit { it[K.primary] = s.name }
     suspend fun setSecondaryScore(s: ScoreSystem?) = context.dataStore.edit { it[K.secondary] = s?.name ?: "NONE" }
     suspend fun setMyServices(s: Set<String>) = context.dataStore.edit { it[K.services] = s }
+    /** Aplica um tema pronto de uma vez (uma só escrita, a tela não pisca passo a passo). */
+    suspend fun applyLook(l: Look) = context.dataStore.edit {
+        it[K.theme] = l.theme.name
+        it[K.accent] = l.accent.name
+        it[K.materialYou] = false
+        it[K.introPoke] = l.poke
+        it[K.loaderPoke] = l.poke
+        it[K.iconPoke] = l.poke
+        it[K.mimiEggs] = l.mimiEggs
+        if (l.mimiIcon) it[K.iconMimi] = true
+        else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+    }
+
     suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }
     suspend fun setAccent(a: Accent) = context.dataStore.edit { it[K.accent] = a.name }
     suspend fun setMaterialYou(v: Boolean) = context.dataStore.edit { it[K.materialYou] = v }

@@ -32,11 +32,12 @@ import kotlinx.coroutines.delay
  * O #1 apoiador pode trocar pela Poke colorida (sprites em assets/secret/poke, só em builds locais).
  */
 @Composable
-fun CatLoader(modifier: Modifier = Modifier, size: Dp = 32.dp, tint: Color = AppTheme.palette.accent, blink: Boolean = true) {
+/** [poke]: força a Poke colorida (prévia do tema); null segue a configuração. */
+fun CatLoader(modifier: Modifier = Modifier, size: Dp = 32.dp, tint: Color = AppTheme.palette.accent, blink: Boolean = true, poke: Boolean? = null) {
     val ctx = LocalContext.current
-    val poke = LocalSettings.current.loaderPoke
-    val colored: Pair<ImageBitmap, ImageBitmap>? = remember(poke) {
-        if (!poke) null else runCatching {
+    val usePoke = poke ?: LocalSettings.current.loaderPoke
+    val colored: Pair<ImageBitmap, ImageBitmap>? = remember(usePoke) {
+        if (!usePoke) null else runCatching {
             fun load(n: String) = ctx.assets.open("secret/poke/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
             load("10_icone_32x32_frente") to load("11_icone_32x32_piscando")
         }.getOrNull()
