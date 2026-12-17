@@ -36,6 +36,11 @@ android {
         buildConfigField("String", "PIX_NAME", "\"${localProps.getProperty("PIX_NAME", "").trim()}\"")
         buildConfigField("String", "PIX_CITY", "\"${localProps.getProperty("PIX_CITY", "").trim()}\"")
         buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
+        // Commit do build, mostrado nas ferramentas de teste ("unknown" fora de um repositório git).
+        val gitCommit = runCatching {
+            providers.exec { commandLine("git", "rev-parse", "--short", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim()
+        }.getOrNull().takeUnless { it.isNullOrEmpty() } ?: "unknown"
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         manifestPlaceholders["authScheme"] = "listaanimes"
     }
 

@@ -751,5 +751,22 @@
  "Continuar em segundo plano": "Continuar en segundo plano",
  "Baixando… {0}% · {1} de {2} MB": "Descargando… {0}% · {1} de {2} MB",
  "Baixando… {0} MB": "Descargando… {0} MB",
- "Baixada e conferida. Toque em Instalar.": "Descargada y verificada. Toca Instalar."
+ "Baixada e conferida. Toque em Instalar.": "Descargada y verificada. Toca Instalar.",
+ "Notificações de teste": "Notificaciones de prueba",
+ "Episódio novo": "Episodio nuevo",
+ "Aviso do AniList": "Aviso de AniList",
+ "Notificação de teste do Listonatha": "Notificación de prueba de Listonatha",
+ "Download de atualização": "Descarga de actualización",
+ "Limpar notificação de atualização": "Borrar notificación de actualización",
+ "Abertura": "Introducción",
+ "Ver a abertura curta": "Ver la introducción corta",
+ "Ver a abertura completa (apoiadores)": "Ver la introducción completa (apoyadores)",
+ "Informações": "Información",
+ "Exclusivos: {0}": "Exclusivos: {0}",
+ "Desligar as ferramentas de teste": "Desactivar las herramientas de prueba",
+ "Faltam {0} toques para as ferramentas de teste": "Faltan {0} toques para las herramientas de prueba",
+ "Ferramentas de teste liberadas": "Herramientas de prueba activadas",
+ "As ferramentas de teste já estão liberadas": "Las herramientas de prueba ya están activadas",
+ "Ferramentas de teste": "Herramientas de prueba",
+ "Notificações, abertura e informações": "Notificaciones, introducción e información"
 }
