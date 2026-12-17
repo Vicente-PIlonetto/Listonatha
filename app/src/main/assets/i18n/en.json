@@ -779,5 +779,7 @@
  "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "#1 supporter. Colored Poke blinks while loading, instead of the silhouette.",
  "Continuar": "Resume",
  "Pausar": "Pause",
- "Recomeçar": "Restart"
+ "Recomeçar": "Restart",
+ "Ícone da Poke": "Poke icon",
+ "#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.": "#1 supporter. Pixel-art Poke as the app icon. It changes when you leave the app."
 }

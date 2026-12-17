@@ -84,6 +84,7 @@ fun DebugSection() {
             LinkRow(t("Ver a abertura da Poke (#1 apoiador)"), icon = Icons.Outlined.Movie) { pokeIntro = true }
             val st = dev.viko.listaanimes.ui.components.LocalSettings.current
             SwitchRow(t("Abertura da Poke"), st.introPoke) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+            SwitchRow(t("Ícone da Poke"), st.iconPoke) { v -> scope.launch { c.settings.setIconPoke(v) } }
             SwitchRow(t("Poke no carregamento"), st.loaderPoke) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
         }
     }

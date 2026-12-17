@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     /** null até os selos carregarem. */
     private var earlyAdopter: Boolean? = null
     private var supporter: Boolean? = null
+    private var topSupporter: Boolean? = null
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
@@ -42,7 +43,9 @@ class MainActivity : ComponentActivity() {
             if (activeIsColor) container.appScope.launch { container.settings.keepColorIconIfUnset() }
             val mimi = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null, activeIsColor = activeIsColor)
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored) }
+            // Mesma regra do CCL: só vale para quem tem o selo (#1 apoiador); null = selos ainda não carregaram.
+            val poke = dev.viko.listaanimes.domain.IconRules.useCcl(s.iconPoke, topSupporter) ?: return@let
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored, poke = poke) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
     }
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
         val firstSettings = mutableStateOf<Settings?>(null)
         splash.setKeepOnScreenCondition { firstSettings.value == null }
         lifecycleScope.launch {
-            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it }
+            container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it; topSupporter = dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it }
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->

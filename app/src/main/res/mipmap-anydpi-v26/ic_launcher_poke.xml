@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ícone da Poke (#1 apoiador): a arte colorida fica fora do repositório (src/secret/res, só nos builds locais).
+  Aqui, a silhueta pixelada, para o build do CI ter o recurso que o alias .Icon_poke usa.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/poke_purple" />
+    <foreground android:drawable="@drawable/ic_launcher_mono_poke" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono_poke" />
+</adaptive-icon>

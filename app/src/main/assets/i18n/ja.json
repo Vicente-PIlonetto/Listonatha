@@ -779,5 +779,7 @@
  "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "No.1サポーター。読み込み中、シルエットの代わりにカラーのPokeがまばたきします。",
  "Continuar": "再開",
  "Pausar": "一時停止",
- "Recomeçar": "最初から"
+ "Recomeçar": "最初から",
+ "Ícone da Poke": "Pokeのアイコン",
+ "#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.": "No.1サポーター。ドット絵のPokeをアプリアイコンにします。アプリを閉じると変わります。"
 }

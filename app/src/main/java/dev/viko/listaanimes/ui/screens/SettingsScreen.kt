@@ -204,6 +204,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         // Encomendas do #1 apoiador (a Poke); só nos builds com os sprites.
                         if (dev.viko.listaanimes.domain.Selo.APOIADOR_1 in mySelos && remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
                             SwitchRow(t("Abertura da Poke"), s.introPoke, sub = t("#1 apoiador. A Poke se espreguiça na abertura.")) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+                            SwitchRow(t("Ícone da Poke"), s.iconPoke, sub = t("#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconPoke(v) } }
                             SwitchRow(t("Poke no carregamento"), s.loaderPoke, sub = t("#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.")) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
                         }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
