@@ -20,6 +20,8 @@ object Notifier {
     const val CH_ANILIST = "anilist"
     const val CH_UPDATES = "updates"
     private const val ID_UPDATE = 4242
+    /** Terracota da Mimi: cor do cabeçalho da notificação. */
+    private const val MIMI_COLOR = 0xFFA4502F.toInt()
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -46,6 +48,7 @@ object Notifier {
         if (items.isEmpty() || !hasPermission(context)) return
         val b = NotificationCompat.Builder(context, CH_EPISODES)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(MIMI_COLOR)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
         if (items.size == 1) {
@@ -68,6 +71,7 @@ object Notifier {
         if (lines.isEmpty() || !hasPermission(context)) return
         val b = NotificationCompat.Builder(context, CH_ANILIST)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(MIMI_COLOR)
             .setAutoCancel(true)
             .setContentIntent(openIntent(context, null))
         if (lines.size == 1) b.setContentTitle(lines.first())
@@ -81,6 +85,7 @@ object Notifier {
 
     private fun updateBuilder(context: Context) = NotificationCompat.Builder(context, CH_UPDATES)
         .setSmallIcon(R.drawable.ic_notification)
+        .setColor(MIMI_COLOR)
         .setOnlyAlertOnce(true)
         .setContentIntent(installIntent(context))
 
