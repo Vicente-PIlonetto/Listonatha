@@ -1,0 +1,12 @@
+# Histórico de atividades de lista do usuário (Annual Recap #48 e histórico de episódios #52).
+query ListActivityHistory($userId: Int!, $page: Int!, $after: Int, $before: Int) {
+  Page(page: $page, perPage: 50) {
+    pageInfo { hasNextPage }
+    activities(userId: $userId, type_in: [ANIME_LIST, MANGA_LIST], createdAt_greater: $after, createdAt_lesser: $before, sort: [ID_DESC]) {
+      ... on ListActivity {
+        id status progress createdAt
+        media { id type title { romaji english } episodes chapters duration coverImage { medium } }
+      }
+    }
+  }
+}

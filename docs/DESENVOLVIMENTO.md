@@ -169,6 +169,28 @@ RELEASE_KEY_PASSWORD=...
 - Conferir um APK: `apksigner verify --print-certs Listonatha.apk` precisa mostrar o digest acima.
 - Trocar de chave não é uma opção: a rotação de chave (APK Signature Scheme v3) exige Android 9, e o app roda a partir do Android 8.
 
+## Histórico de atividades (Annual Recap e histórico de episódios)
+
+O AniList não tem estatística por ano. O app baixa as atividades de lista da conta (`ANIME_LIST` e `MANGA_LIST`) e guarda no aparelho, na tabela `list_activity`, separadas por conta (`domain/ActivityHistory.kt`, `data/repo/ActivitySync.kt`).
+
+**Como baixa**
+- Sempre a página 1 com um cursor de data (`createdAt_lesser`): a paginação por número do AniList para em cerca de 600 itens e diz que não há mais páginas.
+- Primeiro as novidades desde a última vez, com uma semana de folga (o AniList junta atualizações seguidas na mesma atividade, então a faixa de episódios de uma atividade antiga pode crescer). Depois volta no tempo até passar de 1º de janeiro do ano pedido.
+- Cada página é salva na hora; se a tela fechar no meio, continua de onde parou. A espera entre pedidos é a do `RateLimiter`.
+
+**O que conta**
+- "watched episode 5 - 7" conta 3 episódios; "read chapter 20" conta 1 capítulo.
+- "completed" só soma os episódios que faltavam quando existe um progresso anterior da mesma obra e o total é conhecido (viu o 10 de uma obra de 12 e concluiu: soma 11 e 12).
+- Reassistir e reler ("rewatched episode", "reread chapter") ficam separados da primeira vez.
+
+**Limitações (nada disso é estimado ou preenchido)**
+- Atividades apagadas pelo usuário somem do histórico.
+- Quem desativa a criação de atividades de lista nas configurações do AniList não tem histórico desse período.
+- O AniList junta atualizações seguidas da mesma obra numa atividade só (tempo configurável pelo usuário); o total de episódios continua certo, mas a data é a da primeira atualização do grupo.
+- Conclusões sem progresso antes (importação de lista, marcar como concluído direto) não somam episódios. Exemplo real: uma conta criada com importação gera centenas de "completed" no mesmo dia.
+- Mudanças de status sem progresso ("plans to watch", "dropped", "paused") não contam episódios.
+- O histórico só existe a partir da criação da conta no AniList.
+
 ## Testar no emulador
 O APK de **debug** tem um modo *Visitante* na tela de login: digite um usuário público do AniList para abrir a lista dele só para leitura, sem login. O release não tem isso.
 

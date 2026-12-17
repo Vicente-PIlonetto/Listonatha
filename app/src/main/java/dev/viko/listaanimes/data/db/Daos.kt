@@ -155,3 +155,15 @@ interface ProgressEventDao {
     @Query("SELECT * FROM progress_event WHERE accountId = :accountId AND mediaId = :mediaId ORDER BY at DESC, id DESC")
     fun forMedia(accountId: Int, mediaId: Int): Flow<List<ProgressEvent>>
 }
+
+@Dao
+interface ListActivityDao {
+    @Upsert suspend fun upsert(items: List<ListActivityEntity>)
+    @Query("SELECT * FROM list_activity WHERE accountId = :accountId AND createdAt >= :from AND createdAt < :to ORDER BY createdAt, id")
+    suspend fun between(accountId: Int, from: Long, to: Long): List<ListActivityEntity>
+    @Query("SELECT * FROM list_activity WHERE accountId = :accountId AND mediaId = :mediaId ORDER BY createdAt, id")
+    suspend fun forMedia(accountId: Int, mediaId: Int): List<ListActivityEntity>
+    @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") suspend fun state(accountId: Int): ActivitySyncState?
+    @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") fun observeState(accountId: Int): Flow<ActivitySyncState?>
+    @Upsert suspend fun putState(s: ActivitySyncState)
+}
