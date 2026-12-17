@@ -608,7 +608,8 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
     val follows by vm.follows.collectAsStateWithLifecycle()
     val me = LocalViewerId.current
     val p = AppTheme.palette
-    var tab by remember { mutableStateOf(if (vm.secret) 4 else 0) }
+    // Abre nos favoritos: é o que mais interessa a quem visita o perfil.
+    var tab by remember { mutableStateOf(4) }
     val pr = profile
     if (pr == null) {
         Column(Modifier.fillMaxSize()) {

@@ -1,0 +1,176 @@
+package dev.viko.listaanimes.ui.components
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.viko.listaanimes.i18n.t
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+/**
+ * Abertura personalizada do #1 apoiador (#115): a Poke, gata branca em pixel art, se espreguiça e
+ * mostra o troféu, com confete e o fundo azul × rosa. Os sprites ficam em assets/secret/poke (fora do git).
+ * Sem os arquivos (build do CI), [pokeIntroAvailable] é falso e a abertura normal é usada.
+ */
+private val FRAMES = listOf(
+    "04_deitada_sonolenta", "05_espreguicando", "06_espreguicando_bocejo",
+    "05_espreguicando", "07_sentada_sorrindo", "08_sentada_trofeu", "09_sentada_pata_piscando", "08_sentada_trofeu",
+)
+
+/** Quanto tempo (ms) cada quadro de [FRAMES] fica na tela. */
+private val HOLD = listOf(650L, 380L, 620L, 300L, 420L, 600L, 260L, 500L)
+
+private val BLUE = Color(0xFF2E6BFF)
+private val PINK = Color(0xFFFF4FA3)
+private val PURPLE = Color(0xFF7B3FE4)
+private val CONFETTI = listOf(PURPLE, PINK, BLUE, Color.White, Color(0xFFFFD84A), Color(0xFF9EF0FF))
+
+fun pokeIntroAvailable(context: android.content.Context): Boolean =
+    runCatching { context.assets.list("secret/poke")?.any { it.startsWith("08_") } == true }.getOrDefault(false)
+
+@Composable
+fun PokeIntro(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val noMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val sprites: Map<String, ImageBitmap> = remember {
+        FRAMES.distinct().associateWith { n ->
+            ctx.assets.open("secret/poke/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+        }
+    }
+    var frame by remember { mutableIntStateOf(0) }
+    val slide = remember { Animatable(0f) }
+    val enter = remember { Animatable(0f) }
+    val confetti = remember { Animatable(0f) }
+    val phrase = remember { Animatable(0f) }
+    val exit = remember { Animatable(0f) }
+    val finish = remember { { IntroState.played = true; onDone() } }
+
+    LaunchedEffect(Unit) {
+        if (noMotion) {
+            slide.snapTo(1f); enter.snapTo(1f); phrase.snapTo(1f); frame = 5
+            delay(900); finish(); return@LaunchedEffect
+        }
+        coroutineScope {
+            launch { slide.animateTo(1f, tween(520, easing = FastOutSlowInEasing)) }
+            launch { delay(180); enter.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
+            launch {
+                delay(300)
+                for (i in FRAMES.indices) {
+                    frame = i
+                    if (FRAMES[i].startsWith("08_") && confetti.value == 0f) {
+                        launch { confetti.animateTo(1f, tween(1900, easing = LinearEasing)) }
+                        launch { phrase.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+                    }
+                    delay(HOLD[i])
+                }
+            }
+        }
+        exit.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+        finish()
+    }
+
+    // Confete em "pixels": quadradinhos com posição, cor e velocidade sorteadas uma vez.
+    val pieces = remember {
+        val r = Random(115)
+        List(70) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.8f, r.nextFloat() * 6.28f, r.nextInt(CONFETTI.size).toFloat()) }
+    }
+
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer { alpha = 1f - exit.value }
+            .background(Color(0xFF14082E))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
+    ) {
+        // Fundo: rosa em cima à esquerda, azul embaixo à direita, uma faixa roxa na diagonal entrando de lado.
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height; val s = slide.value
+            drawRect(PINK)
+            val blue = Path().apply {
+                moveTo(w * (1.6f - s), 0f); lineTo(w * 2f, 0f); lineTo(w * 2f, h); lineTo(w * (1.0f - s * 1.4f), h); close()
+            }
+            drawPath(blue, BLUE)
+            val band = Path().apply {
+                moveTo(w * (1.6f - s) - w * 0.10f, 0f); lineTo(w * (1.6f - s), 0f)
+                lineTo(w * (1.0f - s * 1.4f), h); lineTo(w * (1.0f - s * 1.4f) - w * 0.10f, h); close()
+            }
+            drawPath(band, PURPLE)
+            // Linhas de "velocidade" finas, como nos cartazes.
+            for (i in 0 until 7) {
+                val y = h * (0.12f + i * 0.13f)
+                drawRect(Color.White.copy(alpha = 0.10f), Offset(0f, y), Size(w * s, 2.dp.toPx()))
+            }
+            val c = confetti.value
+            if (c > 0f) {
+                val px = 6.dp.toPx()
+                pieces.forEach { (x, y0, v, ph, ci) ->
+                    val y = (y0 - 0.55f + c * v * 1.4f) * h
+                    val dx = kotlin.math.sin(ph + c * 9f) * 14.dp.toPx()
+                    drawRect(CONFETTI[ci.toInt()].copy(alpha = (1.2f - c).coerceIn(0f, 1f)), Offset(x * w + dx, y), Size(px, px))
+                }
+            }
+        }
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            val bmp = sprites.getValue(FRAMES[frame])
+            // Pixel art nítida: sem suavização ao ampliar 64 → 256 dp.
+            Image(
+                BitmapPainter(bmp, IntOffset.Zero, IntSize(bmp.width, bmp.height), filterQuality = FilterQuality.None), null,
+                modifier = Modifier.size(256.dp).graphicsLayer {
+                    alpha = enter.value
+                    translationY = (1f - enter.value) * 40.dp.toPx()
+                },
+            )
+            Text(
+                t("Cuidado com os arranhões!"),
+                style = TextStyle(
+                    fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color.White,
+                    textAlign = TextAlign.Center, shadow = Shadow(PURPLE, Offset(0f, 6f), 0f),
+                ),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).graphicsLayer {
+                    alpha = phrase.value
+                    scaleX = 0.85f + 0.15f * phrase.value; scaleY = scaleX
+                },
+            )
+        }
+    }
+}
