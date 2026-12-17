@@ -96,11 +96,7 @@ private const val EXIT_MS = 300f
 fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
     val ctx = LocalContext.current
     val noMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    val sprites: Map<String, ImageBitmap> = remember {
-        FRAMES.distinct().associateWith { n ->
-            ctx.assets.open("secret/poke/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
-        }
-    }
+    val sprites: Map<String, ImageBitmap> = remember { PokeSprites.load(ctx) }
     val silhouette = ImageBitmap.imageResource(dev.viko.listaanimes.R.drawable.loader_cat_open)
     // Relógio da abertura em ms. Um só valor dirige tudo: fica fluido e dá para pausar.
     var clock by remember { androidx.compose.runtime.mutableFloatStateOf(if (noMotion) T_TROPHY + 900f else 0f) }
@@ -249,4 +245,15 @@ private fun silhouettePattern(src: ImageBitmap, cell: Float, icon: Float): Image
         canvas.drawImageRect(src, IntOffset.Zero, IntSize(src.width, src.height), IntOffset(x, y), IntSize(i, i), paint)
     }
     return out
+}
+
+/** Sprites da Poke, decodificados uma vez (a Activity já começa isso em segundo plano ao abrir). */
+object PokeSprites {
+    @Volatile private var cache: Map<String, ImageBitmap>? = null
+
+    fun load(ctx: android.content.Context): Map<String, ImageBitmap> = cache ?: synchronized(this) {
+        cache ?: FRAMES.distinct().associateWith { n ->
+            ctx.assets.open("secret/poke/$n.png").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+        }.also { cache = it }
+    }
 }

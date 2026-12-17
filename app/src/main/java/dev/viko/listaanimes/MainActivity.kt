@@ -79,6 +79,10 @@ class MainActivity : ComponentActivity() {
             v.view.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
         }
         super.onCreate(savedInstanceState)
+        // Imagens da Poke decodificadas já, fora da tela principal (se este build tem os sprites).
+        if (!dev.viko.listaanimes.ui.components.IntroState.played) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { dev.viko.listaanimes.ui.components.PokeSprites.load(applicationContext) }
+        }
         // Recriar a tela (tema, rotação) não reabre o link ou atalho que abriu o app.
         if (savedInstanceState == null) handleIntent(intent)
         runCatching { dev.viko.listaanimes.ui.Shortcuts.publish(this) }
@@ -103,7 +107,14 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
                         val update by container.updates.decision.collectAsStateWithLifecycle()
-                        if (update !is dev.viko.listaanimes.domain.UpdateDecision.Required) {
+                        // Com a intro, o primeiro quadro é só ela (sai do splash na hora); o app é montado
+                        // por baixo no quadro seguinte, enquanto a intro ainda está parada.
+                        var appReady by androidx.compose.runtime.remember { mutableStateOf(dev.viko.listaanimes.ui.components.IntroState.played) }
+                        if (!appReady) androidx.compose.runtime.LaunchedEffect(Unit) {
+                            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                            appReady = true
+                        }
+                        if (appReady && update !is dev.viko.listaanimes.domain.UpdateDecision.Required) {
                             AppRoot(openLink = openLink.value, onLinkOpened = { openLink.value = null })
                         }
                         dev.viko.listaanimes.ui.screens.UpdateGate()
