@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "インストールに失敗しました（{0}）。リリースページからダウンロードしてください。",
  "Qual versão você quer baixar?": "どのバージョンをダウンロードしますか？",
  "Estável {0}": "安定版 {0}",
- "Teste {0}": "テスト版 {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "誰よりも早く新機能。バグがあるかもしれません。",
- "A versão que todo mundo usa.": "みんなが使うバージョン。"
+ "A versão que todo mundo usa.": "みんなが使うバージョン。",
+ "Beta {0}": "ベータ版 {0}"
 }

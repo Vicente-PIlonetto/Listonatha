@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Installazione non riuscita ({0}). Scarica dalla pagina delle versioni.",
  "Qual versão você quer baixar?": "Quale versione vuoi scaricare?",
  "Estável {0}": "Stabile {0}",
- "Teste {0}": "Test {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "Novità in anteprima; può avere bug.",
- "A versão que todo mundo usa.": "La versione che usano tutti."
+ "A versão que todo mundo usa.": "La versione che usano tutti.",
+ "Beta {0}": "Beta {0}"
 }

@@ -117,7 +117,7 @@ fun UpdateDialog(d: UpdateDecision.Optional, onLater: () -> Unit) {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 d.stable?.let { stable ->
                     Text(t("Qual versão você quer baixar?"), style = MaterialTheme.typography.bodyMedium)
-                    listOf(stable to t("Estável {0}", stable.version.toString()), d.latest to t("Teste {0}", d.latest.version.toString())).forEach { (r, label) ->
+                    listOf(stable to t("Estável {0}", stable.version.toString()), d.latest to t("Beta {0}", d.latest.version.toString())).forEach { (r, label) ->
                         Row(
                             Modifier.fillMaxWidth().clickable(enabled = state !is InstallView.Downloading) { chosen = r }.padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,

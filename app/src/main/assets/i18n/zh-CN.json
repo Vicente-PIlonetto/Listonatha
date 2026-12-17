@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "安装失败（{0}）。请从版本页面下载并安装。",
  "Qual versão você quer baixar?": "你想下载哪个版本？",
  "Estável {0}": "稳定版 {0}",
- "Teste {0}": "测试版 {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "抢先体验新功能，可能有 bug。",
- "A versão que todo mundo usa.": "大家都在用的版本。"
+ "A versão que todo mundo usa.": "大家都在用的版本。",
+ "Beta {0}": "测试版 {0}"
 }

@@ -868,7 +868,7 @@
  "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Install failed ({0}). Download from the releases page and install the file.",
  "Qual versão você quer baixar?": "Which version do you want?",
  "Estável {0}": "Stable {0}",
- "Teste {0}": "Test {0}",
  "Novidades antes de todo mundo; pode ter bugs.": "New stuff before everyone else; may have bugs.",
- "A versão que todo mundo usa.": "The version everyone uses."
+ "A versão que todo mundo usa.": "The version everyone uses.",
+ "Beta {0}": "Beta {0}"
 }
