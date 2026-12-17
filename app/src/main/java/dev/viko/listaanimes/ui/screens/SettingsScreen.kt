@@ -201,6 +201,11 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
                             SwitchRow(t("Abertura completa"), s.introFull, sub = t("Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.")) { v -> scope.launch { c.settings.setIntroFull(v) } }
                         }
+                        // Encomendas do #1 apoiador (a Poke); só nos builds com os sprites.
+                        if (dev.viko.listaanimes.domain.Selo.APOIADOR_1 in mySelos && remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
+                            SwitchRow(t("Abertura da Poke"), s.introPoke, sub = t("#1 apoiador. A Poke se espreguiça na abertura.")) { v -> scope.launch { c.settings.setIntroPoke(v) } }
+                            SwitchRow(t("Poke no carregamento"), s.loaderPoke, sub = t("#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.")) { v -> scope.launch { c.settings.setLoaderPoke(v) } }
+                        }
                         if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
                             SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }
                         }

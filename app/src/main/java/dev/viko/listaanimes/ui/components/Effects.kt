@@ -224,14 +224,9 @@ fun RefreshIndicator(state: PullToRefreshState, refreshing: Boolean, modifier: M
         }.size(40.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(22.dp)) {
-            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            if (refreshing) {
-                drawArc(p.accent, rot, sweepAnim.value.coerceAtLeast(30f), false, style = stroke)
-            } else {
-                drawArc(p.accent, -90f, 360f * frac.coerceIn(0f, 1f), false, style = stroke)
-            }
-        }
+        // A gatinha piscando ao carregar; puxando, ela aparece aos poucos com os olhos abertos.
+        if (refreshing) CatLoader(size = 26.dp)
+        else CatLoader(size = 26.dp, blink = false)
     }
 }
 

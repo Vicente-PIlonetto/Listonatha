@@ -63,6 +63,10 @@ data class Settings(
     val iconColored: Boolean = false,
     /** Apoiadores: abertura completa (true) ou só o contorno da Mimi piscando. */
     val introFull: Boolean = true,
+    /** #1 apoiador (e dev): abertura da Poke no lugar da abertura completa. */
+    val introPoke: Boolean = true,
+    /** #1 apoiador (e dev): a Poke colorida piscando no carregamento, no lugar da silhueta. */
+    val loaderPoke: Boolean = false,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
     val mimiEggs: Boolean = true,
     /** Ferramentas de teste liberadas (7 toques na versão, tela Sobre). Não vai no backup. */
@@ -129,6 +133,8 @@ class SettingsRepository(private val context: Context) {
         val iconMimi = booleanPreferencesKey("icon_mimi")
         val iconColored = booleanPreferencesKey("icon_colored")
         val introFull = booleanPreferencesKey("intro_full")
+        val introPoke = booleanPreferencesKey("intro_poke")
+        val loaderPoke = booleanPreferencesKey("loader_poke")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
@@ -179,6 +185,8 @@ class SettingsRepository(private val context: Context) {
             iconMimi = p[K.iconMimi],
             iconColored = p[K.iconColored] ?: false,
             introFull = p[K.introFull] ?: true,
+            introPoke = p[K.introPoke] ?: true,
+            loaderPoke = p[K.loaderPoke] ?: false,
             mimiEggs = p[K.mimiEggs] ?: true,
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
@@ -240,6 +248,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
+    suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v }
+    suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
     suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
@@ -358,6 +368,8 @@ class SettingsRepository(private val context: Context) {
         it[K.iconCcl] = s.iconCcl
         it[K.iconColored] = s.iconColored
         it[K.introFull] = s.introFull
+        it[K.introPoke] = s.introPoke
+        it[K.loaderPoke] = s.loaderPoke
         it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult
         it[K.blurAdult] = s.blurAdult

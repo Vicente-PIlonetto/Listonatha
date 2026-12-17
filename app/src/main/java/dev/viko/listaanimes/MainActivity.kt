@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                                 supporter = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR in it && settings.introFull },
                                 onDone = { intro = false },
                                 // Abertura encomendada pelo #1 apoiador (a Poke); só existe nos builds com os sprites.
-                                poke = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it } == true && settings.introFull &&
+                                poke = perks?.let { dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it } == true && settings.introFull && settings.introPoke &&
                                     androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(this@MainActivity) },
                             )
                         }

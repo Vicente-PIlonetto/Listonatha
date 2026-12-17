@@ -772,5 +772,9 @@
  "Ferramentas de teste": "Инструменты тестирования",
  "Notificações, abertura e informações": "Уведомления, заставка и информация",
  "Cuidado com os arranhões!": "Осторожно, царапки!",
- "Ver a abertura da Poke (#1 apoiador)": "Заставка Poke (спонсор №1)"
+ "Ver a abertura da Poke (#1 apoiador)": "Заставка Poke (спонсор №1)",
+ "Abertura da Poke": "Заставка Poke",
+ "#1 apoiador. A Poke se espreguiça na abertura.": "Спонсор №1. Poke потягивается в заставке.",
+ "Poke no carregamento": "Poke при загрузке",
+ "#1 apoiador. A Poke colorida pisca enquanto carrega, no lugar da silhueta.": "Спонсор №1. Цветная Poke моргает при загрузке вместо силуэта."
 }

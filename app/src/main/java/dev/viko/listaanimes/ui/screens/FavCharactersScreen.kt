@@ -81,7 +81,7 @@ fun FavCharactersScreen(nav: Nav, userId: Int) {
             items(shown, key = { it.id }) { ch -> CharacterCard(ch) { nav.character(ch.id) } }
             if (loading) item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AppTheme.palette.accent)
+                    dev.viko.listaanimes.ui.components.CatLoader(size = 40.dp)
                 }
             }
         }
