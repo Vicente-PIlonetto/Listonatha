@@ -70,6 +70,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
+import coil3.request.transformations
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.db.EntryWithMedia
 import dev.viko.listaanimes.data.db.ReviewEntity
@@ -291,8 +292,16 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
     val p = AppTheme.palette
     Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(330.dp, 0.8f)).clipToBounds()) {
         // Fundo: banner (ou a própria capa) desfocado, com zoom e parallax ao rolar.
+        // Desfoque já na imagem (SoftBlur): o Modifier.blur era refeito pela GPU a cada quadro e travava a abertura.
+        val ctx0 = androidx.compose.ui.platform.LocalContext.current
+        val strong = media.banner == null || (media.isAdult && LocalSettings.current.blurAdult)
+        val bgUrl = media.banner ?: media.coverLarge
+        val bgRequest = androidx.compose.runtime.remember(bgUrl, strong) {
+            val builder: coil3.request.ImageRequest.Builder = coil3.request.ImageRequest.Builder(ctx0).data(bgUrl)
+            builder.transformations(dev.viko.listaanimes.ui.components.SoftBlur(if (strong) 24 else 4)).build()
+        }
         AsyncImage(
-            media.banner ?: media.coverLarge, null, contentScale = ContentScale.Crop,
+            bgRequest, null, contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
                 .graphicsLayer {
                     val off = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 600f
@@ -300,7 +309,6 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
                     val z = 1.08f + off / 2500f
                     scaleX = z; scaleY = z
                 }
-                .then(if (android.os.Build.VERSION.SDK_INT >= 31 && (media.banner == null || (media.isAdult && LocalSettings.current.blurAdult))) Modifier.blur(28.dp) else if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(6.dp) else Modifier)
                 .background(p.surfaceAlt),
         )
         // Escurece até a cor do fundo para o texto ler bem.

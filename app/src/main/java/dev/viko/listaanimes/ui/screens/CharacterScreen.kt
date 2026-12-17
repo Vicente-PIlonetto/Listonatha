@@ -55,6 +55,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
+import coil3.request.transformations
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.CharacterInfo
 import dev.viko.listaanimes.ui.components.LocalSettings
@@ -111,11 +112,14 @@ fun CharacterScreen(nav: Nav, id: Int) {
     LazyColumn(Modifier.fillMaxSize().background(p.background)) {
         item(key = "head") {
             Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(300.dp, 0.78f)).clipToBounds()) {
+                // Desfoque já na imagem (SoftBlur), não na GPU a cada quadro.
+                val ctx0 = androidx.compose.ui.platform.LocalContext.current
+                val bg = androidx.compose.runtime.remember(ch?.image) {
+                    coil3.request.ImageRequest.Builder(ctx0).data(ch?.image).transformations(dev.viko.listaanimes.ui.components.SoftBlur(24)).build()
+                }
                 AsyncImage(
-                    ch?.image, null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                        .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(30.dp) else Modifier)
-                        .background(p.surfaceAlt),
+                    bg, null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().background(p.surfaceAlt),
                 )
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to p.background.copy(alpha = 0.2f), 1f to p.background)))
                 IconButton(
