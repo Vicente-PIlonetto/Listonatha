@@ -59,11 +59,22 @@ object CrashReporter {
             putExtra(Intent.EXTRA_TEXT, CrashReport.clip(body))
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // Só apps de email na escolha (não o WhatsApp etc.).
-            selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            // Sem isto o menu de compartilhar não repassa a permissão do anexo.
+            clipData = android.content.ClipData.newRawUri("", uri)
+        }
+        // O "selector" de mailto deixava o menu do MIUI vazio: procura os apps de email e manda direto para eles.
+        val emailApps = runCatching {
+            context.packageManager.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
+                .map { it.activityInfo.packageName }.distinct()
+        }.getOrDefault(emptyList())
+        val targets = emailApps.map { Intent(send).setPackage(it) }
+        val launch = when (targets.size) {
+            0 -> Intent.createChooser(send, null)
+            1 -> targets[0]
+            else -> Intent.createChooser(targets[0], null).putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.drop(1).toTypedArray())
         }
         return runCatching {
-            context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }.isSuccess
     }
 

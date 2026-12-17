@@ -10,6 +10,11 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <queries>
+        <!-- Apps de email, para o relatório de erros ir direto para eles. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
         <package android:name="com.amazon.avod.thirdpartyclient" />
         <package android:name="com.bstar.intl" />
         <package android:name="com.crunchyroll.crunchyroid" />
