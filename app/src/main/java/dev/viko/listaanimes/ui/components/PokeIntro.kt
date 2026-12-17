@@ -51,16 +51,16 @@ import kotlin.random.Random
 
 /**
  * Abertura personalizada do #1 apoiador (#115): a Poke, gata branca em pixel art, se espreguiça e
- * mostra o troféu, com confete e o fundo azul × rosa. Os sprites ficam em assets/secret/poke (fora do git).
+ * termina levantando o troféu, com confete e o fundo azul × rosa. Os sprites ficam em assets/secret/poke (fora do git).
  * Sem os arquivos (build do CI), [pokeIntroAvailable] é falso e a abertura normal é usada.
  */
 private val FRAMES = listOf(
     "04_deitada_sonolenta", "05_espreguicando", "06_espreguicando_bocejo",
-    "05_espreguicando", "07_sentada_sorrindo", "08_sentada_trofeu", "09_sentada_pata_piscando", "08_sentada_trofeu",
+    "05_espreguicando", "07_sentada_sorrindo", "08_sentada_trofeu",
 )
 
 /** Quanto tempo (ms) cada quadro de [FRAMES] fica na tela. */
-private val HOLD = listOf(650L, 380L, 620L, 300L, 420L, 600L, 260L, 500L)
+private val HOLD = listOf(650L, 380L, 620L, 300L, 420L, 1300L)
 
 /** Pixelify Sans (OFL, assets/licenses): letras em pixel, no mesmo estilo dos sprites. */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
