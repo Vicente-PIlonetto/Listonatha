@@ -127,8 +127,43 @@ fun ProfileHeader(
     }
 }
 
+/** Ícone e nome de cada selo. */
+@Composable
+private fun seloLook(selo: dev.viko.listaanimes.domain.Selo): Pair<androidx.compose.ui.graphics.vector.ImageVector, String> = when (selo) {
+    dev.viko.listaanimes.domain.Selo.DEV -> Icons.Outlined.Code to t("Dev")
+    dev.viko.listaanimes.domain.Selo.TESTER -> Icons.Outlined.Code to t("Tester")
+    dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> Icons.Outlined.WorkspacePremium to t("Early adopter")
+    dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
+    dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
+    dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> Icons.Outlined.EmojiEvents to t("#1 Apoiador")
+}
+
+@Composable
+private fun SeloChip(selo: dev.viko.listaanimes.domain.Selo, showLabel: Boolean) {
+    val p = AppTheme.palette
+    val (icon, label) = seloLook(selo)
+    val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
+    val fg = if (selo.special) onAccent else p.accent
+    Row(
+        Modifier.clip(RoundedCornerShape(6.dp))
+            .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(0.75.dp, p.accent, RoundedCornerShape(6.dp)))
+            .padding(horizontal = if (showLabel) 6.dp else 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(icon, label, tint = fg, modifier = Modifier.size(13.dp))
+        if (showLabel) {
+            Spacer(Modifier.width(4.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
+        }
+    }
+}
+
+/** Quantos selos cabem ao lado do nome; o resto fica no "+N", que abre todos em grade. */
+private const val SELOS_SHOWN = 4
+
 /**
  * Selos ao lado do nome: só os ícones; um toque abre os nomes (e outro fecha).
+ * Passando de [SELOS_SHOWN], um botão "+N" abre um popup com todos em grade.
  * Os especiais (dev, #1 apoiador, early supporter) vêm cheios, na cor de destaque.
  */
 @Composable
@@ -137,35 +172,52 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
     val shown = dev.viko.listaanimes.domain.Selo.entries.filter { it in selos && it.visible }
     if (shown.isEmpty()) return
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Row(
-        Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).clickable { open = !open }.animateContentSize(),
+    var grid by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val visible = shown.take(SELOS_SHOWN)
+    val extra = shown.size - visible.size
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(top = 4.dp).animateContentSize(),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
     ) {
-        shown.forEach { selo ->
-            val (icon, label) = when (selo) {
-                dev.viko.listaanimes.domain.Selo.DEV -> Icons.Outlined.Code to t("Dev")
-                dev.viko.listaanimes.domain.Selo.TESTER -> Icons.Outlined.Code to t("Tester")
-                dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> Icons.Outlined.WorkspacePremium to t("Early adopter")
-                dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
-                dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
-                dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> Icons.Outlined.EmojiEvents to t("#1 Apoiador")
-            }
-            val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
-            val fg = if (selo.special) onAccent else p.accent
-            Row(
-                Modifier.clip(RoundedCornerShape(6.dp))
-                    .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(0.75.dp, p.accent, RoundedCornerShape(6.dp)))
-                    .padding(horizontal = if (open) 6.dp else 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            Modifier.clip(RoundedCornerShape(6.dp)).clickable { open = !open },
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) { visible.forEach { SeloChip(it, open) } }
+        if (extra > 0) Text(
+            "+$extra", style = MaterialTheme.typography.labelSmall, color = p.accent,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(0.75.dp, p.accent, RoundedCornerShape(6.dp))
+                .clickable { grid = true }.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+    if (grid) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { grid = false },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { grid = false }) { Text(t("Fechar")) } },
+        title = { Text(t("Selos")) },
+        text = {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                maxItemsInEachRow = 2,
             ) {
-                androidx.compose.material3.Icon(icon, label, tint = fg, modifier = Modifier.size(13.dp))
-                if (open) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
+                shown.forEach { selo ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val (icon, label) = seloLook(selo)
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                                .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(1.dp, p.accent, RoundedCornerShape(12.dp))),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
+                            androidx.compose.material3.Icon(icon, null, tint = if (selo.special) onAccent else p.accent, modifier = Modifier.size(24.dp))
+                        }
+                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                    }
                 }
             }
-        }
-    }
+        },
+        shape = RoundedCornerShape(12.dp),
+    )
 }
 
 /** Bolinha de cor (sólida ou degradê) para escolher a cor do perfil. */
