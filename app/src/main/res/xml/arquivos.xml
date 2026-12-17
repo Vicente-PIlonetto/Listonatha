@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="compartilhar" path="compartilhar/" />
+    <!-- APK baixado da atualização: plano B pelo instalador padrão quando a sessão do PackageInstaller falha. -->
+    <cache-path name="atualizacao" path="update/" />
 </paths>

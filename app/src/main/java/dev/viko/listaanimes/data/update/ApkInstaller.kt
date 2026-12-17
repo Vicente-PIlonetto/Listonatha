@@ -85,6 +85,8 @@ class ApkInstaller(private val context: Context) {
 
     /** Abre a confirmação do sistema; o app fecha e reabre já atualizado. */
     fun install(file: File) {
+        InstallEvents.failure.value = null
+        InstallEvents.lastFile = file
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -116,13 +118,51 @@ class ApkInstaller(private val context: Context) {
     private fun versionCode(info: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 }
 
-/** Resposta do instalador: quando ele pede confirmação, abre a tela do sistema. */
+/** O que o instalador do Android respondeu depois do commit (a tela de atualização mostra a falha). */
+object InstallEvents {
+    val failure = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    @Volatile var lastFile: File? = null
+
+    /**
+     * Plano B: abre o APK no instalador padrão do sistema (o mesmo de tocar no arquivo baixado).
+     * Funciona em lançadores que bloqueiam a confirmação vinda da sessão (alguns MIUI).
+     */
+    fun openWithSystemInstaller(context: Context): Boolean = runCatching {
+        val f = lastFile?.takeIf { it.exists() } ?: return false
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".arquivos", f)
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }.getOrDefault(false)
+}
+
+/**
+ * Resposta do instalador. Antes só tratava "pedir confirmação" e o resto sumia em silêncio:
+ * quem tinha a confirmação bloqueada (ou uma falha) via o botão não fazer nada.
+ */
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            confirm?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                val opened = confirm != null && runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                if (!opened && !InstallEvents.openWithSystemInstaller(context)) {
+                    InstallEvents.failure.value = dev.viko.listaanimes.i18n.t("O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.")
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> InstallEvents.failure.value = null
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {} // a pessoa cancelou
+            else -> {
+                // Falhou pela sessão: tenta o instalador padrão antes de desistir.
+                if (!InstallEvents.openWithSystemInstaller(context)) {
+                    val detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+                    InstallEvents.failure.value = dev.viko.listaanimes.i18n.t("A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.", detail.ifBlank { status.toString() })
+                }
+            }
         }
     }
 }

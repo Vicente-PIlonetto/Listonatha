@@ -27,7 +27,7 @@ data class ReleaseInfo(val version: AppVersion, val notes: String, val apkUrl: S
 sealed interface UpdateDecision {
     data object UpToDate : UpdateDecision
     /** Dá para adiar. */
-    data class Optional(val latest: ReleaseInfo, val behind: Int) : UpdateDecision
+    data class Optional(val latest: ReleaseInfo, val behind: Int, val stable: ReleaseInfo? = null) : UpdateDecision
     /** Versão antiga demais: o app só abre depois de atualizar. */
     data class Required(val latest: ReleaseInfo, val behind: Int) : UpdateDecision
 }
@@ -47,7 +47,8 @@ object UpdatePolicy {
         return when {
             test == null || final is UpdateDecision.Required -> final
             final is UpdateDecision.Optional && final.latest.version >= test.version -> final
-            else -> UpdateDecision.Optional(test, (final as? UpdateDecision.Optional)?.behind ?: 0)
+            // Tester com uma estável nova também: oferece as duas e ele escolhe qual baixar.
+            else -> UpdateDecision.Optional(test, (final as? UpdateDecision.Optional)?.behind ?: 0, stable = (final as? UpdateDecision.Optional)?.latest?.takeIf { it.apkUrl != null })
         }
     }
 

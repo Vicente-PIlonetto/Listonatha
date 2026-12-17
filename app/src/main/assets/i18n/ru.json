@@ -863,5 +863,12 @@
  "1 dia seguido": "1 день подряд",
  "Veja um episódio hoje para acender a chama.": "Посмотрите серию сегодня, чтобы зажечь огонь.",
  "Veja pelo menos um episódio por dia para não apagar.": "Смотрите хотя бы серию в день, чтобы не погас.",
- "Recorde: {0} dias": "Рекорд: {0} дней"
+ "Recorde: {0} dias": "Рекорд: {0} дней",
+ "O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.": "Android не открыл подтверждение. Скачайте файл со страницы версий и установите.",
+ "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Установка не удалась ({0}). Скачайте файл со страницы версий.",
+ "Qual versão você quer baixar?": "Какую версию скачать?",
+ "Estável {0}": "Стабильная {0}",
+ "Teste {0}": "Тестовая {0}",
+ "Novidades antes de todo mundo; pode ter bugs.": "Новое раньше всех; возможны ошибки.",
+ "A versão que todo mundo usa.": "Версия, которой пользуются все."
 }

@@ -863,5 +863,12 @@
  "1 dia seguido": "1日連続",
  "Veja um episódio hoje para acender a chama.": "今日1話見て炎をつけよう。",
  "Veja pelo menos um episódio por dia para não apagar.": "毎日1話以上見て炎を絶やさないで。",
- "Recorde: {0} dias": "最高記録：{0}日"
+ "Recorde: {0} dias": "最高記録：{0}日",
+ "O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.": "Androidがインストール確認を開きませんでした。リリースページからダウンロードしてインストールしてください。",
+ "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "インストールに失敗しました（{0}）。リリースページからダウンロードしてください。",
+ "Qual versão você quer baixar?": "どのバージョンをダウンロードしますか？",
+ "Estável {0}": "安定版 {0}",
+ "Teste {0}": "テスト版 {0}",
+ "Novidades antes de todo mundo; pode ter bugs.": "誰よりも早く新機能。バグがあるかもしれません。",
+ "A versão que todo mundo usa.": "みんなが使うバージョン。"
 }

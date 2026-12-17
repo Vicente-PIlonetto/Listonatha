@@ -863,5 +863,12 @@
  "1 dia seguido": "1 day in a row",
  "Veja um episódio hoje para acender a chama.": "Watch an episode today to light the flame.",
  "Veja pelo menos um episódio por dia para não apagar.": "Watch at least one episode a day to keep it burning.",
- "Recorde: {0} dias": "Best: {0} days"
+ "Recorde: {0} dias": "Best: {0} days",
+ "O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.": "Android didn't open the install confirmation. Download from the releases page and install the file.",
+ "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "Install failed ({0}). Download from the releases page and install the file.",
+ "Qual versão você quer baixar?": "Which version do you want?",
+ "Estável {0}": "Stable {0}",
+ "Teste {0}": "Test {0}",
+ "Novidades antes de todo mundo; pode ter bugs.": "New stuff before everyone else; may have bugs.",
+ "A versão que todo mundo usa.": "The version everyone uses."
 }

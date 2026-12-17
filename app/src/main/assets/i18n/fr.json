@@ -863,5 +863,12 @@
  "1 dia seguido": "1 jour d'affilée",
  "Veja um episódio hoje para acender a chama.": "Regardez un épisode aujourd'hui pour allumer la flamme.",
  "Veja pelo menos um episódio por dia para não apagar.": "Regardez au moins un épisode par jour pour la garder.",
- "Recorde: {0} dias": "Record : {0} jours"
+ "Recorde: {0} dias": "Record : {0} jours",
+ "O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.": "Android n'a pas ouvert la confirmation. Téléchargez depuis la page des versions et installez le fichier.",
+ "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "L'installation a échoué ({0}). Téléchargez depuis la page des versions.",
+ "Qual versão você quer baixar?": "Quelle version voulez-vous ?",
+ "Estável {0}": "Stable {0}",
+ "Teste {0}": "Test {0}",
+ "Novidades antes de todo mundo; pode ter bugs.": "Nouveautés en avant-première ; peut contenir des bugs.",
+ "A versão que todo mundo usa.": "La version que tout le monde utilise."
 }

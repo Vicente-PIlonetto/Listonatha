@@ -110,4 +110,16 @@ class UpdatePolicyTest {
     @Test fun olderTestBuildIsIgnored() {
         assertEquals(UpdateDecision.UpToDate, UpdatePolicy.decide(v("1.6.0"), rel("1.6.0") + pre("1.6.0-test3")))
     }
+
+    @Test fun testerOnOldStableChoosesBetweenStableAndTest() {
+        // 1.5.1 instalada, 1.5.2 estável e 1.6.0-test3 publicadas: o aviso oferece as duas.
+        val d = UpdatePolicy.decide(v("1.5.1"), rel("1.5.2") + pre("1.6.0-test3")) as UpdateDecision.Optional
+        assertEquals(v("1.6.0-test3"), d.latest.version)
+        assertEquals(v("1.5.2"), d.stable?.version)
+    }
+
+    @Test fun noChoiceWhenOnlyTheTestIsNew() {
+        val d = UpdatePolicy.decide(v("1.5.2"), rel("1.5.2") + pre("1.6.0-test3")) as UpdateDecision.Optional
+        assertEquals(null, d.stable)
+    }
 }

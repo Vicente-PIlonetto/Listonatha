@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -87,8 +89,9 @@ private fun mb(bytes: Long) = "%.1f".format(bytes / 1_048_576.0)
 private fun rememberInstaller(release: ReleaseInfo): Pair<InstallView, () -> Unit> {
     val c = LocalContainer.current
     val download by c.downloads.state.collectAsStateWithLifecycle()
+    val installFailure by dev.viko.listaanimes.data.update.InstallEvents.failure.collectAsStateWithLifecycle()
     var noApk by remember { mutableStateOf(false) }
-    val view = if (noApk) InstallView.Failed(t("Esta versão não tem APK para baixar. Baixe pela página de releases.")) else when (val d = download) {
+    val view = if (noApk) InstallView.Failed(t("Esta versão não tem APK para baixar. Baixe pela página de releases.")) else if (installFailure != null) InstallView.Failed(installFailure!!) else when (val d = download) {
         is DownloadState.Downloading -> InstallView.Downloading(d.percent.takeIf { d.total > 0 }, mb(d.done), d.total.takeIf { it > 0 }?.let(::mb))
         is DownloadState.Ready -> InstallView.Ready
         is DownloadState.Failed -> InstallView.Failed(dev.viko.listaanimes.data.update.UpdateDownloads.failureText(d.problem))
@@ -104,13 +107,34 @@ private fun rememberInstaller(release: ReleaseInfo): Pair<InstallView, () -> Uni
 
 @Composable
 fun UpdateDialog(d: UpdateDecision.Optional, onLater: () -> Unit) {
-    val (state, update) = rememberInstaller(d.latest)
+    // Tester com estável e teste novas: escolhe qual baixar (começa na estável, a mais segura).
+    var chosen by remember(d) { mutableStateOf(d.stable ?: d.latest) }
+    val (state, update) = rememberInstaller(chosen)
     AlertDialog(
         onDismissRequest = onLater,
-        title = { Text(t("Versão {0} disponível", d.latest.version.toString())) },
+        title = { Text(t("Versão {0} disponível", chosen.version.toString())) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                ReleaseNotesView(d.latest.notes)
+                d.stable?.let { stable ->
+                    Text(t("Qual versão você quer baixar?"), style = MaterialTheme.typography.bodyMedium)
+                    listOf(stable to t("Estável {0}", stable.version.toString()), d.latest to t("Teste {0}", d.latest.version.toString())).forEach { (r, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable(enabled = state !is InstallView.Downloading) { chosen = r }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = chosen == r, onClick = { chosen = r }, enabled = state !is InstallView.Downloading)
+                            Column {
+                                Text(label, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    if (r.prerelease) t("Novidades antes de todo mundo; pode ter bugs.") else t("A versão que todo mundo usa."),
+                                    style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                ReleaseNotesView(chosen.notes)
                 InstallStatus(state)
             }
         },

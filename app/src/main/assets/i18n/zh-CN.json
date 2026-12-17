@@ -863,5 +863,12 @@
  "1 dia seguido": "连续 1 天",
  "Veja um episódio hoje para acender a chama.": "今天看一集来点燃火焰。",
  "Veja pelo menos um episódio por dia para não apagar.": "每天至少看一集，别让它熄灭。",
- "Recorde: {0} dias": "最长纪录：{0} 天"
+ "Recorde: {0} dias": "最长纪录：{0} 天",
+ "O Android não abriu a confirmação da instalação. Baixe pela página de versões e instale o arquivo.": "Android 未打开安装确认。请从版本页面下载并安装文件。",
+ "A instalação falhou ({0}). Baixe pela página de versões e instale o arquivo.": "安装失败（{0}）。请从版本页面下载并安装。",
+ "Qual versão você quer baixar?": "你想下载哪个版本？",
+ "Estável {0}": "稳定版 {0}",
+ "Teste {0}": "测试版 {0}",
+ "Novidades antes de todo mundo; pode ter bugs.": "抢先体验新功能，可能有 bug。",
+ "A versão que todo mundo usa.": "大家都在用的版本。"
 }
