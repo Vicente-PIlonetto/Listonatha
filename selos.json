@@ -1,4 +1,7 @@
 {
+  "dev": [
+    "VyKTorCorher"
+  ],
   "early_adopter": [
     "VyKTorCorher",
     "clips1806",
@@ -15,6 +18,15 @@
     "Thigasbm"
   ],
   "apoiador_1": [
+    "Thigasbm"
+  ],
+  "tester": [
+    "VyKTorCorher",
+    "clips1806",
+    "Amendoim007",
+    "giovanipott",
+    "JoaoGVP",
+    "RatoAquatico",
     "Thigasbm"
   ]
 }
