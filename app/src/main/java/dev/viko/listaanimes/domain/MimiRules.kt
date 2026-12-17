@@ -1,7 +1,7 @@
 package dev.viko.listaanimes.domain
 
 /**
- * Quando a Mimi aparece como easter egg: sorteio de 20% por tela, decidido uma vez por sessão
+ * Quando a Mimi aparece como easter egg: sorteio de 5% por tela, decidido uma vez por sessão
  * (não pisca ao recompor). Depois de assustada ela foge e não volta naquela tela até o app reabrir.
  */
 class MimiRules(private val random: () -> Double = Math::random) {
@@ -15,7 +15,7 @@ class MimiRules(private val random: () -> Double = Math::random) {
     fun ranAway(screenKey: String) { decided[screenKey] = false }
 
     companion object {
-        const val CHANCE = 0.20
+        const val CHANCE = 0.05
         /** Uma por processo, como a animação de abertura. */
         val session = MimiRules()
     }

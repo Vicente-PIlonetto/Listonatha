@@ -107,3 +107,36 @@ data class ProgressEvent(
     val to: Int,
     val at: Long,
 )
+
+/**
+ * Atividade de lista do AniList guardada no aparelho, por conta (Annual Recap #48, histórico #52).
+ * Título e capa ficam junto para obras que já saíram da lista continuarem aparecendo.
+ */
+@Entity(tableName = "list_activity", indices = [androidx.room.Index(value = ["accountId", "createdAt"])])
+data class ListActivityEntity(
+    @PrimaryKey val id: Long,
+    val accountId: Int,
+    val mediaId: Int,
+    val kind: dev.viko.listaanimes.domain.MediaKind,
+    val status: String,
+    val progress: String?,
+    val createdAt: Long,
+    val total: Int?,
+    val duration: Int?,
+    val titleRomaji: String?,
+    val titleEnglish: String?,
+    val cover: String?,
+)
+
+/** Até onde o histórico de atividades de uma conta já foi baixado. */
+@Entity(tableName = "activity_sync")
+data class ActivitySyncState(
+    @PrimaryKey val accountId: Int,
+    /** createdAt da atividade mais antiga já baixada. */
+    val oldestAt: Long?,
+    /** createdAt da mais recente (as novas são buscadas a partir daqui, com folga). */
+    val newestAt: Long?,
+    /** O AniList não tem nada mais antigo que [oldestAt]. */
+    val reachedEnd: Boolean,
+    val updatedAt: Long,
+)
