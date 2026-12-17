@@ -600,7 +600,7 @@ class ProfileViewModel(private val c: AppContainer, private val userId: Int?, pr
 }
 
 @Composable
-fun ProfileScreen(nav: Nav, userId: Int?, name: String?, initialTab: Int? = null) {
+fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
     val vm = appViewModel(key = "profile-$userId-$name") { ProfileViewModel(it, userId, name) }
     val profile by vm.profile.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -608,7 +608,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?, initialTab: Int? = null
     val me = LocalViewerId.current
     val p = AppTheme.palette
     // Abre nos favoritos: é o que mais interessa a quem visita o perfil.
-    var tab by remember { mutableStateOf(initialTab ?: 4) }
+    var tab by remember { mutableStateOf(4) }
     val pr = profile
     if (pr == null) {
         Column(Modifier.fillMaxSize()) {
