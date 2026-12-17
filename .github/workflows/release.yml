@@ -1,0 +1,118 @@
+name: Release APK
+
+# Tag v* (ex.: v1.6.0-beta3): gera o APK oficial assinado, confere e deixa um release em rascunho
+# com o Listonatha.apk e o SHA-256 (as notas são escritas antes de publicar).
+# Manual (Actions → Release APK → Run workflow): gera um APK de teste como artefato, de qualquer branch.
+# PR que mexe neste arquivo: roda tudo para conferir, sem criar release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      test_name:
+        description: 'Nome de teste (ex.: 1.6.0-test30). Vazio = versão do build.gradle'
+        required: false
+        default: ''
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Signed APK
+    # PR vindo de fork não recebe os segredos.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Certificado de assinatura do Listonatha: um APK com outro não atualiza por cima.
+      EXPECTED_CERT: c551cd79b4b281f79c00e39ce3f1686146be81ba2c231c86ac6244b0c3d8f52b
+      TEST_NAME: ${{ inputs.test_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Private files and signing
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+          P1: ${{ secrets.PRIVATE_FILES_1 }}
+          P2: ${{ secrets.PRIVATE_FILES_2 }}
+          P3: ${{ secrets.PRIVATE_FILES_3 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            printf '%s\n' "$LOCAL_PROPERTIES"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } > local.properties
+          # Sprites da Poke, imagens dos easter eggs e src/secret: guardados em partes (limite de 48 KB por segredo).
+          printf '%s%s%s' "$P1" "$P2" "$P3" | base64 -d | tar -xz
+          grep -q '^REPORT_EMAIL=.\+' local.properties || { echo "::error::REPORT_EMAIL is missing"; exit 1; }
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: Build
+        run: |
+          if [ -n "$TEST_NAME" ]; then ./gradlew :app:assembleRelease -PtestVersionName="$TEST_NAME" --console=plain
+          else ./gradlew :app:assembleRelease --console=plain; fi
+
+      - name: Verify
+        id: verify
+        run: |
+          set -euo pipefail
+          apk="$(ls app/build/outputs/apk/release/*.apk)"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          name="$("$bt/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
+          echo "versionName: $name"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "v$name" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $name"; exit 1
+          fi
+          cert="$("$bt/apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1)"
+          [ "$cert" = "$EXPECTED_CERT" ] || { echo "::error::Wrong signing certificate: $cert"; exit 1; }
+          sprites="$(unzip -l "$apk" | grep -c 'assets/secret/poke/' || true)"
+          [ "$sprites" -ge 7 ] || { echo "::error::Poke sprites missing ($sprites)"; exit 1; }
+          cp "$apk" Listonatha.apk
+          sha="$(sha256sum Listonatha.apk | cut -d' ' -f1)"
+          echo "SHA-256: $sha"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Remove secrets from the runner
+        if: always()
+        run: rm -f local.properties "$RUNNER_TEMP/release.jks"
+
+      - name: Test APK (artifact)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Listonatha-${{ steps.verify.outputs.name }}-${{ github.sha }}
+          path: Listonatha.apk
+          retention-days: 14
+
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.verify.outputs.sha }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          pre=""; case "$tag" in *-*) pre="--prerelease";; esac
+          gh release create "$tag" Listonatha.apk --draft $pre --title "Listonatha ${tag#v}" --notes "SHA-256: $SHA"
