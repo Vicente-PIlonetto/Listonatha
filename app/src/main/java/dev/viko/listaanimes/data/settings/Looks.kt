@@ -9,6 +9,7 @@ import dev.viko.listaanimes.i18n.t
  */
 enum class Look(
     val label: String,
+    val description: String,
     val theme: ThemeMode,
     val accent: Accent,
     /** Selo que libera o tema (null = todos). */
@@ -17,12 +18,12 @@ enum class Look(
     val mimiEggs: Boolean = true,
     val poke: Boolean = false,
 ) {
-    PADRAO(t("Padrão"), ThemeMode.SYSTEM, Accent.TERRACOTA),
-    MIMI(t("Mimi"), ThemeMode.DARK, Accent.ROSA, mimiIcon = true),
-    NOITE(t("Noite"), ThemeMode.OLED, Accent.AZUL, mimiEggs = false),
-    PAPEL(t("Papel"), ThemeMode.LIGHT, Accent.BRANCO, mimiEggs = false),
-    PLUS(t("OLED+"), ThemeMode.OLED_PLUS, Accent.VERDE, requires = Selo.APOIADOR),
-    POKE(t("Poke"), ThemeMode.OLED_PLUS, Accent.ROXO, requires = Selo.APOIADOR_1, poke = true);
+    PADRAO(t("Terracota"), t("O clássico do Listonatha. Segue o claro/escuro do sistema."), ThemeMode.SYSTEM, Accent.TERRACOTA),
+    MIMI(t("Mimi"), t("Escuro e rosa, com a Mimi no ícone e pelas telas."), ThemeMode.DARK, Accent.ROSA, mimiIcon = true),
+    NOITE(t("Meia-noite"), t("Preto puro com azul. Economiza bateria."), ThemeMode.OLED, Accent.AZUL, mimiEggs = false),
+    PAPEL(t("Papel"), t("Claro e sóbrio, em grafite. Para ler de dia."), ThemeMode.LIGHT, Accent.BRANCO, mimiEggs = false),
+    PLUS(t("Aurora"), t("OLED+ verde: o destaque tinge cartões e textos."), ThemeMode.OLED_PLUS, Accent.VERDE, requires = Selo.APOIADOR),
+    POKE(t("Poke"), t("Roxo, com a Poke na abertura, no ícone e no carregamento."), ThemeMode.OLED_PLUS, Accent.ROXO, requires = Selo.APOIADOR_1, poke = true);
 
     /** As configurações batem com este tema? (ícone e Mimi pela interface não contam: dá para trocar sem sair do tema). */
     fun matches(s: Settings): Boolean =

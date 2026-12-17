@@ -416,10 +416,10 @@ private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, cur
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            maxItemsInEachRow = 3,
+            maxItemsInEachRow = 2,
         ) {
             looks.forEach { l -> LookCard(l, l == current, sysDark, Modifier.weight(1f)) { onPick(l) } }
-            repeat((3 - looks.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
+            if (looks.size % 2 == 1) Spacer(Modifier.weight(1f))
         }
         if (current == null) Text(
             t("Personalizado: você mexeu em algo depois de escolher um tema."),
@@ -437,9 +437,9 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
     val ink = if (l.theme == ThemeMode.OLED_PLUS) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFECE8E1), accent, 0.35f) else if (dark) androidx.compose.ui.graphics.Color(0xFFECE8E1) else androidx.compose.ui.graphics.Color(0xFF1F1D1A)
     val card = if (l.theme == ThemeMode.OLED_PLUS) accent.copy(alpha = 0.16f) else ink.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(12.dp)
-    Column(modifier.clip(shape).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clip(shape).clickable(onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(0.72f).clip(shape).background(bg)
+            Modifier.fillMaxWidth().aspectRatio(1.15f).clip(shape).background(bg)
                 .border(if (sel) 2.dp else 1.dp, if (sel) p.accent else p.divider, shape),
         ) {
             Column(Modifier.padding(8.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -470,7 +470,10 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(12.dp)) }
         }
-        Text(l.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.text else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp)) {
+            Text(l.label, style = MaterialTheme.typography.titleSmall, color = if (sel) p.accent else p.text, maxLines = 1)
+            Text(l.description, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 2, minLines = 2)
+        }
     }
 }
 
