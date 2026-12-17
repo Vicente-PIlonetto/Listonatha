@@ -829,5 +829,14 @@
  "Personalizar tudo": "すべてカスタマイズ",
  "Tema, cor de destaque, ícone, abertura e os detalhes de cada um.": "テーマ、アクセントカラー、アイコン、オープニングとその詳細。",
  "Personalizar aparência": "外観をカスタマイズ",
- "Personalizado: você mexeu em algo depois de escolher um tema.": "カスタム：テーマを選んだ後に何かを変更しました。"
+ "Personalizado: você mexeu em algo depois de escolher um tema.": "カスタム：テーマを選んだ後に何かを変更しました。",
+ "{0} horas assistindo": "{0}時間視聴",
+ "Rato de biblioteca": "本の虫",
+ "{0} horas lendo (estimado)": "{0}時間読書（推定）",
+ "Crítico": "批評家",
+ "Dar nota a {0} obras": "{0}作品を採点",
+ "Obra-prima": "傑作",
+ "{0} obras com nota máxima": "満点の作品{0}本",
+ "Curioso": "好奇心旺盛",
+ "Achar {0} segredos do app": "アプリの秘密を{0}個見つける"
 }

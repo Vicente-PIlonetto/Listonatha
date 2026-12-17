@@ -78,6 +78,8 @@ data class Settings(
     val progressBar: Boolean = true,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
     val mimiEggs: Boolean = true,
+    /** Easter eggs já achados neste aparelho ([dev.viko.listaanimes.domain.Egg]). */
+    val eggsFound: Set<String> = emptySet(),
     /** Ferramentas de teste liberadas (7 toques na versão, tela Sobre). Não vai no backup. */
     val devTools: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
@@ -148,6 +150,7 @@ class SettingsRepository(private val context: Context) {
         val coverColors = booleanPreferencesKey("cover_colors")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
+        val eggsFound = stringSetPreferencesKey("eggs_found")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
         val blurAdult = booleanPreferencesKey("blur_adult")
@@ -203,6 +206,7 @@ class SettingsRepository(private val context: Context) {
             coverColors = p[K.coverColors] ?: true,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
+            eggsFound = p[K.eggsFound] ?: emptySet(),
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
             blurAdult = p[K.blurAdult] ?: true,
@@ -264,6 +268,11 @@ class SettingsRepository(private val context: Context) {
         it[K.mimiEggs] = l.mimiEggs
         if (l.mimiIcon) it[K.iconMimi] = true
         else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+    }
+
+    suspend fun foundEgg(e: dev.viko.listaanimes.domain.Egg) = context.dataStore.edit {
+        val now = it[K.eggsFound] ?: emptySet()
+        if (e.key !in now) it[K.eggsFound] = now + e.key
     }
 
     suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }

@@ -574,6 +574,7 @@ class ProfileViewModel(private val c: AppContainer, private val userId: Int?, pr
     fun load() = viewModelScope.launch {
         if (secret) {
             profile.value = dev.viko.listaanimes.data.repo.SecretProfile.build(c)
+            c.settings.foundEgg(dev.viko.listaanimes.domain.Egg.SECRET_PROFILE)
             follows.value = 0 to 0
             return@launch
         }

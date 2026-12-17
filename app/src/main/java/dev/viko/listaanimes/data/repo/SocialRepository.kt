@@ -76,11 +76,17 @@ class SocialRepository(private val api: AniListApi) {
         fun completed(list: List<Pair<String?, Int?>>?) = list?.firstOrNull { it.first == "COMPLETED" }?.second ?: 0
         val formats = a?.formats.orEmpty().mapNotNull { f -> f?.let { it.format?.rawValue to (it.count) } }.toMap()
         val fav = u?.favourites
+        // As notas vêm na escala de cada pessoa: a máxima depende do formato.
+        val top = when (u?.mediaListOptions?.scoreFormat?.rawValue) { "POINT_10", "POINT_10_DECIMAL" -> 10; "POINT_5" -> 5; "POINT_3" -> 3; else -> 100 }
+        val scores = a?.scores.orEmpty().mapNotNull { it?.let { s -> (s.score ?: 0) to (s.count) } } +
+            m?.scores.orEmpty().mapNotNull { it?.let { s -> (s.score ?: 0) to (s.count) } }
         return dev.viko.listaanimes.domain.AchievementInput(
             completedAnime = a?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
             episodes = a?.episodesWatched,
             minutes = a?.minutesWatched,
             chapters = m?.chaptersRead,
+            scored = if (u?.statistics == null) null else scores.filter { it.first > 0 }.sumOf { it.second },
+            perfect = if (u?.statistics == null) null else scores.filter { it.first >= top }.sumOf { it.second },
             completedManga = m?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
             genres = a?.genres?.count { (it?.count ?: 0) >= dev.viko.listaanimes.domain.Achievements.GENRE_MIN },
             movies = a?.let { formats["MOVIE"] ?: 0 },

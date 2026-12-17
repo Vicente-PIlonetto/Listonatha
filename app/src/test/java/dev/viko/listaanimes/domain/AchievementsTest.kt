@@ -31,8 +31,19 @@ class AchievementsTest {
         assertNull(of(AchievementInput(), AchievementId.EPISODES))
     }
 
-    @Test fun timeCountsWholeDays() {
-        assertEquals(7, of(AchievementInput(minutes = 7 * 1440 + 30), AchievementId.TIME)!!.value)
+    @Test fun timeCountsWholeHours() {
+        assertEquals(168, of(AchievementInput(minutes = 168 * 60 + 30), AchievementId.TIME)!!.value)
+    }
+
+    @Test fun readingTimeIsEstimatedFromChapters() {
+        assertEquals(50, of(AchievementInput(chapters = 600), AchievementId.READING)!!.value)
+    }
+
+    @Test fun eggsHaveOneLevelPerSecretAndOnlyShowWhenKnown() {
+        assertNull(of(AchievementInput(), AchievementId.EGGS))
+        val a = of(AchievementInput(eggs = 2), AchievementId.EGGS)!!
+        assertEquals(Egg.entries.size, a.thresholds.size)
+        assertEquals(2, a.level)
     }
 
     @Test fun badgeAchievementsOnlyForHolders() {

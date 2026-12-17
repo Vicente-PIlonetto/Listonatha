@@ -30,6 +30,9 @@ import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,9 +70,13 @@ private data class Look(val icon: ImageVector, val title: String, val goal: (Int
 private fun look(id: AchievementId): Look = when (id) {
     AchievementId.ANIME -> Look(Icons.Outlined.Tv, t("Maratonista")) { t("Completar {0} animes", it) }
     AchievementId.EPISODES -> Look(Icons.Outlined.PlayCircle, t("Episódios")) { t("Ver {0} episódios", it) }
-    AchievementId.TIME -> Look(Icons.Outlined.Schedule, t("Tempo de tela")) { t("{0} dias assistindo", it) }
+    AchievementId.TIME -> Look(Icons.Outlined.Schedule, t("Tempo de tela")) { t("{0} horas assistindo", it) }
     AchievementId.CHAPTERS -> Look(Icons.Outlined.MenuBook, t("Leitor")) { t("Ler {0} capítulos", it) }
     AchievementId.MANGA -> Look(Icons.Outlined.AutoStories, t("Estante cheia")) { t("Completar {0} mangás", it) }
+    AchievementId.READING -> Look(Icons.Outlined.AutoStories, t("Rato de biblioteca")) { t("{0} horas lendo (estimado)", it) }
+    AchievementId.SCORED -> Look(Icons.Outlined.StarOutline, t("Crítico")) { t("Dar nota a {0} obras", it) }
+    AchievementId.PERFECT -> Look(Icons.Outlined.Star, t("Obra-prima")) { t("{0} obras com nota máxima", it) }
+    AchievementId.EGGS -> Look(Icons.Outlined.Search, t("Curioso")) { t("Achar {0} segredos do app", it) }
     AchievementId.GENRES -> Look(Icons.Outlined.Category, t("Eclético")) { t("{0} gêneros com {1}+ obras", it, Achievements.GENRE_MIN) }
     AchievementId.MOVIES -> Look(Icons.Outlined.Movie, t("Cinéfilo")) { t("{0} filmes na lista", it) }
     AchievementId.EXTRAS -> Look(Icons.Outlined.VideoLibrary, t("Caçador de extras")) { t("{0} OVAs, ONAs e especiais", it) }
@@ -102,7 +109,12 @@ fun ProfileAchievements(userId: Int, mine: Boolean, followers: Int?, selos: Set<
             if (failed) EmptyState(t("Não deu para carregar as conquistas.")) else SkeletonRows(3)
             return@Column
         }
-        val list = Achievements.evaluate(base.copy(followers = followers, streak = days?.let { Achievements.longestStreak(it) }, selos = selos))
+        // Os segredos achados ficam só neste aparelho: aparecem no próprio perfil.
+        val eggs = LocalSettings.current.eggsFound
+        val list = Achievements.evaluate(base.copy(
+            followers = followers, streak = days?.let { Achievements.longestStreak(it) }, selos = selos,
+            eggs = if (mine) eggs.count { k -> dev.viko.listaanimes.domain.Egg.entries.any { it.key == k } } else null,
+        ))
         val levels = list.sumOf { it.level }
         val total = list.sumOf { it.thresholds.size }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {

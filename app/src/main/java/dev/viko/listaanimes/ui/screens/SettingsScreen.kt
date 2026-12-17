@@ -459,10 +459,10 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
             val mascot = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(30.dp)
             when {
                 l.poke -> dev.viko.listaanimes.ui.components.CatLoader(mascot, size = 30.dp, blink = true, poke = true)
+                // A Mimi sentada no canto (PNG/WebP: o ícone em <inset> derruba o painterResource).
                 l.mimiIcon -> androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.ic_launcher_fg_mimi_outline), null,
-                    modifier = Modifier.align(Alignment.BottomEnd).size(44.dp),
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent),
+                    androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_sitting), null,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).height(40.dp),
                 )
             }
             if (sel) Box(

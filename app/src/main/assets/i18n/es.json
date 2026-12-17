@@ -829,5 +829,14 @@
  "Personalizar tudo": "Personalizar todo",
  "Tema, cor de destaque, ícone, abertura e os detalhes de cada um.": "Tema, color de acento, icono, apertura y los detalles de cada uno.",
  "Personalizar aparência": "Personalizar apariencia",
- "Personalizado: você mexeu em algo depois de escolher um tema.": "Personalizado: cambiaste algo después de elegir un tema."
+ "Personalizado: você mexeu em algo depois de escolher um tema.": "Personalizado: cambiaste algo después de elegir un tema.",
+ "{0} horas assistindo": "{0} horas viendo",
+ "Rato de biblioteca": "Ratón de biblioteca",
+ "{0} horas lendo (estimado)": "{0} horas leyendo (estimado)",
+ "Crítico": "Crítico",
+ "Dar nota a {0} obras": "Puntuar {0} obras",
+ "Obra-prima": "Obra maestra",
+ "{0} obras com nota máxima": "{0} obras con nota máxima",
+ "Curioso": "Curioso",
+ "Achar {0} segredos do app": "Encontrar {0} secretos de la app"
 }

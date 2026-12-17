@@ -51,6 +51,8 @@ fun MimiEgg(pose: MimiPose, screenKey: String, modifier: Modifier = Modifier, he
     val enabled = LocalSettings.current.mimiEggs
     var visible by remember(screenKey, enabled) { mutableStateOf(always || rules.shouldAppear(screenKey, enabled)) }
     if (!visible) return
+    val eggC = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    androidx.compose.runtime.LaunchedEffect(screenKey) { eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.MIMI_SEEN) }
     var startled by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }
     val jump = remember { Animatable(0f) }
@@ -83,6 +85,7 @@ fun MimiEgg(pose: MimiPose, screenKey: String, modifier: Modifier = Modifier, he
                     running = true
                     run.animateTo(1f, tween(450, easing = FastOutLinearInEasing))
                     rules.ranAway(screenKey)
+                    eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.MIMI_SCARED)
                     delay(50)
                     visible = false
                 }

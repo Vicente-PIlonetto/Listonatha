@@ -201,8 +201,10 @@ query UserActivityHeat($id: Int!) {
 # Números públicos para as conquistas do perfil (iguais no app de todo mundo).
 query AchievementStats($id: Int!) {
   User(id: $id) {
+    mediaListOptions { scoreFormat }
     statistics {
       anime {
+        scores { score count }
         episodesWatched
         minutesWatched
         statuses { status count }
@@ -210,6 +212,7 @@ query AchievementStats($id: Int!) {
         formats { format count }
       }
       manga {
+        scores { score count }
         chaptersRead
         statuses { status count }
       }

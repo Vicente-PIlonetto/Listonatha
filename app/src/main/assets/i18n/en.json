@@ -829,5 +829,14 @@
  "Personalizar tudo": "Customize everything",
  "Tema, cor de destaque, ícone, abertura e os detalhes de cada um.": "Theme, accent color, icon, intro and the details of each.",
  "Personalizar aparência": "Customize appearance",
- "Personalizado: você mexeu em algo depois de escolher um tema.": "Custom: you changed something after picking a theme."
+ "Personalizado: você mexeu em algo depois de escolher um tema.": "Custom: you changed something after picking a theme.",
+ "{0} horas assistindo": "{0} hours watching",
+ "Rato de biblioteca": "Bookworm",
+ "{0} horas lendo (estimado)": "{0} hours reading (estimated)",
+ "Crítico": "Critic",
+ "Dar nota a {0} obras": "Score {0} titles",
+ "Obra-prima": "Masterpiece",
+ "{0} obras com nota máxima": "{0} titles with a perfect score",
+ "Curioso": "Curious",
+ "Achar {0} segredos do app": "Find {0} of the app's secrets"
 }

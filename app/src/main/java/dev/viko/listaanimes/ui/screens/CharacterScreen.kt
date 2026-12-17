@@ -276,6 +276,7 @@ private const val EGG_HOLD_MS = 3000L
 private fun CharacterPhoto(id: Int, image: String?, name: String) {
     val p = AppTheme.palette
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val eggC = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val egg = remember(id) { id == EGG_CHARACTER && runCatching { ctx.assets.list("secret")?.contains(EGG_ASSET.substringAfter('/')) == true }.getOrDefault(false) }
     var pressed by remember { androidx.compose.runtime.mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
@@ -286,7 +287,7 @@ private fun CharacterPhoto(id: Int, image: String?, name: String) {
                 // Só troca depois de segurar um bom tempo; soltar antes não mostra nada.
                 detectTapGestures(onPress = {
                     kotlinx.coroutines.coroutineScope {
-                        val reveal = launch { kotlinx.coroutines.delay(EGG_HOLD_MS); pressed = true }
+                        val reveal = launch { kotlinx.coroutines.delay(EGG_HOLD_MS); pressed = true; eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.HIDDEN_PHOTO) }
                         tryAwaitRelease()
                         reveal.cancel()
                         pressed = false

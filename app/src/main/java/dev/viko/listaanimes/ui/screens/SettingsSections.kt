@@ -249,7 +249,7 @@ fun AboutSection() {
                 taps = next
                 when (result) {
                     is dev.viko.listaanimes.domain.DevTaps.Result.Remaining -> say(t("Faltam {0} toques para as ferramentas de teste", result.left))
-                    dev.viko.listaanimes.domain.DevTaps.Result.Enabled -> { say(t("Ferramentas de teste liberadas")); scope.launch { c.settings.setDevTools(true) } }
+                    dev.viko.listaanimes.domain.DevTaps.Result.Enabled -> { say(t("Ferramentas de teste liberadas")); scope.launch { c.settings.setDevTools(true); c.settings.foundEgg(dev.viko.listaanimes.domain.Egg.DEV_TOOLS) } }
                     dev.viko.listaanimes.domain.DevTaps.Result.AlreadyOn -> say(t("As ferramentas de teste já estão liberadas"))
                     dev.viko.listaanimes.domain.DevTaps.Result.Nothing -> {}
                 }

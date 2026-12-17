@@ -829,5 +829,14 @@
  "Personalizar tudo": "Настроить всё",
  "Tema, cor de destaque, ícone, abertura e os detalhes de cada um.": "Тема, акцентный цвет, иконка, заставка и их детали.",
  "Personalizar aparência": "Настроить внешний вид",
- "Personalizado: você mexeu em algo depois de escolher um tema.": "Свой вариант: вы что-то изменили после выбора темы."
+ "Personalizado: você mexeu em algo depois de escolher um tema.": "Свой вариант: вы что-то изменили после выбора темы.",
+ "{0} horas assistindo": "{0} часов просмотра",
+ "Rato de biblioteca": "Книжный червь",
+ "{0} horas lendo (estimado)": "{0} часов чтения (оценка)",
+ "Crítico": "Критик",
+ "Dar nota a {0} obras": "Оценить {0} тайтлов",
+ "Obra-prima": "Шедевр",
+ "{0} obras com nota máxima": "{0} тайтлов с высшей оценкой",
+ "Curioso": "Любопытный",
+ "Achar {0} segredos do app": "Найти {0} секретов приложения"
 }
