@@ -18,8 +18,8 @@ class SelosRepository(private val settings: SettingsRepository) {
         kotlinx.coroutines.flow.combine(selos, name) { s, n -> s.of(n) }
 
     /** Baixa no máximo uma vez por hora (quem entra na lista vê o selo no mesmo dia); sem rede ou com erro, fica a última cópia. */
-    suspend fun refreshIfStale(now: Long = System.currentTimeMillis()) {
-        if (now - settings.selosFetchedAt() < REFRESH_MS) return
+    suspend fun refreshIfStale(now: Long = System.currentTimeMillis(), force: Boolean = false) {
+        if (!force && now - settings.selosFetchedAt() < REFRESH_MS) return
         val text = runCatching {
             withContext(Dispatchers.IO) {
                 (URL(URL_SELOS).openConnection() as HttpURLConnection).run {

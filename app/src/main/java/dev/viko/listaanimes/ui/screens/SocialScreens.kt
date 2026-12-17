@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.automirrored.outlined.ViewList
@@ -459,6 +460,7 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
         Icons.Outlined.RateReview to t("Reviews"),
         Icons.Outlined.FavoriteBorder to t("Favoritos"),
         Icons.Outlined.Info to t("Sobre"),
+        Icons.Outlined.EmojiEvents to t("Conquistas"),
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
         tabs.forEachIndexed { i, (icon, label) ->
@@ -687,7 +689,6 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
-            if (!vm.secret) dev.viko.listaanimes.ui.components.ProfileHeatmap(pr.id, mine = pr.id == me, Modifier.padding(top = 10.dp))
             if (pr.id != me && !vm.secret) TextButton(onClick = { nav.compare(pr.id, pr.name) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(t("Comparar listas"), color = p.accent)
             }
@@ -718,6 +719,13 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
                     5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    6 -> item {
+                        if (vm.secret) EmptyState(t("Nada por aqui. Só pirulito."))
+                        else {
+                            val sel by dev.viko.listaanimes.ui.nav.LocalContainer.current.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
+                            dev.viko.listaanimes.ui.components.ProfileAchievements(pr.id, mine = pr.id == me, followers = follows?.first, selos = sel.of(pr.name))
+                        }
+                    }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }

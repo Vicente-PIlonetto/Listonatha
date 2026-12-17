@@ -90,6 +90,15 @@ fun DebugSection() {
         }
     }
 
+    Group(t("Selos")) {
+        LinkRow(t("Atualizar selos agora"), sub = t("Baixa o selos.json de novo, sem esperar a próxima hora.")) {
+            scope.launch {
+                c.selos.refreshIfStale(force = true)
+                android.widget.Toast.makeText(ctx, t("Selos atualizados"), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     Group(t("Informações")) {
         Text(info, style = Mono.style(12), color = p.textSecondary, modifier = Modifier.padding(16.dp))
         Text(

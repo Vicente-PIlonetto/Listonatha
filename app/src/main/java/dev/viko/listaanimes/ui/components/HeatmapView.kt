@@ -38,11 +38,11 @@ import java.time.LocalDate
 private object HeatSession { var refreshed = false }
 
 /**
- * Mapa de calor do último ano no perfil, no jeito dos commits do GitHub.
- * No meu perfil: episódios vistos por dia (histórico de atividades). Nos outros: atividades por dia (AniList).
+ * Dias do mapa de calor de um perfil. No meu perfil: episódios vistos por dia (histórico de atividades);
+ * nos outros: atividades por dia (AniList). null enquanto carrega.
  */
 @Composable
-fun ProfileHeatmap(userId: Int, mine: Boolean, modifier: Modifier = Modifier) {
+fun rememberHeatDays(userId: Int, mine: Boolean): Map<LocalDate, Int>? {
     val c = LocalContainer.current
     var days by remember(userId) { mutableStateOf<Map<LocalDate, Int>?>(null) }
     LaunchedEffect(userId, mine) {
@@ -53,14 +53,18 @@ fun ProfileHeatmap(userId: Int, mine: Boolean, modifier: Modifier = Modifier) {
                 runCatching { c.activityHistory.refresh(LocalDate.now().year - 1) }.onSuccess { HeatSession.refreshed = true }
                 days = runCatching { c.activityHistory.episodesPerDay() }.getOrNull() ?: days
             }
-        } else days = runCatching { c.social.activityHeat(userId) }.getOrNull()
+        } else days = runCatching { c.social.activityHeat(userId) }.getOrNull() ?: emptyMap()
     }
-    val d = days ?: return
+    return days
+}
+
+/** Mapa de calor do último ano, no jeito dos commits do GitHub. */
+@Composable
+fun ProfileHeatmap(days: Map<LocalDate, Int>, mine: Boolean, modifier: Modifier = Modifier) {
     val today = remember { LocalDate.now() }
     val from = Heatmap.firstDayShown(today)
-    val shown = d.filterKeys { !it.isBefore(from) && !it.isAfter(today) }
+    val shown = days.filterKeys { !it.isBefore(from) && !it.isAfter(today) }
     val total = shown.values.sum()
-    if (total == 0 && !mine) return
     Heatmap(shown, today, if (mine) t("{0} episódios no último ano", total) else t("{0} atividades no último ano", total), modifier)
 }
 

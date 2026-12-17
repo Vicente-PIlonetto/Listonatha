@@ -237,7 +237,8 @@ fun ColorSwatch(color: ProfileColor, selected: Boolean, modifier: Modifier = Mod
 @Composable
 fun FollowStats(followers: Int?, following: Int?, onFollowers: () -> Unit, onFollowing: () -> Unit, modifier: Modifier = Modifier) {
     val p = AppTheme.palette
-    Row(modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Sem espaço, "6 seguindo" desce inteiro para a linha de baixo (nunca corta nem quebra a palavra).
+    androidx.compose.foundation.layout.FlowRow(modifier.padding(top = 4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         FollowPart(followers, if (followers == 1) t("seguidor") else t("seguidores"), onFollowers)
         Text("  ·  ", style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
         FollowPart(following, t("seguindo"), onFollowing)

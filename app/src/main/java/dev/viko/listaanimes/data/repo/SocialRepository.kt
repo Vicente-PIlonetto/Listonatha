@@ -68,6 +68,27 @@ class SocialRepository(private val api: AniListApi) {
                 java.time.Instant.ofEpochSecond(d.toLong()).atZone(zone).toLocalDate() to (h.amount ?: 0) }
             .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
 
+    /** Estatísticas públicas para as conquistas (seguidores e sequência vêm de fora). */
+    suspend fun achievementInput(userId: Int): dev.viko.listaanimes.domain.AchievementInput {
+        val u = api.run(api.apollo.query(dev.viko.listaanimes.graphql.AchievementStatsQuery(id = userId))).User
+        val a = u?.statistics?.anime
+        val m = u?.statistics?.manga
+        fun completed(list: List<Pair<String?, Int?>>?) = list?.firstOrNull { it.first == "COMPLETED" }?.second ?: 0
+        val formats = a?.formats.orEmpty().mapNotNull { f -> f?.let { it.format?.rawValue to (it.count) } }.toMap()
+        val fav = u?.favourites
+        return dev.viko.listaanimes.domain.AchievementInput(
+            completedAnime = a?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
+            episodes = a?.episodesWatched,
+            minutes = a?.minutesWatched,
+            chapters = m?.chaptersRead,
+            completedManga = m?.let { completed(it.statuses?.map { s -> s?.status?.rawValue to s?.count }) },
+            genres = a?.genres?.count { (it?.count ?: 0) >= dev.viko.listaanimes.domain.Achievements.GENRE_MIN },
+            movies = a?.let { formats["MOVIE"] ?: 0 },
+            extras = a?.let { listOf("OVA", "ONA", "SPECIAL").sumOf { k -> formats[k] ?: 0 } },
+            favourites = fav?.let { (it.anime?.pageInfo?.total ?: 0) + (it.manga?.pageInfo?.total ?: 0) + (it.characters?.pageInfo?.total ?: 0) },
+        )
+    }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,
