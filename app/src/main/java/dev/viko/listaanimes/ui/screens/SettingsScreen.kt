@@ -1,6 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
@@ -186,22 +187,6 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             Text(t("A cor vem do papel de parede."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp))
                         } else Box(Modifier.padding(vertical = 12.dp)) { AccentPicker(s.accent) { a -> scope.launch { c.settings.setAccent(a) } } }
                     }
-                    Group(t("Idioma")) {
-                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
-                        Options(
-                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
-                            chosenLang,
-                        ) { l ->
-                            if (l != chosenLang) {
-                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
-                                // Reabre o app no novo idioma.
-                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
-                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                                }
-                                Runtime.getRuntime().exit(0)
-                            }
-                        }
-                    }
                     Group(t("Ícone do app")) {
                         val mimiIcon = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
                         val mySelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
@@ -236,6 +221,24 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                     Group(t("Idioma dos títulos")) {
                         Options(TitleLanguage.entries.map { it to it.label }, s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
+                    }
+                }
+                SettingsCategory.LANGUAGE -> {
+                    Group(null) {
+                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
+                        Options(
+                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
+                            chosenLang,
+                        ) { l ->
+                            if (l != chosenLang) {
+                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
+                                // Reabre o app no novo idioma.
+                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
+                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                                }
+                                Runtime.getRuntime().exit(0)
+                            }
+                        }
                     }
                 }
                 SettingsCategory.CONTENT -> ContentSection()
@@ -442,6 +445,7 @@ enum class SettingsCategory(
     ACCOUNT("conta", t("Contas"), androidx.compose.material.icons.Icons.Outlined.AccountCircle),
     PROFILE("perfil", t("Personalizar perfil"), androidx.compose.material.icons.Icons.Outlined.Brush),
     APPEARANCE("aparencia", t("Aparência"), androidx.compose.material.icons.Icons.Outlined.Palette),
+    LANGUAGE("idioma", t("Idioma"), androidx.compose.material.icons.Icons.Outlined.Language),
     LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList),
     CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt),
     SCORES("notas", t("Sistemas de nota"), androidx.compose.material.icons.Icons.Outlined.StarOutline),
@@ -454,7 +458,7 @@ enum class SettingsCategory(
     companion object {
         fun groups(): List<Pair<String, List<SettingsCategory>>> = listOf(
             t("Conta") to listOf(ACCOUNT, PROFILE),
-            t("Geral") to listOf(APPEARANCE, LISTS, CONTENT, SCORES),
+            t("Geral") to listOf(APPEARANCE, LANGUAGE, LISTS, CONTENT, SCORES),
             t("Social e integrações") to listOf(SOCIAL, STREAMING, NOTIFICATIONS, BACKUP),
             t("App") to listOf(ABOUT),
         )
@@ -465,6 +469,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.ACCOUNT -> t("Trocar, adicionar ou sair")
     SettingsCategory.PROFILE -> t("Cor, banner e fundo animado")
     SettingsCategory.APPEARANCE -> listOf(s.theme.label, if (s.materialYou) t("Material You") else s.accent.label).joinToString(" · ")
+    SettingsCategory.LANGUAGE -> dev.viko.listaanimes.i18n.I18n.lang.nativeName
     SettingsCategory.LISTS -> listOf(if (s.gridLayout) t("Grade") else t("Lista"), s.titleLanguage.label).joinToString(" · ")
     SettingsCategory.CONTENT -> listOfNotNull(
         if (s.showAdult) t("18+ visível") else t("18+ oculto"),
@@ -481,9 +486,20 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
 @Composable
 private fun CategoryRow(k: SettingsCategory, summary: String, modifier: Modifier, onClick: () -> Unit) {
     val p = AppTheme.palette
-    Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Text(k.title, style = MaterialTheme.typography.bodyLarge)
-        Text(summary, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1)
+    Row(
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Ícone simples, numa cor só (sem quadradinhos coloridos).
+        androidx.compose.foundation.layout.Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(k.icon, null, tint = p.textSecondary, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(k.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1)
+        }
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textTertiary)
     }
 }
 
