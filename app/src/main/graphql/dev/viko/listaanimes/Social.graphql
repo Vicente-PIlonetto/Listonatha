@@ -181,12 +181,19 @@ query FavMedia($userId: Int!, $page: Int!, $anime: Boolean!) {
     favourites {
       anime(page: $page, perPage: 25) @include(if: $anime) {
         pageInfo { hasNextPage }
-        nodes { ...mediaCore }
+        nodes { ...MediaCore }
       }
       manga(page: $page, perPage: 25) @skip(if: $anime) {
         pageInfo { hasNextPage }
-        nodes { ...mediaCore }
+        nodes { ...MediaCore }
       }
     }
+  }
+}
+
+# Atividades por dia (o AniList guarda o último ano): mapa de calor do perfil dos outros.
+query UserActivityHeat($id: Int!) {
+  User(id: $id) {
+    stats { activityHistory { date amount } }
   }
 }

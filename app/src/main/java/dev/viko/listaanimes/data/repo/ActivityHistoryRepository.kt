@@ -66,6 +66,13 @@ class ActivityHistoryRepository(
         return dao.between(account, ActivityHistory.startOfYear(year, zone), ActivityHistory.startOfYear(year + 1, zone))
     }
 
+    /** Episódios vistos por dia, com tudo o que está guardado (o "completed" precisa do progresso anterior). */
+    suspend fun episodesPerDay(zone: ZoneId = ZoneId.systemDefault()): Map<java.time.LocalDate, Int> {
+        val account = viewerId() ?: return emptyMap()
+        val records = dao.between(account, 0, Long.MAX_VALUE).map { it.toRecord() }
+        return dev.viko.listaanimes.domain.Heatmap.episodesPerDay(ActivityHistory.consumption(records), zone)
+    }
+
     suspend fun forMedia(mediaId: Int): List<ListActivityEntity> {
         val account = viewerId() ?: return emptyList()
         return dao.forMedia(account, mediaId)

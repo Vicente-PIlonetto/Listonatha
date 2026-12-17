@@ -687,6 +687,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
+            if (!vm.secret) dev.viko.listaanimes.ui.components.ProfileHeatmap(pr.id, mine = pr.id == me, Modifier.padding(top = 10.dp))
             if (pr.id != me && !vm.secret) TextButton(onClick = { nav.compare(pr.id, pr.name) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(t("Comparar listas"), color = p.accent)
             }

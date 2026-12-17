@@ -61,6 +61,13 @@ class SocialRepository(private val api: AniListApi) {
         return Paged(nodes.orEmpty().mapNotNull { it?.toMedia() }, next == true)
     }
 
+    /** Atividades por dia no último ano, como o AniList conta (qualquer usuário). */
+    suspend fun activityHeat(userId: Int, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Map<java.time.LocalDate, Int> =
+        api.run(api.apollo.query(dev.viko.listaanimes.graphql.UserActivityHeatQuery(id = userId))).User?.stats?.activityHistory.orEmpty()
+            .mapNotNull { h -> h ?: return@mapNotNull null; val d = h.date ?: return@mapNotNull null
+                java.time.Instant.ofEpochSecond(d.toLong()).atZone(zone).toLocalDate() to (h.amount ?: 0) }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+
     suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,

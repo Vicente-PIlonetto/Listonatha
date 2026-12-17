@@ -783,5 +783,7 @@
  "Ícone da Poke": "Poke icon",
  "#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.": "#1 supporter. Pixel-art Poke as the app icon. It changes when you leave the app.",
  "Selos": "Badges",
- "Branco": "White"
+ "Branco": "White",
+ "{0} episódios no último ano": "{0} episodes in the last year",
+ "{0} atividades no último ano": "{0} activities in the last year"
 }

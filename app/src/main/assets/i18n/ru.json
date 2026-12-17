@@ -783,5 +783,7 @@
  "Ícone da Poke": "Иконка Poke",
  "#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.": "Спонсор №1. Пиксельная Poke как иконка приложения. Меняется, когда вы выходите из приложения.",
  "Selos": "Значки",
- "Branco": "Белый"
+ "Branco": "Белый",
+ "{0} episódios no último ano": "{0} эпизодов за последний год",
+ "{0} atividades no último ano": "{0} активностей за последний год"
 }

@@ -783,5 +783,7 @@
  "Ícone da Poke": "Pokeのアイコン",
  "#1 apoiador. A Poke em pixel art como ícone do app. Muda quando você sai do app.": "No.1サポーター。ドット絵のPokeをアプリアイコンにします。アプリを閉じると変わります。",
  "Selos": "バッジ",
- "Branco": "白"
+ "Branco": "白",
+ "{0} episódios no último ano": "この1年で{0}話",
+ "{0} atividades no último ano": "この1年で{0}件のアクティビティ"
 }
