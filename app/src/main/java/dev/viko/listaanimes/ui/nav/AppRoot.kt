@@ -158,6 +158,8 @@ class Nav(private val c: NavHostController) {
     fun notifications() = c.navigate("notifications")
     fun settings(section: String? = null) = c.navigate(if (section == null) "settings" else "settings/$section")
     fun profile(id: Int) = c.navigate("profile?id=$id")
+    /** Perfil já numa aba (6 = conquistas). */
+    fun profileTab(id: Int, tab: Int) = c.navigate("profile?id=$id&tab=$tab")
     fun profileByName(name: String) = c.navigate("profile?name=${Uri.encode(name)}")
     fun activity(id: Int) = c.navigate("activity/$id")
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
@@ -579,13 +581,14 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("notifications") { NotificationsScreen(nav) }
     screen("settings") { SettingsScreen(nav) }
     screen("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
-    screen("profile?id={id}&name={name}", listOf(
+    screen("profile?id={id}&name={name}&tab={tab}", listOf(
         navArgument("id") { type = NavType.IntType; defaultValue = -1 },
         navArgument("name") { type = NavType.StringType; defaultValue = "" },
+        navArgument("tab") { type = NavType.IntType; defaultValue = -1 },
     )) {
         val id = it.arguments!!.getInt("id").takeIf { v -> v > 0 }
         val name = it.arguments!!.getString("name")?.takeIf { v -> v.isNotBlank() }
-        ProfileScreen(nav, id, name)
+        ProfileScreen(nav, id, name, it.arguments!!.getInt("tab").takeIf { v -> v >= 0 })
     }
     screen("activity/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ActivityScreen(nav, it.arguments!!.getInt("id")) }
     screen("follows/{userId}/{followers}", listOf(

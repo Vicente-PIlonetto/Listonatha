@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
@@ -142,6 +143,16 @@ fun YouScreen(nav: Nav) {
                     color = dev.viko.listaanimes.data.settings.ProfileColor.byId(style.colorId),
                     animated = style.animatedBg,
                     subtitle = t("{0} animes · {1} mangás", a, m),
+                    // Canto de cima à direita: só o troféu, leva às conquistas.
+                    top = {
+                        Spacer(Modifier.weight(1f))
+                        profile?.let { pr ->
+                            androidx.compose.material3.IconButton(
+                                onClick = { nav.profileTab(pr.id, 6) },
+                                modifier = Modifier.padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f)),
+                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EmojiEvents, t("Conquistas"), tint = androidx.compose.ui.graphics.Color.White) }
+                        }
+                    },
                     trailing = {
                         androidx.compose.material3.FilledTonalIconButton(
                             onClick = { nav.customize() },
