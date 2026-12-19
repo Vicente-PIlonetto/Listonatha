@@ -88,6 +88,8 @@ data class Settings(
     val loaderPernida: Boolean = false,
     /** Ícone da Orihime: segue a cor de destaque e o ícone escuro. */
     val iconOrihime: Boolean = false,
+    /** Fundo do ícone da Orihime: segue a cor do app (true) ou fica no lavanda do Bleach. A camisa nunca muda. */
+    val orihimeFollow: Boolean = false,
     /** Lista: linhas e números de progresso na cor de cada capa (false = todos na cor de destaque). */
     val coverColors: Boolean = true,
     /** Lista: barra de progresso embaixo de cada obra. */
@@ -172,6 +174,7 @@ class SettingsRepository(private val context: Context) {
         val introSound = booleanPreferencesKey("intro_sound")
         val loaderPernida = booleanPreferencesKey("loader_pernida")
         val iconOrihime = booleanPreferencesKey("icon_orihime")
+        val orihimeFollow = booleanPreferencesKey("orihime_follow")
         val connectors = stringPreferencesKey("connectors")
         val coverColors = booleanPreferencesKey("cover_colors")
         val progressBar = booleanPreferencesKey("progress_bar")
@@ -236,6 +239,7 @@ class SettingsRepository(private val context: Context) {
             introSound = p[K.introSound] ?: true,
             loaderPernida = p[K.loaderPernida] ?: false,
             iconOrihime = p[K.iconOrihime] ?: false,
+            orihimeFollow = p[K.orihimeFollow] ?: false,
             coverColors = p[K.coverColors] ?: true,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
@@ -308,7 +312,7 @@ class SettingsRepository(private val context: Context) {
         it[K.iconOrihime] = l.bleach
         it[K.mimiEggs] = l.mimiEggs
         when {
-            l.bleach -> { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+            l.bleach -> { it[K.iconMimi] = false; it.remove(K.iconAccent); it[K.iconCcl] = false }
             l.mimiIcon -> it[K.iconMimi] = true
             // Saindo da Orihime: volta ao padrão (Mimi), como quem nunca escolheu ícone.
             hadOrihime -> { it.remove(K.iconMimi); it.remove(K.iconAccent) }
@@ -328,7 +332,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGridLayout(v: Boolean) = context.dataStore.edit { it[K.grid] = v }
     suspend fun setGridScore(v: Boolean) = context.dataStore.edit { it[K.gridScore] = v }
     suspend fun setAskScoreOnComplete(v: Boolean) = context.dataStore.edit { it[K.askScore] = v }
-    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false; it[K.iconOrihime] = false }
+    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false; it[K.iconOrihime] = false; it[K.iconPoke] = false; it[K.iconCcl] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
     suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v; if (v) it[K.introShikai] = false }
@@ -338,7 +342,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIntroSound(v: Boolean) = context.dataStore.edit { it[K.introSound] = v }
     suspend fun setLoaderPernida(v: Boolean) = context.dataStore.edit { it[K.loaderPernida] = v; if (v) it[K.loaderPoke] = false }
     /** Ícone da Orihime: segue a cor de destaque (limpa a cor fixa do ícone). */
-    suspend fun setIconOrihime() = context.dataStore.edit { it[K.iconOrihime] = true; it[K.iconMimi] = false; it.remove(K.iconAccent) }
+    suspend fun setIconOrihime() = context.dataStore.edit { it[K.iconOrihime] = true; it[K.iconMimi] = false; it.remove(K.iconAccent); it[K.iconPoke] = false; it[K.iconCcl] = false }
+    suspend fun setOrihimeFollow(v: Boolean) = context.dataStore.edit { it[K.orihimeFollow] = v }
     /** Níveis de conquista já avisados ("ANIME:3"); null = nunca registrado (primeira vez não avisa nada). */
     suspend fun achievementsSeen(): Map<dev.viko.listaanimes.domain.AchievementId, Int>? =
         context.dataStore.data.first()[K.achievementsSeen]?.mapNotNull { e ->
@@ -351,16 +356,16 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[K.achievementsSeen] = m.map { (k, v) -> "${k.name}:$v" }.toSet() }
 
     suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
-    suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v }
+    suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v; if (v) it[K.iconCcl] = false }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
-    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true; it[K.iconOrihime] = false }
+    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true; it[K.iconOrihime] = false; it[K.iconPoke] = false; it[K.iconCcl] = false }
     /** Vinda da 1.4.4 com um ícone de cor ativo: guarda que fica nele (só se nunca escolheu). */
     suspend fun keepColorIconIfUnset() = context.dataStore.edit { if (it[K.iconMimi] == null) it[K.iconMimi] = false }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
-    suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v }
+    suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v; if (v) it[K.iconPoke] = false }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
     suspend fun setBlurAdult(v: Boolean) = context.dataStore.edit { it[K.blurAdult] = v }
     suspend fun setBlockedGenres(v: Set<String>) = context.dataStore.edit { it[K.blockedGenres] = v }
@@ -480,6 +485,7 @@ class SettingsRepository(private val context: Context) {
         it[K.introSound] = s.introSound
         it[K.loaderPernida] = s.loaderPernida
         it[K.iconOrihime] = s.iconOrihime
+        it[K.orihimeFollow] = s.orihimeFollow
         it[K.coverColors] = s.coverColors
         it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs

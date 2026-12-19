@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -221,16 +222,26 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                     Group(t("Abertura")) {
                         val pokeOk = remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }
-                        val introNow = when { s.introShikai -> "shikai"; s.introPoke && pokeOk -> "poke"; else -> "padrao" }
+                        val introSelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
+                        // Apoiadores escolhem entre a Mimi completa e só o contorno (antes era um switch à parte).
+                        val fullOk = dev.viko.listaanimes.domain.Selo.APOIADOR in introSelos
+                        val introNow = when {
+                            s.introShikai -> "shikai"; s.introPoke && pokeOk -> "poke"
+                            fullOk && !s.introFull -> "contorno"; else -> "padrao"
+                        }
                         Options(
-                            listOfNotNull("padrao" to t("Padrão"), ("poke" to t("Poke")).takeIf { pokeOk }, "shikai" to t("Shikai (Bleach)")),
+                            listOfNotNull(
+                                "padrao" to (if (fullOk) t("Mimi completa") else t("Padrão")),
+                                ("contorno" to t("Só o contorno da Mimi")).takeIf { fullOk },
+                                ("poke" to t("Poke")).takeIf { pokeOk }, "shikai" to t("Shikai (Bleach)"),
+                            ),
                             introNow,
                         ) { v ->
                             scope.launch {
                                 when (v) {
                                     "shikai" -> c.settings.setIntroShikai(true)
                                     "poke" -> c.settings.setIntroPoke(true)
-                                    else -> { c.settings.setIntroShikai(false); c.settings.setIntroPoke(false) }
+                                    else -> { c.settings.setIntroShikai(false); c.settings.setIntroPoke(false); if (fullOk) c.settings.setIntroFull(v == "padrao") }
                                 }
                             }
                         }
@@ -255,32 +266,63 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             dev.viko.listaanimes.ui.components.CatLoader(size = 48.dp)
                         }
                     }
+                    Group(t("Mascote")) {
+                        val pokeOk = remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }
+                        val mascotNow = when { !s.mimiEggs -> "nenhum"; s.mascotPoke && pokeOk -> "poke"; else -> "mimi" }
+                        Options(
+                            listOfNotNull("mimi" to t("Mimi"), ("poke" to t("Poke")).takeIf { pokeOk }, "nenhum" to t("Nenhum")),
+                            mascotNow,
+                        ) { v ->
+                            scope.launch {
+                                c.settings.setMimiEggs(v != "nenhum")
+                                if (pokeOk) c.settings.setMascotPoke(v == "poke")
+                            }
+                        }
+                        Text(
+                            t("Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge."),
+                            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
                     Group(t("Ícone do app")) {
-                        val mimiIcon = dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null)
                         val mySelos by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
-                        val colored = s.iconColored && dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos
+                        val supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos
+                        val pokeOk = remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }
+                        val cclOk = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos
+                        val colored = s.iconColored && supporter
+                        // Mesma prioridade do MainActivity.onStop: Poke > CCL > Orihime > Mimi > cor.
+                        val kind = when {
+                            s.iconPoke && pokeOk -> IconKind.POKE
+                            s.iconCcl && cclOk -> IconKind.CCL
+                            s.iconOrihime -> IconKind.ORIHIME
+                            dev.viko.listaanimes.domain.IconRules.useMimi(s.iconMimi, pickedColor = s.iconAccent != null) -> IconKind.MIMI
+                            else -> IconKind.COLOR
+                        }
                         Box(Modifier.padding(vertical = 12.dp)) {
                             IconPicker(
-                                s.iconAccent.takeUnless { mimiIcon || s.iconOrihime }, s.accent, s.iconDark, colored, mimiSelected = mimiIcon && !s.iconOrihime,
+                                kind, s.iconAccent, s.accent, s.iconDark, colored,
+                                orihimeAccent = if (s.orihimeFollow) s.accent else dev.viko.listaanimes.data.settings.Accent.BLEACH,
+                                approximate = s.orihimeFollow && s.materialYou && Build.VERSION.SDK_INT >= 31,
+                                pokeOk = pokeOk, cclOk = cclOk,
                                 onMimi = { scope.launch { c.settings.setIconMimi() } },
-                                orihimeSelected = s.iconOrihime, approximate = s.materialYou && Build.VERSION.SDK_INT >= 31,
                                 onOrihime = { scope.launch { c.settings.setIconOrihime() } },
+                                onPoke = { scope.launch { c.settings.setIconPoke(true) } },
+                                onCcl = { scope.launch { c.settings.setIconCcl(true) } },
                             ) { a -> scope.launch { c.settings.setIconAccent(a) } }
                         }
-                        SwitchRow(t("Mimi pela interface"), s.mimiEggs, sub = t("Às vezes ela aparece em telas vazias, no seu perfil e no Sobre. Toque nela e ela foge.")) { v -> scope.launch { c.settings.setMimiEggs(v) } }
-                        SwitchRow(t("Ícone escuro"), s.iconDark, sub = t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo.")) { v -> scope.launch { c.settings.setIconDark(v) } }
-                        if (dev.viko.listaanimes.domain.Selo.APOIADOR in mySelos) {
-                            SwitchRow(t("Mimi colorida"), s.iconColored, sub = t("Só para apoiadores. A Mimi colorida no fundo da cor.")) { v -> scope.launch { c.settings.setIconColored(v) } }
-                            SwitchRow(t("Abertura completa"), s.introFull, sub = t("Só para apoiadores. Desligada, a abertura mostra só o contorno da Mimi piscando.")) { v -> scope.launch { c.settings.setIntroFull(v) } }
+                        // Os ajustes de cada ícone aparecem só quando valem para o escolhido.
+                        if (kind == IconKind.ORIHIME) ChoiceRow(t("Fundo da Orihime"), listOf(t("Lavanda"), t("Cor do app")), if (s.orihimeFollow) 1 else 0) { i ->
+                            scope.launch { c.settings.setOrihimeFollow(i == 1) }
                         }
-                        // Encomendas do #1 apoiador (a Poke); só nos builds com os sprites.
-                        if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
-                            SwitchRow(t("Ícone da Poke"), s.iconPoke, sub = t("A Poke em pixel art como ícone do app. Muda quando você sai do app.")) { v -> scope.launch { c.settings.setIconPoke(v) } }
-                            SwitchRow(t("Poke pelo app"), s.mascotPoke, sub = t("A Poke aparece nas telas no lugar da Mimi.")) { v -> scope.launch { c.settings.setMascotPoke(v) } }
+                        if ((kind == IconKind.MIMI || kind == IconKind.COLOR) && supporter) ChoiceRow(t("Mimi"), listOf(t("Contorno"), t("Colorida")), if (s.iconColored) 1 else 0) { i ->
+                            scope.launch { c.settings.setIconColored(i == 1) }
                         }
-                        if (dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in mySelos) {
-                            SwitchRow(t("Ícone CCL"), s.iconCcl, sub = t("Só para early adopters. Substitui o ícone da cor.")) { v -> scope.launch { c.settings.setIconCcl(v) } }
+                        if (kind == IconKind.COLOR || (kind == IconKind.ORIHIME && s.orihimeFollow)) ChoiceRow(t("Fundo"), listOf(t("Claro"), t("Escuro")), if (s.iconDark) 1 else 0) { i ->
+                            scope.launch { c.settings.setIconDark(i == 1) }
                         }
+                        Text(
+                            t("O ícone muda quando você sai do app. Se o atalho sumir da tela inicial, o app oferece colocar de novo."),
+                            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
                     }
                 }
                 SettingsCategory.LISTS -> {
@@ -692,38 +734,72 @@ private fun CategoryRow(k: SettingsCategory, summary: String, modifier: Modifier
     }
 }
 
-/** Escolha do ícone: seguir a cor de destaque ou uma cor fixa. */
+private enum class IconKind { MIMI, ORIHIME, POKE, CCL, COLOR }
+
+/** Linha com o nome à esquerda e um seletor segmentado à direita (no lugar de um switch). */
+@Composable
+private fun ChoiceRow(text: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        dev.viko.listaanimes.ui.components.Segmented(options, selected, onSelect)
+    }
+}
+
+/** Escolha do ícone: Mimi, Orihime, Poke, CCL (quem tem) ou uma cor; o escolhido ganha o anel. */
 @Composable
 private fun IconPicker(
-    selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, colored: Boolean,
-    mimiSelected: Boolean, onMimi: () -> Unit,
-    orihimeSelected: Boolean = false, approximate: Boolean = false, onOrihime: () -> Unit = {},
+    kind: IconKind, selected: dev.viko.listaanimes.data.settings.Accent?, accent: dev.viko.listaanimes.data.settings.Accent, dark: Boolean, colored: Boolean,
+    orihimeAccent: dev.viko.listaanimes.data.settings.Accent, approximate: Boolean, pokeOk: Boolean, cclOk: Boolean,
+    onMimi: () -> Unit, onOrihime: () -> Unit, onPoke: () -> Unit, onCcl: () -> Unit,
     onPick: (dev.viko.listaanimes.data.settings.Accent?) -> Unit,
 ) {
     val p = AppTheme.palette
+    @Composable
+    fun Tile(label: String, sel: Boolean, onClick: () -> Unit, tile: @Composable () -> Unit) {
+        Column(Modifier.width(64.dp).pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+            tile()
+            Text(label, style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary, maxLines = 1)
+        }
+    }
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.width(64.dp).pressable(onClick = onMimi), horizontalAlignment = Alignment.CenterHorizontally) {
-            MimiTile(androidx.compose.ui.graphics.Color(0xFF4B1D96), androidx.compose.ui.graphics.Color(0xFF2C1060), mimiSelected, outline = !colored)
-            Text("Mimi", style = MaterialTheme.typography.labelSmall, color = if (mimiSelected) p.accent else p.textSecondary, maxLines = 1)
+        Tile("Mimi", kind == IconKind.MIMI, onMimi) {
+            MimiTile(androidx.compose.ui.graphics.Color(0xFF4B1D96), androidx.compose.ui.graphics.Color(0xFF2C1060), kind == IconKind.MIMI, outline = !colored)
         }
-        Column(Modifier.width(64.dp).pressable(onClick = onOrihime), horizontalAlignment = Alignment.CenterHorizontally) {
-            OrihimeTile(accent, dark, orihimeSelected)
-            Text(if (approximate) "Orihime ≈" else "Orihime", style = MaterialTheme.typography.labelSmall, color = if (orihimeSelected) p.accent else p.textSecondary, maxLines = 1)
-        }
+        Tile(if (approximate) "Orihime ≈" else "Orihime", kind == IconKind.ORIHIME, onOrihime) { OrihimeTile(orihimeAccent, dark, kind == IconKind.ORIHIME) }
+        if (pokeOk) Tile("Poke", kind == IconKind.POKE, onPoke) { LauncherTile("ic_launcher_poke", kind == IconKind.POKE) }
+        if (cclOk) Tile("CCL", kind == IconKind.CCL, onCcl) { LauncherTile("ic_launcher_ccl", kind == IconKind.CCL) }
         // Lavanda (Bleach) não tem ícone de contorno próprio: usa o do branco.
         val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries.filter { it.iconBase == it }
         options.forEach { a ->
-            val sel = !mimiSelected && !orihimeSelected && a == selected
-            Column(
-                Modifier.width(64.dp).pressable(onClick = { onPick(a) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                MiniIcon(a ?: accent, dark, colored, sel)
-                Text(a?.label ?: t("Destaque"), style = MaterialTheme.typography.labelSmall, color = if (sel) p.accent else p.textSecondary, maxLines = 1)
-            }
+            val sel = kind == IconKind.COLOR && a == selected
+            Tile(a?.label ?: t("Destaque"), sel, { onPick(a) }) { MiniIcon(a ?: accent, dark, colored, sel) }
         }
+    }
+}
+
+/** Prévia de um ícone adaptativo do lançador (mipmap [name]), recortada como os outros. */
+@Composable
+private fun LauncherTile(name: String, selected: Boolean) {
+    val p = AppTheme.palette
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val img: androidx.compose.ui.graphics.ImageBitmap? = remember(name) {
+        val id = ctx.resources.getIdentifier(name, "mipmap", ctx.packageName)
+        if (id == 0) null else runCatching {
+            val d = androidx.core.content.ContextCompat.getDrawable(ctx, id)!!
+            val px = with(density) { 52.dp.roundToPx() }
+            val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, px, px); d.draw(android.graphics.Canvas(bmp))
+            bmp.asImageBitmap()
+        }.getOrNull()
+    }
+    val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(Modifier.size(52.dp).clip(shape).background(p.surfaceAlt).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
+        if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize())
     }
 }
 
@@ -736,7 +812,7 @@ private fun OrihimeTile(accent: dev.viko.listaanimes.data.settings.Accent, dark:
     val p = AppTheme.palette
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val name = dev.viko.listaanimes.domain.IconRules.orihimeAlias(accent.name.lowercase(), dark).removePrefix(".Icon_")
-    val fg = remember(name) { ctx.resources.getIdentifier("ic_${name}_fg", "drawable", ctx.packageName) }
+    val fg = dev.viko.listaanimes.R.drawable.ic_orihime_fg
     val bg = remember(name) { ctx.resources.getIdentifier("ic_${name}_bg", "color", ctx.packageName) }
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)

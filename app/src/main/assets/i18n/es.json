@@ -958,5 +958,13 @@
  "Nome": "Nombre",
  "Novo conector": "Nuevo conector",
  "URL de busca": "URL de búsqueda",
- "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Pon {title} donde va el nombre de la obra. Ej.: https://site.com/?s={title}"
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Pon {title} donde va el nombre de la obra. Ej.: https://site.com/?s={title}",
+ "Mimi completa": "Mimi completa",
+ "Só o contorno da Mimi": "Solo el contorno de Mimi",
+ "Mascote": "Mascota",
+ "Fundo da Orihime": "Fondo de Orihime",
+ "Cor do app": "Color de la app",
+ "Contorno": "Contorno",
+ "Colorida": "A color",
+ "Fundo": "Fondo"
 }

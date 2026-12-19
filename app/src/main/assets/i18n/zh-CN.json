@@ -958,5 +958,13 @@
  "Nome": "名称",
  "Novo conector": "新连接器",
  "URL de busca": "搜索网址",
- "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "在放标题的位置写 {title}。例如：https://site.com/?s={title}"
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "在放标题的位置写 {title}。例如：https://site.com/?s={title}",
+ "Mimi completa": "完整的咪咪",
+ "Só o contorno da Mimi": "只有咪咪的轮廓",
+ "Mascote": "吉祥物",
+ "Fundo da Orihime": "织姬的背景",
+ "Cor do app": "应用颜色",
+ "Contorno": "轮廓",
+ "Colorida": "彩色",
+ "Fundo": "背景"
 }

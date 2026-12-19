@@ -48,9 +48,14 @@ class MainActivity : ComponentActivity() {
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
             // Mesma regra do CCL: só vale para quem tem o selo (#1 apoiador); null = selos ainda não carregaram.
             val poke = s.iconPoke && dev.viko.listaanimes.ui.components.pokeIntroAvailable(this)
-            // Orihime: segue a cor do ícone (ou a de destaque); com Material You, a cor do app mais próxima.
+            // Orihime: fundo lavanda do Bleach, ou (se a pessoa quiser) a cor de destaque; com Material You, a cor do app
+            // mais próxima. A camisa é sempre a original.
             val orihime = s.iconOrihime
-            val iconColor = if (orihime && s.iconAccent == null) dev.viko.listaanimes.ui.AppIcon.nearestAccent(this, s.materialYou, s.iconDark) ?: s.accent else s.iconAccent ?: s.accent
+            val iconColor = when {
+                orihime && !s.orihimeFollow -> dev.viko.listaanimes.data.settings.Accent.BLEACH
+                orihime && s.iconAccent == null -> dev.viko.listaanimes.ui.AppIcon.nearestAccent(this, s.materialYou, s.iconDark) ?: s.accent
+                else -> s.iconAccent ?: s.accent
+            }
             runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, iconColor, s.iconDark, ccl = ccl, mimi = mimi && !orihime, colored = colored, poke = poke, orihime = orihime) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }

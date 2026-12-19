@@ -958,5 +958,13 @@
  "Nome": "名前",
  "Novo conector": "新しいコネクタ",
  "URL de busca": "検索 URL",
- "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "タイトルが入る場所に {title} を入れます。例: https://site.com/?s={title}"
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "タイトルが入る場所に {title} を入れます。例: https://site.com/?s={title}",
+ "Mimi completa": "ミミ（フル）",
+ "Só o contorno da Mimi": "ミミの輪郭だけ",
+ "Mascote": "マスコット",
+ "Fundo da Orihime": "織姫の背景",
+ "Cor do app": "アプリの色",
+ "Contorno": "輪郭",
+ "Colorida": "カラー",
+ "Fundo": "背景"
 }

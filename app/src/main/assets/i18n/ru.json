@@ -958,5 +958,13 @@
  "Nome": "Название",
  "Novo conector": "Новый коннектор",
  "URL de busca": "URL поиска",
- "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Поставьте {title} туда, где должно быть название. Пример: https://site.com/?s={title}"
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Поставьте {title} туда, где должно быть название. Пример: https://site.com/?s={title}",
+ "Mimi completa": "Мими целиком",
+ "Só o contorno da Mimi": "Только контур Мими",
+ "Mascote": "Талисман",
+ "Fundo da Orihime": "Фон Орихимэ",
+ "Cor do app": "Цвет приложения",
+ "Contorno": "Контур",
+ "Colorida": "Цветная",
+ "Fundo": "Фон"
 }
