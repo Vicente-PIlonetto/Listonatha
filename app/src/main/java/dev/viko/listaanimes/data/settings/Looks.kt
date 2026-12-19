@@ -23,7 +23,9 @@ enum class Look(
     NOITE(t("Meia-noite"), t("Preto puro com azul. Economiza bateria."), ThemeMode.OLED, Accent.AZUL, mimiEggs = false),
     PAPEL(t("Papel"), t("Claro e sóbrio, em grafite. Para ler de dia."), ThemeMode.LIGHT, Accent.BRANCO, mimiEggs = false),
     PLUS(t("Aurora"), t("OLED+ verde: o destaque tinge cartões e textos."), ThemeMode.OLED_PLUS, Accent.VERDE, requires = Selo.APOIADOR),
-    POKE(t("Poke"), t("Roxo, com a Poke na abertura, no ícone e no carregamento."), ThemeMode.DARK, Accent.ROXO, poke = true);
+    POKE(t("Poke"), t("Roxo, com a Poke na abertura, no ícone e no carregamento."), ThemeMode.DARK, Accent.ROXO, poke = true),
+    /** Preto puro com o cinza lavanda #DAD8E5. A abertura Shikai, a Pernida e a Orihime ficam em Personalizar (independentes). */
+    BLEACH(t("Bleach"), t("Preto puro com cinza lavanda."), ThemeMode.OLED, Accent.BLEACH, mimiEggs = false);
 
     /** As configurações batem com este tema? (ícone e Mimi pela interface não contam: dá para trocar sem sair do tema). */
     fun matches(s: Settings): Boolean =

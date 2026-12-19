@@ -35,6 +35,11 @@ enum class Accent(val label: String, val light: Long, val dark: Long) {
     VERMELHO(t("Vermelho"), 0xFFCF3030, 0xFFE88080),
     /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
     BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
+    /** Cinza lavanda do tema Bleach (#DAD8E5); no claro, um lavanda escuro para ter contraste. */
+    BLEACH(t("Lavanda"), 0xFF5E5A78, 0xFFDAD8E5);
+
+    /** Só as cores com ícone próprio de contorno; as outras usam o ícone do [iconBase]. */
+    val iconBase: Accent get() = if (this == BLEACH) BRANCO else this
 }
 
 @Serializable
@@ -73,6 +78,14 @@ data class Settings(
     val loaderPoke: Boolean = false,
     /** #1 apoiador: ícone da Poke no lançador (tem prioridade sobre os outros). */
     val iconPoke: Boolean = false,
+    /** Abertura Shikai (Bleach): pública e opcional, nunca ligada sozinha. */
+    val introShikai: Boolean = false,
+    /** Som das aberturas que têm som (Shikai). */
+    val introSound: Boolean = true,
+    /** Carregamento com a mão da Pernida (Bleach), no lugar da silhueta. */
+    val loaderPernida: Boolean = false,
+    /** Ícone da Orihime: segue a cor de destaque e o ícone escuro. */
+    val iconOrihime: Boolean = false,
     /** Lista: linhas e números de progresso na cor de cada capa (false = todos na cor de destaque). */
     val coverColors: Boolean = true,
     /** Lista: barra de progresso embaixo de cada obra. */
@@ -150,6 +163,10 @@ class SettingsRepository(private val context: Context) {
         val introPoke = booleanPreferencesKey("intro_poke")
         val loaderPoke = booleanPreferencesKey("loader_poke")
         val iconPoke = booleanPreferencesKey("icon_poke")
+        val introShikai = booleanPreferencesKey("intro_shikai")
+        val introSound = booleanPreferencesKey("intro_sound")
+        val loaderPernida = booleanPreferencesKey("loader_pernida")
+        val iconOrihime = booleanPreferencesKey("icon_orihime")
         val coverColors = booleanPreferencesKey("cover_colors")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
@@ -208,6 +225,10 @@ class SettingsRepository(private val context: Context) {
             introPoke = p[K.introPoke] ?: false,
             loaderPoke = p[K.loaderPoke] ?: false,
             iconPoke = p[K.iconPoke] ?: false,
+            introShikai = p[K.introShikai] ?: false,
+            introSound = p[K.introSound] ?: true,
+            loaderPernida = p[K.loaderPernida] ?: false,
+            iconOrihime = p[K.iconOrihime] ?: false,
             coverColors = p[K.coverColors] ?: true,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
@@ -272,6 +293,7 @@ class SettingsRepository(private val context: Context) {
         it[K.loaderPoke] = l.poke
         it[K.iconPoke] = l.poke
         it[K.mascotPoke] = l.poke
+        if (l.poke) { it[K.introShikai] = false; it[K.loaderPernida] = false; it[K.iconOrihime] = false }
         it[K.mimiEggs] = l.mimiEggs
         if (l.mimiIcon) it[K.iconMimi] = true
         else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
@@ -289,11 +311,17 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGridLayout(v: Boolean) = context.dataStore.edit { it[K.grid] = v }
     suspend fun setGridScore(v: Boolean) = context.dataStore.edit { it[K.gridScore] = v }
     suspend fun setAskScoreOnComplete(v: Boolean) = context.dataStore.edit { it[K.askScore] = v }
-    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false }
+    suspend fun setIconAccent(v: Accent?) = context.dataStore.edit { if (v == null) it.remove(K.iconAccent) else it[K.iconAccent] = v.name; it[K.iconMimi] = false; it[K.iconOrihime] = false }
     suspend fun setIconColored(v: Boolean) = context.dataStore.edit { it[K.iconColored] = v }
     suspend fun setIntroFull(v: Boolean) = context.dataStore.edit { it[K.introFull] = v }
-    suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v }
-    suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v }
+    suspend fun setIntroPoke(v: Boolean) = context.dataStore.edit { it[K.introPoke] = v; if (v) it[K.introShikai] = false }
+    suspend fun setLoaderPoke(v: Boolean) = context.dataStore.edit { it[K.loaderPoke] = v; if (v) it[K.loaderPernida] = false }
+    /** Uma abertura por vez: ligar a Shikai desliga a da Poke (e vice-versa). */
+    suspend fun setIntroShikai(v: Boolean) = context.dataStore.edit { it[K.introShikai] = v; if (v) it[K.introPoke] = false }
+    suspend fun setIntroSound(v: Boolean) = context.dataStore.edit { it[K.introSound] = v }
+    suspend fun setLoaderPernida(v: Boolean) = context.dataStore.edit { it[K.loaderPernida] = v; if (v) it[K.loaderPoke] = false }
+    /** Ícone da Orihime: segue a cor de destaque (limpa a cor fixa do ícone). */
+    suspend fun setIconOrihime() = context.dataStore.edit { it[K.iconOrihime] = true; it[K.iconMimi] = false; it.remove(K.iconAccent) }
     /** Níveis de conquista já avisados ("ANIME:3"); null = nunca registrado (primeira vez não avisa nada). */
     suspend fun achievementsSeen(): Map<dev.viko.listaanimes.domain.AchievementId, Int>? =
         context.dataStore.data.first()[K.achievementsSeen]?.mapNotNull { e ->
@@ -311,7 +339,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
-    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true }
+    suspend fun setIconMimi() = context.dataStore.edit { it[K.iconMimi] = true; it[K.iconOrihime] = false }
     /** Vinda da 1.4.4 com um ícone de cor ativo: guarda que fica nele (só se nunca escolheu). */
     suspend fun keepColorIconIfUnset() = context.dataStore.edit { if (it[K.iconMimi] == null) it[K.iconMimi] = false }
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
@@ -430,6 +458,10 @@ class SettingsRepository(private val context: Context) {
         it[K.introPoke] = s.introPoke
         it[K.loaderPoke] = s.loaderPoke
         it[K.iconPoke] = s.iconPoke
+        it[K.introShikai] = s.introShikai
+        it[K.introSound] = s.introSound
+        it[K.loaderPernida] = s.loaderPernida
+        it[K.iconOrihime] = s.iconOrihime
         it[K.coverColors] = s.coverColors
         it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs

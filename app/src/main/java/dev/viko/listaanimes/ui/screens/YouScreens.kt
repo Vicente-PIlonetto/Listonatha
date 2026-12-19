@@ -1,5 +1,11 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.BarChart
@@ -520,7 +526,10 @@ private fun BioCard(profile: Profile?) {
     }
 }
 
-/** Escolher se a seção aparece e quais personagens mostrar. */
+/**
+ * Escolher se a seção aparece e quais personagens mostrar, em tela cheia: uma grade de fotos grandes;
+ * tocar esconde ou mostra. Os escondidos ficam apagados, com um olho cortado.
+ */
 @Composable
 private fun FavCharactersDialog(
     chars: List<dev.viko.listaanimes.data.repo.FavCharacter>,
@@ -532,37 +541,73 @@ private fun FavCharactersDialog(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var show by remember { androidx.compose.runtime.mutableStateOf(style.showFavCharacters) }
     var hidden by remember { androidx.compose.runtime.mutableStateOf(style.hiddenCharacters) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(t("Personagens favoritos")) },
-        text = {
-            Column {
-                Row(Modifier.fillMaxWidth().clickable { show = !show }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("Mostrar no perfil"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(show, { show = it })
-                }
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(chars, key = { it.id }) { ch ->
-                        Row(Modifier.fillMaxWidth().clickable(enabled = show) { hidden = if (ch.id in hidden) hidden - ch.id else hidden + ch.id }.padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(checked = ch.id !in hidden, onCheckedChange = null, enabled = show)
-                            Spacer(Modifier.width(8.dp))
-                            AsyncImage(ch.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt))
-                            Spacer(Modifier.width(10.dp))
-                            Text(ch.name, style = MaterialTheme.typography.bodyMedium, color = if (show) p.text else p.textTertiary)
-                        }
+    val changed = show != style.showFavCharacters || hidden != style.hiddenCharacters
+    val visible = chars.count { it.id !in hidden }
+    dev.viko.listaanimes.ui.components.FullScreenPanel(
+        t("Personagens favoritos"),
+        onBack = onDismiss,
+        bottom = {
+            dev.viko.listaanimes.ui.components.PanelButton(t("Salvar"), enabled = changed) {
+                scope.launch { onSave(style.copy(showFavCharacters = show, hiddenCharacters = hidden)) }
+                onDismiss()
+            }
+        },
+    ) {
+        Row(Modifier.fillMaxWidth().clickable { show = !show }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t("Mostrar no perfil"), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (show) t("{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.", visible, chars.size) else t("A seção fica escondida no seu perfil."),
+                    style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                )
+            }
+            androidx.compose.material3.Switch(show, { show = it })
+        }
+        if (show) Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            dev.viko.listaanimes.ui.components.Pill(t("Mostrar todos"), hidden.isEmpty(), { hidden = emptySet() })
+            Spacer(Modifier.width(8.dp))
+            dev.viko.listaanimes.ui.components.Pill(t("Esconder todos"), visible == 0, { hidden = chars.map { it.id }.toSet() })
+        }
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(104.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (show) 1f else 0.4f },
+        ) {
+            items(chars.size, key = { chars[it].id }) { i ->
+                val ch = chars[i]
+                val on = ch.id !in hidden
+                val shape = RoundedCornerShape(12.dp)
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(0.72f).clip(shape).background(p.surfaceAlt)
+                        .then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)
+                        .clickable(enabled = show) { hidden = if (on) hidden + ch.id else hidden - ch.id },
+                ) {
+                    AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (on) 1f else 0.35f })
+                    Box(
+                        Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f))))
+                            .padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 6.dp),
+                    ) {
+                        Text(ch.name, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(RoundedCornerShape(13.dp))
+                            .background(if (on) p.accent else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Icon(
+                            if (on) androidx.compose.material.icons.Icons.Filled.Check else androidx.compose.material.icons.Icons.Outlined.VisibilityOff,
+                            if (on) t("Aparece") else t("Escondido"),
+                            tint = if (on) MaterialTheme.colorScheme.onPrimary else androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
-                scope.launch { onSave(style.copy(showFavCharacters = show, hiddenCharacters = hidden)) }
-                onDismiss()
-            }) { Text(t("Salvar")) }
-        },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-    )
+        }
+    }
 }
 
 /** Suas conquistas numa tela própria (o troféu do topo do Você): mapa do último ano e os níveis. */

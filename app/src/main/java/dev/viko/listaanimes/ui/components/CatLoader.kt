@@ -35,6 +35,13 @@ import kotlinx.coroutines.delay
 /** [poke]: força a Poke colorida (prévia do tema); null segue a configuração. */
 fun CatLoader(modifier: Modifier = Modifier, size: Dp = 32.dp, tint: Color = AppTheme.palette.accent, blink: Boolean = true, poke: Boolean? = null) {
     val ctx = LocalContext.current
+    // Pernida (Bleach), se escolhida: mesmo lugar, um pouco maior (a mão precisa de espaço; mínimo 48 dp).
+    // Parada quando não está carregando (puxar para atualizar) ou com animações reduzidas.
+    if (poke == null && LocalSettings.current.loaderPernida) {
+        val still = !blink || remember { reducedMotion(ctx) }
+        PernidaLoader(modifier, size = (size * 1.4f).coerceIn(48.dp, 96.dp), animate = !still)
+        return
+    }
     val usePoke = poke ?: LocalSettings.current.loaderPoke
     val colored: Pair<ImageBitmap, ImageBitmap>? = remember(usePoke) {
         if (!usePoke) null else runCatching {

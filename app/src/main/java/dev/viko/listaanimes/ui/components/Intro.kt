@@ -67,7 +67,10 @@ private val STARS = listOf(
  * [supporter] null = ainda não se sabe (selos carregando): mostra só o fundo por até 300 ms e então decide, uma vez só.
  */
 @Composable
-fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false) {
+fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false, shikai: Boolean = false, sound: Boolean = true) {
+    // Shikai falhou (imagem faltando): segue com a abertura que estaria escolhida sem ela.
+    var shikaiFailed by remember { mutableStateOf(false) }
+    if (shikai && !shikaiFailed) { ShikaiIntro(onDone, onFail = { shikaiFailed = true }, sound = sound); return }
     if (poke) { PokeIntro(onDone); return }
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(300); waited = true }
