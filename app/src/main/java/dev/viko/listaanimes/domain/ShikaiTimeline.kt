@@ -16,8 +16,14 @@ object ShikaiTimeline {
     const val FPS = 24
     const val FRAMES = 72
     const val MOTION_MS = 3000L
-    /** Fim do áudio original (shikai_Original.m4a): o azul segura até aqui. */
-    const val END_MS = 3540L
+    /** Fim do áudio original (shikai_Original.m4a) é ~3,54 s; o azul segura um pouco mais para o nome ser lido. */
+    const val END_MS = 4100L
+    /** O nome "Listonatha" aparece sobre o azul a partir daqui, em [NAME_FADE_MS]. */
+    const val NAME_MS = 2960L
+    const val NAME_FADE_MS = 260L
+
+    /** Opacidade do nome no fim (0–1). */
+    fun nameAlpha(ms: Long): Float = ((ms - NAME_MS).toFloat() / NAME_FADE_MS).coerceIn(0f, 1f)
     /** Último quadro em que a energia é desenhada com o recorte claro; dali em diante o impacto cobre a tela. */
     const val COVER_FRAME = 68
     const val BLUE = 0xFF007BFF.toInt()

@@ -66,4 +66,10 @@ class ShikaiTimelineTest {
         assertEquals(1f, T.pulse(36), 1e-6f)
         assertTrue(T.pulse(70) < 1e-6f)
     }
+
+    @Test fun nameShowsOverFinalBlue() {
+        assertEquals(0f, T.nameAlpha(2900), 1e-6f)
+        assertEquals(1f, T.nameAlpha(T.NAME_MS + T.NAME_FADE_MS), 1e-6f)
+        assertTrue(T.END_MS - (T.NAME_MS + T.NAME_FADE_MS) >= 600)
+    }
 }

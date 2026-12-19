@@ -521,6 +521,8 @@ private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, s
             val mascot = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(30.dp)
             when {
                 l.poke -> dev.viko.listaanimes.ui.components.CatLoader(mascot, size = 30.dp, blink = true, poke = true)
+                // O Ichigo (primeira pose da abertura) em pé no canto, em pixel art.
+                l.bleach -> dev.viko.listaanimes.ui.components.IchigoSprite(Modifier.align(Alignment.BottomEnd).padding(2.dp).size(50.dp))
                 // A Mimi sentada no canto (PNG/WebP: o ícone em <inset> derruba o painterResource).
                 l.mimiIcon -> androidx.compose.foundation.Image(
                     androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_sitting), null,

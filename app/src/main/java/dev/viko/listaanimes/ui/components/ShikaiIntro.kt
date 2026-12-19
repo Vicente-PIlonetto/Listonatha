@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import dev.viko.listaanimes.domain.ShikaiTimeline as T
@@ -223,6 +225,7 @@ fun ShikaiIntro(onDone: () -> Unit, onFail: () -> Unit, sound: Boolean = true) {
     var ready by remember { mutableStateOf(ShikaiAssets.base != null && ShikaiAssets.sheet(1) != null) }
     var frame by remember { mutableIntStateOf(0) }
     var exit by remember { mutableFloatStateOf(0f) }
+    var name by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     val audio = remember { ShikaiAudio(app) }
     var finished by remember { mutableStateOf(false) }
@@ -269,6 +272,8 @@ fun ShikaiIntro(onDone: () -> Unit, onFail: () -> Unit, sound: Boolean = true) {
             val ms = (now - start) / 1_000_000
             val n = T.frameAt(ms)
             if (n != frame) frame = n
+            val na = T.nameAlpha(ms)
+            if (na != name) name = na
             val k = T.sheet(n)
             if (k != lastSheet) {
                 lastSheet = k
@@ -292,14 +297,30 @@ fun ShikaiIntro(onDone: () -> Unit, onFail: () -> Unit, sound: Boolean = true) {
     }
 
     val logo = remember(ready) { ShikaiAssets.base?.let { ShikaiLogo(it.logoMask) } }
-    Canvas(
+    androidx.compose.foundation.layout.Box(
         Modifier.fillMaxSize()
             .graphicsLayer { alpha = 1f - exit }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        val base = ShikaiAssets.base
-        if (!ready || base == null || logo == null) { drawRect(Color.Black); return@Canvas }
-        drawShikai(frame, base, logo)
+        Canvas(Modifier.fillMaxSize()) {
+            val base = ShikaiAssets.base
+            if (!ready || base == null || logo == null) { drawRect(Color.Black); return@Canvas }
+            drawShikai(frame, base, logo)
+        }
+        // O nome do app sobre o azul final, na fonte do app.
+        androidx.compose.material3.Text(
+            "Listonatha",
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = Wordmark, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                fontSize = 46.sp, color = Color.White,
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0x66002A66), Offset(0f, 4f), 12f),
+            ),
+            modifier = Modifier.graphicsLayer {
+                alpha = name
+                translationY = (1f - name) * 14.dp.toPx()
+            },
+        )
     }
 }
 
@@ -398,5 +419,28 @@ private class ShikaiAudio(private val ctx: Context) {
         player = null
         focus?.let { f -> runCatching { am?.abandonAudioFocusRequest(f) } }
         focus = null
+    }
+}
+
+/** Primeira pose do Ichigo (só a célula 0 da folha, sem carregar a folha inteira), para miniaturas. */
+private object IchigoThumb {
+    @Volatile var bmp: ImageBitmap? = null
+    fun load(ctx: Context): ImageBitmap? = bmp ?: runCatching {
+        ctx.assets.open("shikai/ichigo_alpha.png").use { input ->
+            @Suppress("DEPRECATION")
+            val dec = android.graphics.BitmapRegionDecoder.newInstance(input, false)!!
+            dec.decodeRegion(android.graphics.Rect(0, 0, T.CHAR_CELL, T.CHAR_CELL), BitmapFactory.Options().apply { inScaled = false })
+                .also { dec.recycle() }.asImageBitmap()
+        }
+    }.getOrNull()?.also { bmp = it }
+}
+
+/** O Ichigo parado em pixel art (cartão do tema Bleach). */
+@Composable
+fun IchigoSprite(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val img = remember { IchigoThumb.load(ctx.applicationContext) } ?: return
+    Canvas(modifier) {
+        drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero, IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None)
     }
 }

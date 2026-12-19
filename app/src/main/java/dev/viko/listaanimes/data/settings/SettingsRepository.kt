@@ -293,10 +293,19 @@ class SettingsRepository(private val context: Context) {
         it[K.loaderPoke] = l.poke
         it[K.iconPoke] = l.poke
         it[K.mascotPoke] = l.poke
-        if (l.poke) { it[K.introShikai] = false; it[K.loaderPernida] = false; it[K.iconOrihime] = false }
+        // Pacote Bleach: abertura, carregamento e ícone vêm junto com o tema (e saem quando troca de tema).
+        it[K.introShikai] = l.bleach
+        it[K.loaderPernida] = l.bleach
+        val hadOrihime = it[K.iconOrihime] == true
+        it[K.iconOrihime] = l.bleach
         it[K.mimiEggs] = l.mimiEggs
-        if (l.mimiIcon) it[K.iconMimi] = true
-        else if (it[K.iconMimi] == true) { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+        when {
+            l.bleach -> { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+            l.mimiIcon -> it[K.iconMimi] = true
+            // Saindo da Orihime: volta ao padrão (Mimi), como quem nunca escolheu ícone.
+            hadOrihime -> { it.remove(K.iconMimi); it.remove(K.iconAccent) }
+            it[K.iconMimi] == true -> { it[K.iconMimi] = false; it.remove(K.iconAccent) }
+        }
     }
 
     suspend fun foundEgg(e: dev.viko.listaanimes.domain.Egg) = context.dataStore.edit {

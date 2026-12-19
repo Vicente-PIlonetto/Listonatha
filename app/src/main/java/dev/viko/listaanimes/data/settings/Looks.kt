@@ -17,6 +17,8 @@ enum class Look(
     val mimiIcon: Boolean = false,
     val mimiEggs: Boolean = true,
     val poke: Boolean = false,
+    /** Pacote Bleach: abertura Shikai, carregamento da Pernida e ícone da Orihime. */
+    val bleach: Boolean = false,
 ) {
     PADRAO(t("Terracota"), t("O clássico do Listonatha. Segue o claro/escuro do sistema."), ThemeMode.SYSTEM, Accent.TERRACOTA),
     MIMI(t("Mimi"), t("Escuro e rosa, com a Mimi no ícone e pelas telas."), ThemeMode.DARK, Accent.ROSA, mimiIcon = true),
@@ -24,13 +26,14 @@ enum class Look(
     PAPEL(t("Papel"), t("Claro e sóbrio, em grafite. Para ler de dia."), ThemeMode.LIGHT, Accent.BRANCO, mimiEggs = false),
     PLUS(t("Aurora"), t("OLED+ verde: o destaque tinge cartões e textos."), ThemeMode.OLED_PLUS, Accent.VERDE, requires = Selo.APOIADOR),
     POKE(t("Poke"), t("Roxo, com a Poke na abertura, no ícone e no carregamento."), ThemeMode.DARK, Accent.ROXO, poke = true),
-    /** Preto puro com o cinza lavanda #DAD8E5. A abertura Shikai, a Pernida e a Orihime ficam em Personalizar (independentes). */
-    BLEACH(t("Bleach"), t("Preto puro com cinza lavanda."), ThemeMode.OLED, Accent.BLEACH, mimiEggs = false);
+    /** Preto puro com o cinza lavanda #DAD8E5, com a Shikai na abertura, a Pernida no carregamento e a Orihime no ícone. */
+    BLEACH(t("Bleach"), t("Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone."), ThemeMode.OLED, Accent.BLEACH, mimiEggs = false, bleach = true);
 
     /** As configurações batem com este tema? (ícone e Mimi pela interface não contam: dá para trocar sem sair do tema). */
     fun matches(s: Settings): Boolean =
         s.theme == theme && s.accent == accent && !s.materialYou &&
-            s.introPoke == poke && s.loaderPoke == poke && s.iconPoke == poke
+            s.introPoke == poke && s.loaderPoke == poke && s.iconPoke == poke &&
+            s.introShikai == bleach && s.loaderPernida == bleach
 
     companion object {
         /** Temas que [perks] liberam; o da Poke só nos builds com os sprites. */
