@@ -944,5 +944,19 @@
  "Ver a abertura Shikai": "Shikai-Intro ansehen",
  "{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.": "{0} von {1} sichtbar. Tippe auf ein Foto, um es aus- oder einzublenden.",
  "{0} listas disponíveis": "{0} Listen verfügbar",
- "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Schwarz und Lavendel, mit Shikai im Intro, Pernida und Orihime im Icon."
+ "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Schwarz und Lavendel, mit Shikai im Intro, Pernida und Orihime im Icon.",
+ "A URL precisa começar com https://": "Die URL muss mit https:// beginnen",
+ "Abrir em {0}": "In {0} öffnen",
+ "Adicionar conector": "Connector hinzufügen",
+ "Buscar em": "Suchen in",
+ "Cadastre um site ou app de busca. Na página da obra aparece \"Abrir em\" com ele, já buscando o título.": "Füge eine Such-Website oder App hinzu. Auf der Titelseite erscheint „Öffnen in“ damit, mit dem Titel schon gesucht.",
+ "Conectores personalizados": "Eigene Connectoren",
+ "Editar conector": "Connector bearbeiten",
+ "Falta o {título} na URL.": "In der URL fehlt {title}.",
+ "Já existe um conector com esse nome.": "Es gibt schon einen Connector mit diesem Namen.",
+ "Marque anime, mangá ou os dois.": "Wähle Anime, Manga oder beides.",
+ "Nome": "Name",
+ "Novo conector": "Neuer Connector",
+ "URL de busca": "Such-URL",
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Setze {title} dort ein, wo der Titel hingehört. Z. B.: https://site.com/?s={title}"
 }

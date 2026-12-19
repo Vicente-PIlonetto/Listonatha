@@ -250,6 +250,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             if (d.description.isNotBlank()) item { Synopsis(d.description) }
             if (d.links.isNotEmpty()) item { WhereToWatch(d.links, s.myServices) { link -> dev.viko.listaanimes.ui.components.StreamingApps.open(ctx, link.site, link.url) } }
             item { OpenInReader(media) }
+            item { OpenInConnectors(media, s.connectors) }
             if (d.relations.isNotEmpty()) item {
                 SectionHeader(t("Relações"))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -701,6 +702,31 @@ private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (Stre
                 dev.viko.listaanimes.ui.components.StreamingApps.State.WEB -> t("Navegador")
             },
             bold = l.site in mine, onClick = { open(l) },
+        )
+    }
+}
+
+/**
+ * Conectores que a pessoa cadastrou: "Abrir em <nome>" busca o título no site (ou no app dele, se o Android
+ * tiver um app para o endereço).
+ */
+@Composable
+private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes.domain.Connector>) {
+    val ctx = LocalContext.current
+    val mine = connectors.filter { it.appliesTo(media.kind) }
+    if (mine.isEmpty()) return
+    val query = media.titleRomaji ?: media.titleEnglish ?: media.titleNative ?: return
+    SectionHeader(t("Buscar em"))
+    RowsCard(mine) { k ->
+        ExternalAppRow(
+            icon = null, iconUrl = null, letter = k.name.take(1).uppercase(),
+            name = t("Abrir em {0}", k.name), detail = t("Busca por \"{0}\"", query),
+            action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,
+            onClick = {
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(k.url(query))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            },
         )
     }
 }

@@ -944,5 +944,19 @@
  "Ver a abertura Shikai": "Ver la apertura Shikai",
  "{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.": "Se ven {0} de {1}. Toca una foto para ocultarla o mostrarla.",
  "{0} listas disponíveis": "{0} listas disponibles",
- "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Negro y lavanda, con Shikai en la apertura, Pernida y Orihime en el icono."
+ "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Negro y lavanda, con Shikai en la apertura, Pernida y Orihime en el icono.",
+ "A URL precisa começar com https://": "La URL debe empezar con https://",
+ "Abrir em {0}": "Abrir en {0}",
+ "Adicionar conector": "Añadir conector",
+ "Buscar em": "Buscar en",
+ "Cadastre um site ou app de busca. Na página da obra aparece \"Abrir em\" com ele, já buscando o título.": "Añade un sitio o app de búsqueda. En la página de la obra aparece \"Abrir en\" con él, ya buscando el título.",
+ "Conectores personalizados": "Conectores personalizados",
+ "Editar conector": "Editar conector",
+ "Falta o {título} na URL.": "Falta {title} en la URL.",
+ "Já existe um conector com esse nome.": "Ya existe un conector con ese nombre.",
+ "Marque anime, mangá ou os dois.": "Marca anime, manga o ambos.",
+ "Nome": "Nombre",
+ "Novo conector": "Nuevo conector",
+ "URL de busca": "URL de búsqueda",
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Pon {title} donde va el nombre de la obra. Ej.: https://site.com/?s={title}"
 }

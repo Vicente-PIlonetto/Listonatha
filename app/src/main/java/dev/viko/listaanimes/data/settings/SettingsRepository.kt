@@ -50,6 +50,8 @@ data class Settings(
     val primaryScore: ScoreSystem = ScoreSystem.LETTERS,
     val secondaryScore: ScoreSystem? = ScoreSystem.POINT_100,
     val myServices: Set<String> = emptySet(),
+    /** Conectores que a pessoa cadastrou ("Abrir em <nome>" na obra). O app não traz nenhum. */
+    val connectors: List<dev.viko.listaanimes.domain.Connector> = emptyList(),
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val accent: Accent = Accent.TERRACOTA,
     val materialYou: Boolean = false,
@@ -134,6 +136,9 @@ fun normalizeStatusOrder(order: List<ListStatus>): List<ListStatus> =
 private fun parseStatusOrder(raw: String?): List<ListStatus> =
     normalizeStatusOrder(raw?.split(',')?.mapNotNull { ListStatus.parse(it) }.orEmpty())
 
+private val connectorJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+private val connectorList = kotlinx.serialization.builtins.ListSerializer(dev.viko.listaanimes.domain.Connector.serializer())
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
 class SettingsRepository(private val context: Context) {
@@ -167,6 +172,7 @@ class SettingsRepository(private val context: Context) {
         val introSound = booleanPreferencesKey("intro_sound")
         val loaderPernida = booleanPreferencesKey("loader_pernida")
         val iconOrihime = booleanPreferencesKey("icon_orihime")
+        val connectors = stringPreferencesKey("connectors")
         val coverColors = booleanPreferencesKey("cover_colors")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
@@ -209,6 +215,7 @@ class SettingsRepository(private val context: Context) {
             primaryScore = ScoreSystem.parse(p[K.primary]) ?: ScoreSystem.LETTERS,
             secondaryScore = if (p[K.secondary] == "NONE") null else ScoreSystem.parse(p[K.secondary]) ?: ScoreSystem.POINT_100,
             myServices = p[K.services] ?: emptySet(),
+            connectors = p[K.connectors]?.let { runCatching { connectorJson.decodeFromString(connectorList, it) }.getOrNull() }.orEmpty(),
             theme = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             accent = p[K.accent]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.TERRACOTA,
             materialYou = p[K.materialYou] ?: false,
@@ -284,6 +291,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPrimaryScore(s: ScoreSystem) = context.dataStore.edit { it[K.primary] = s.name }
     suspend fun setSecondaryScore(s: ScoreSystem?) = context.dataStore.edit { it[K.secondary] = s?.name ?: "NONE" }
     suspend fun setMyServices(s: Set<String>) = context.dataStore.edit { it[K.services] = s }
+    suspend fun setConnectors(v: List<dev.viko.listaanimes.domain.Connector>) = context.dataStore.edit { it[K.connectors] = connectorJson.encodeToString(connectorList, v) }
     /** Aplica um tema pronto de uma vez (uma só escrita, a tela não pisca passo a passo). */
     suspend fun applyLook(l: Look) = context.dataStore.edit {
         it[K.theme] = l.theme.name
@@ -452,6 +460,7 @@ class SettingsRepository(private val context: Context) {
         it[K.primary] = s.primaryScore.name
         it[K.secondary] = s.secondaryScore?.name ?: "NONE"
         it[K.services] = s.myServices
+        it[K.connectors] = connectorJson.encodeToString(connectorList, s.connectors)
         it[K.theme] = s.theme.name
         it[K.accent] = s.accent.name
         it[K.materialYou] = s.materialYou

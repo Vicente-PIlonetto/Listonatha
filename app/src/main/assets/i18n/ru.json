@@ -944,5 +944,19 @@
  "Ver a abertura Shikai": "Посмотреть заставку Шикай",
  "{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.": "Показано {0} из {1}. Нажмите на фото, чтобы скрыть или показать.",
  "{0} listas disponíveis": "Доступно списков: {0}",
- "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Чёрный и лаванда: Шикай в заставке, Пернида и Орихимэ на значке."
+ "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Чёрный и лаванда: Шикай в заставке, Пернида и Орихимэ на значке.",
+ "A URL precisa começar com https://": "URL должен начинаться с https://",
+ "Abrir em {0}": "Открыть в {0}",
+ "Adicionar conector": "Добавить коннектор",
+ "Buscar em": "Искать в",
+ "Cadastre um site ou app de busca. Na página da obra aparece \"Abrir em\" com ele, já buscando o título.": "Добавьте сайт или приложение для поиска. На странице тайтла появится «Открыть в» с поиском по названию.",
+ "Conectores personalizados": "Свои коннекторы",
+ "Editar conector": "Изменить коннектор",
+ "Falta o {título} na URL.": "В URL нет {title}.",
+ "Já existe um conector com esse nome.": "Коннектор с таким именем уже есть.",
+ "Marque anime, mangá ou os dois.": "Отметьте аниме, мангу или оба.",
+ "Nome": "Название",
+ "Novo conector": "Новый коннектор",
+ "URL de busca": "URL поиска",
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Поставьте {title} туда, где должно быть название. Пример: https://site.com/?s={title}"
 }

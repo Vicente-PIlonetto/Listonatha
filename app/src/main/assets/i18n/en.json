@@ -944,5 +944,19 @@
  "Ver a abertura Shikai": "Watch the Shikai opening",
  "{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.": "{0} of {1} shown. Tap a photo to hide or show it.",
  "{0} listas disponíveis": "{0} lists available",
- "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Black and lavender, with Shikai as the opening, Pernida and Orihime on the icon."
+ "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "Black and lavender, with Shikai as the opening, Pernida and Orihime on the icon.",
+ "A URL precisa começar com https://": "The URL must start with https://",
+ "Abrir em {0}": "Open in {0}",
+ "Adicionar conector": "Add connector",
+ "Buscar em": "Search in",
+ "Cadastre um site ou app de busca. Na página da obra aparece \"Abrir em\" com ele, já buscando o título.": "Add a search site or app. The title page shows \"Open in\" with it, already searching the title.",
+ "Conectores personalizados": "Custom connectors",
+ "Editar conector": "Edit connector",
+ "Falta o {título} na URL.": "The URL is missing {title}.",
+ "Já existe um conector com esse nome.": "There is already a connector with that name.",
+ "Marque anime, mangá ou os dois.": "Check anime, manga or both.",
+ "Nome": "Name",
+ "Novo conector": "New connector",
+ "URL de busca": "Search URL",
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "Put {title} where the title goes. E.g.: https://site.com/?s={title}"
 }

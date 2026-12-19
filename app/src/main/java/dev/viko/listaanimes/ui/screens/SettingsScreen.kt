@@ -358,6 +358,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             }
                         }
                     }
+                    Group(t("Conectores personalizados")) { ConnectorsSection() }
                 }
                 SettingsCategory.NOTIFICATIONS -> {
                     Group(null) {

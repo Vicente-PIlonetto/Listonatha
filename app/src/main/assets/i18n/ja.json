@@ -944,5 +944,19 @@
  "Ver a abertura Shikai": "始解のオープニングを見る",
  "{0} de {1} aparecem. Toque numa foto para esconder ou mostrar.": "{1} 人中 {0} 人を表示。写真をタップで表示/非表示。",
  "{0} listas disponíveis": "{0} 件のリスト",
- "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "黒とラベンダー。オープニングに始解、ペルニダ、アイコンに織姫。"
+ "Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone.": "黒とラベンダー。オープニングに始解、ペルニダ、アイコンに織姫。",
+ "A URL precisa começar com https://": "URL は https:// で始まる必要があります",
+ "Abrir em {0}": "{0} で開く",
+ "Adicionar conector": "コネクタを追加",
+ "Buscar em": "検索先",
+ "Cadastre um site ou app de busca. Na página da obra aparece \"Abrir em\" com ele, já buscando o título.": "検索サイトやアプリを登録します。作品ページに「で開く」が表示され、タイトルで検索します。",
+ "Conectores personalizados": "カスタムコネクタ",
+ "Editar conector": "コネクタを編集",
+ "Falta o {título} na URL.": "URL に {title} がありません。",
+ "Já existe um conector com esse nome.": "同じ名前のコネクタがあります。",
+ "Marque anime, mangá ou os dois.": "アニメ、マンガ、または両方を選んでください。",
+ "Nome": "名前",
+ "Novo conector": "新しいコネクタ",
+ "URL de busca": "検索 URL",
+ "Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}": "タイトルが入る場所に {title} を入れます。例: https://site.com/?s={title}"
 }
