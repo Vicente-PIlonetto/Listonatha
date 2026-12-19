@@ -14,6 +14,7 @@ enum class Selo(val key: String, val special: Boolean = false, val visible: Bool
     DEV("dev", special = true),
     APOIADOR_1("apoiador_1", special = true),
     APOIADOR_2("apoiador_2", special = true),
+    /** Os 10 primeiros apoiadores (na ordem em que apoiaram). */
     EARLY_SUPPORTER("early_supporter", special = true),
     APOIADOR("apoiador"),
     EARLY_ADOPTER("early_adopter"),
