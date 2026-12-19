@@ -48,7 +48,15 @@ class MainActivity : ComponentActivity() {
             val colored = dev.viko.listaanimes.domain.IconRules.useColored(s.iconColored, supporter) ?: return@let
             // Mesma regra do CCL: só vale para quem tem o selo (#1 apoiador); null = selos ainda não carregaram.
             val poke = s.iconPoke && dev.viko.listaanimes.ui.components.pokeIntroAvailable(this)
-            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, s.iconAccent ?: s.accent, s.iconDark, ccl = ccl, mimi = mimi, colored = colored, poke = poke) }
+            // Orihime: fundo lavanda do Bleach, ou (se a pessoa quiser) a cor de destaque; com Material You, a cor do app
+            // mais próxima. A camisa é sempre a original.
+            val orihime = s.iconOrihime
+            val iconColor = when {
+                orihime && !s.orihimeFollow -> dev.viko.listaanimes.data.settings.Accent.BLEACH
+                orihime && s.iconAccent == null -> dev.viko.listaanimes.ui.AppIcon.nearestAccent(this, s.materialYou, s.iconDark) ?: s.accent
+                else -> s.iconAccent ?: s.accent
+            }
+            runCatching { dev.viko.listaanimes.ui.AppIcon.apply(this, iconColor, s.iconDark, ccl = ccl, mimi = mimi && !orihime, colored = colored, poke = poke, orihime = orihime) }
                 .getOrNull()?.let { dev.viko.listaanimes.ui.HomeShortcut.markChanged(this, it) }
         }
     }
@@ -70,7 +78,16 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
-                if (firstSettings.value == null) firstSettings.value = s
+                if (firstSettings.value == null) {
+                    firstSettings.value = s
+                    // Só as imagens da abertura escolhida, preparadas fora da tela principal.
+                    if (!dev.viko.listaanimes.ui.components.IntroState.played) launch(kotlinx.coroutines.Dispatchers.Default) {
+                        when {
+                            s.introShikai -> runCatching { dev.viko.listaanimes.ui.components.ShikaiAssets.preload(applicationContext) }
+                            s.introPoke -> runCatching { dev.viko.listaanimes.ui.components.PokeSprites.load(applicationContext) }
+                        }
+                    }
+                }
                 latest = s
                 applySystemNightMode(s.theme)
             }
@@ -79,10 +96,6 @@ class MainActivity : ComponentActivity() {
             v.view.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
         }
         super.onCreate(savedInstanceState)
-        // Imagens da Poke decodificadas já, fora da tela principal (se este build tem os sprites).
-        if (!dev.viko.listaanimes.ui.components.IntroState.played) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { dev.viko.listaanimes.ui.components.PokeSprites.load(applicationContext) }
-        }
         // Recriar a tela (tema, rotação) não reabre o link ou atalho que abriu o app.
         if (savedInstanceState == null) handleIntent(intent)
         runCatching { dev.viko.listaanimes.ui.Shortcuts.publish(this) }
@@ -139,6 +152,9 @@ class MainActivity : ComponentActivity() {
                                 // Liberada para todos pelo #1 apoiador; só existe nos builds com os sprites.
                                 poke = settings.introPoke &&
                                     androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(this@MainActivity) },
+                                // Pública: não depende de selo, login nem internet.
+                                shikai = settings.introShikai,
+                                sound = settings.introSound,
                             )
                         }
                     }

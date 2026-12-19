@@ -12,6 +12,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -47,17 +59,81 @@ import kotlinx.coroutines.launch
 private data class NameEdit(val from: String?, val text: String)
 
 /**
- * Criar, renomear e apagar as listas personalizadas de [kind]. Tudo vai direto ao AniList
- * (os nomes ficam na conta), então precisa de internet. [counts] = obras em cada lista.
+ * Painel de tela cheia (por cima de tudo) com a barra de título do app: usado pelas telas de edição
+ * que antes eram diálogos apertados (listas personalizadas, personagens do perfil).
+ */
+@Composable
+fun FullScreenPanel(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    bottom: (@Composable () -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val p = AppTheme.palette
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onBack,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Column(Modifier.fillMaxSize().background(p.background).imePadding()) {
+            TopBar(title, onBack = onBack, actions = actions)
+            Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+            if (bottom != null) Column(Modifier.fillMaxWidth().background(p.background).navigationBarsPadding()) {
+                ThinDivider()
+                bottom()
+            } else Spacer(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+/** Botão largo do rodapé dos painéis. */
+@Composable
+fun PanelButton(text: String, enabled: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
+    val p = AppTheme.palette
+    androidx.compose.material3.Button(
+        onClick = onClick, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent),
+    ) {
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Até 3 capas sobrepostas, como uma pilha; sem obras, um quadro vazio com o ícone de lista. */
+@Composable
+internal fun CoverStack(covers: List<dev.viko.listaanimes.data.db.EntryWithMedia>, size: androidx.compose.ui.unit.Dp = 44.dp) {
+    val p = AppTheme.palette
+    val shown = covers.take(3)
+    Box(Modifier.width(size + (size * 0.45f) * 2).height(size * 1.42f)) {
+        if (shown.isEmpty()) Box(
+            Modifier.size(size, size * 1.42f).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt),
+            contentAlignment = Alignment.Center,
+        ) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary) }
+        // A da frente por cima: desenha de trás para frente.
+        shown.indices.reversed().forEach { j ->
+            val e = shown[j]
+            Box(Modifier.padding(start = (size * 0.45f) * j).graphicsLayer { alpha = 1f - j * 0.18f }) {
+                Cover(e.media?.coverMedium ?: e.media?.coverLarge, size, placeholder = e.media?.coverColor, adult = e.media?.isAdult == true)
+            }
+        }
+    }
+}
+
+/**
+ * Criar, renomear e apagar as listas personalizadas de [kind], em tela cheia. Os nomes ficam na conta do AniList,
+ * então criar/renomear/apagar precisa de internet. [counts] = obras em cada lista. Tocar numa lista escolhe as obras dela.
  */
 @Composable
 fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null, switchKind: Boolean = false, onDismiss: () -> Unit) {
     var kind by remember { mutableStateOf(initialKind) }
     var members by remember { mutableStateOf<String?>(null) }
     val c = LocalContainer.current
-    // Sem contagem pronta (Início): conta pela lista no aparelho.
     val entries by remember(kind) { c.lists.observe(kind) }.collectAsStateWithLifecycle(emptyList())
-    val counts = counts ?: entries.flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
+    // Sem contagem pronta (Início): conta pela lista no aparelho.
+    val counts = counts?.takeIf { kind == initialKind } ?: entries.flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
+    val byList = remember(entries) { entries.flatMap { e -> e.entry.customLists.orEmpty().map { it to e } }.groupBy({ it.first }, { it.second }) }
     val p = AppTheme.palette
     val scope = rememberCoroutineScope()
     val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }
@@ -77,42 +153,70 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(t("Listas personalizadas")) },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                if (switchKind) Row(Modifier.padding(bottom = 8.dp)) {
-                    MediaKind.entries.forEach { k ->
-                        androidx.compose.material3.FilterChip(
-                            selected = kind == k, onClick = { kind = k },
-                            label = { Text(if (k == MediaKind.ANIME) t("Anime") else t("Mangá")) },
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                    }
-                }
-                if (names.isEmpty()) Text(t("Nenhuma lista ainda."), color = p.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                names.forEach { n ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        // Tocar no nome: escolher as obras que ficam nela.
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable(enabled = !busy) { members = n }.padding(vertical = 4.dp)) {
-                            Text(n, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(t("{0} obras", counts[n] ?: 0) + " · " + t("tocar para escolher"), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
-                        }
-                        IconButton(enabled = !busy, onClick = { edit = NameEdit(n, n) }) { Icon(Icons.Outlined.Edit, t("Renomear")) }
-                        IconButton(enabled = !busy, onClick = { deleting = n }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
-                    }
-                }
-                TextButton(enabled = !busy, onClick = { edit = NameEdit(null, "") }, modifier = Modifier.padding(top = 4.dp)) {
-                    Icon(Icons.Outlined.Add, null); Text(" " + t("Nova lista"))
-                }
-                if (busy) CircularProgressIndicator(Modifier.padding(top = 8.dp), color = p.accent)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+    FullScreenPanel(
+        t("Listas personalizadas"),
+        onBack = { if (!busy) onDismiss() },
+        bottom = { PanelButton(t("Nova lista"), enabled = !busy, icon = Icons.Outlined.Add) { edit = NameEdit(null, "") } },
+    ) {
+        if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent, trackColor = p.surfaceAlt)
+        error?.let { MessageBar(it, t("OK")) { error = null } }
+        if (switchKind) Segmented(
+            listOf(t("Anime"), t("Mangá")), if (kind == MediaKind.ANIME) 0 else 1,
+            { kind = if (it == 0) MediaKind.ANIME else MediaKind.MANGA },
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (names.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary, modifier = Modifier.size(40.dp))
+                Text(t("Nenhuma lista ainda."), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+                Text(
+                    t("Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList."),
+                    style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                )
             }
-        },
-        confirmButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(t("Fechar")) } },
-        shape = RoundedCornerShape(6.dp),
-    )
+            return@FullScreenPanel
+        }
+        Text(
+            t("Toque numa lista para escolher as obras."),
+            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+            items(names.size, key = { "$kind-${names[it]}" }) { i ->
+                val n = names[i]
+                var menu by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = !busy) { members = n }.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CoverStack(byList[n].orEmpty())
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(n, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(t("{0} obras", counts[n] ?: 0), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 2.dp))
+                    }
+                    Box {
+                        IconButton(enabled = !busy, onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, t("Mais opções")) }
+                        androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(t("Escolher obras")) }, leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
+                                onClick = { menu = false; members = n },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(t("Renomear")) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                onClick = { menu = false; edit = NameEdit(n, n) },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menu = false; deleting = n },
+                            )
+                        }
+                    }
+                }
+                if (i < names.lastIndex) ThinDivider(Modifier.padding(start = 20.dp))
+            }
+        }
+    }
 
     edit?.let { e ->
         val problem = CustomLists.check(e.text, names, except = e.from)
@@ -121,7 +225,7 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
             title = { Text(if (e.from == null) t("Nova lista") else t("Renomear lista")) },
             text = {
                 Column {
-                    OutlinedTextField(e.text, { edit = e.copy(text = it.take(CustomLists.MAX_NAME)) }, singleLine = true, placeholder = { Text(t("Nome da lista")) })
+                    OutlinedTextField(e.text, { edit = e.copy(text = it.take(CustomLists.MAX_NAME)) }, singleLine = true, placeholder = { Text(t("Nome da lista")) }, modifier = Modifier.fillMaxWidth())
                     if (problem == CustomLists.NameProblem.DUPLICATE) Text(t("Já existe uma lista com esse nome."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
                     if (e.from != null) Text(t("As obras desta lista vão junto para o nome novo."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
                 }
@@ -134,6 +238,7 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                 }) { Text(if (e.from == null) t("Criar") else t("Salvar")) }
             },
             dismissButton = { TextButton(onClick = { edit = null }) { Text(t("Cancelar")) } },
+            shape = RoundedCornerShape(6.dp),
         )
     }
 
@@ -148,13 +253,14 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                 TextButton(onClick = { deleting = null; run({ c.lists.deleteCustomList(kind, n) }) {} }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("Cancelar")) } },
+            shape = RoundedCornerShape(6.dp),
         )
     }
 }
 
 /**
- * Escolher quais obras da sua lista ficam em [name]: busca por título, marcadas primeiro.
- * Só obras que já estão na sua lista podem entrar (é assim no AniList).
+ * Escolher quais obras da sua lista ficam em [name], em tela cheia: busca por título, filtro "só as marcadas"
+ * e as marcadas primeiro. Só obras que já estão na sua lista podem entrar (é assim no AniList).
  */
 @Composable
 fun CustomListMembers(kind: MediaKind, name: String, onDismiss: () -> Unit) {
@@ -169,59 +275,75 @@ fun CustomListMembers(kind: MediaKind, name: String, onDismiss: () -> Unit) {
     if (picked == null && all != null) picked = all.filter { name in it.entry.customLists.orEmpty() }.map { it.entry.mediaId }.toSet()
     val initial = remember(all != null) { picked }
     var query by remember { mutableStateOf("") }
+    var onlyPicked by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val changed = picked != null && picked != initial
 
     // Par (entrada, obra) só com as obras já baixadas no aparelho.
-    val shown = remember(all, query, initial) {
+    val shown = remember(all, query, initial, onlyPicked, if (onlyPicked) picked else null) {
         all.orEmpty().mapNotNull { e -> e.media?.let { e.entry to it } }
             .filter { query.isBlank() || it.second.title(s.titleLanguage).contains(query.trim(), ignoreCase = true) }
+            .filter { !onlyPicked || it.first.mediaId in picked.orEmpty() }
             .sortedWith(compareByDescending<Pair<dev.viko.listaanimes.domain.ListEntry, dev.viko.listaanimes.domain.Media>> { it.first.mediaId in initial.orEmpty() }.thenBy { it.second.title(s.titleLanguage).lowercase() })
     }
+    fun save() {
+        busy = true; error = null
+        scope.launch {
+            // Grava no aparelho e entra na fila de envio: funciona offline, sobe quando der.
+            runCatching { c.lists.setCustomListMembers(kind, name, picked.orEmpty()) }
+                .onSuccess { onDismiss() }.onFailure { error = t("Não foi possível salvar.") }
+            busy = false
+        }
+    }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-        text = {
-            Column {
-                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar na sua lista")) }, modifier = Modifier.fillMaxWidth())
-                Text(t("{0} marcadas", picked?.size ?: 0), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 6.dp))
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(shown.size, key = { shown[it].first.mediaId }) { i ->
-                        val (entry, media) = shown[i]
-                        val on = entry.mediaId in picked.orEmpty()
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                                .clickable(enabled = !busy) { picked = picked.orEmpty().let { if (on) it - entry.mediaId else it + entry.mediaId } }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Cover(media.coverMedium ?: media.coverLarge, 34.dp, placeholder = media.coverColor, adult = media.isAdult)
-                            Text(
-                                media.title(s.titleLanguage), style = MaterialTheme.typography.bodyMedium, maxLines = 2,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
-                            )
-                            androidx.compose.material3.Checkbox(on, null, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = p.accent))
-                        }
+    FullScreenPanel(
+        name,
+        onBack = { if (busy) Unit else if (changed) confirmDiscard = true else onDismiss() },
+        bottom = { PanelButton(if (changed) t("Salvar ({0} marcadas)", picked?.size ?: 0) else t("Salvar"), enabled = !busy && changed) { save() } },
+    ) {
+        OutlinedTextField(
+            query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar na sua lista")) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, t("Limpar")) } }) else null,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pill(t("Todas"), !onlyPicked, { onlyPicked = false })
+            Spacer(Modifier.width(8.dp))
+            Pill(t("Marcadas ({0})", picked?.size ?: 0), onlyPicked, { onlyPicked = true })
+        }
+        error?.let { MessageBar(it) }
+        if (all != null && all.isEmpty()) EmptyState(t("Sua lista ainda está vazia."))
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+            items(shown.size, key = { shown[it].first.mediaId }) { i ->
+                val (entry, media) = shown[i]
+                val on = entry.mediaId in picked.orEmpty()
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(if (on) p.accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable(enabled = !busy) { picked = picked.orEmpty().let { if (on) it - entry.mediaId else it + entry.mediaId } }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Cover(media.coverMedium ?: media.coverLarge, 44.dp, placeholder = media.coverColor, adult = media.isAdult)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(media.title(s.titleLanguage), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(entry.status.label(kind), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                     }
+                    androidx.compose.material3.Checkbox(on, null, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = p.accent))
                 }
-                if (all != null && all.isEmpty()) Text(t("Sua lista ainda está vazia."), color = p.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
             }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && picked != null && picked != initial, onClick = {
-                busy = true; error = null
-                scope.launch {
-                    // Grava no aparelho e entra na fila de envio: funciona offline, sobe quando der.
-                    runCatching { c.lists.setCustomListMembers(kind, name, picked.orEmpty()) }
-                        .onSuccess { onDismiss() }.onFailure { error = t("Não foi possível salvar.") }
-                    busy = false
-                }
-            }) { Text(t("Salvar")) }
-        },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(t("Cancelar")) } },
+        }
+    }
+    if (confirmDiscard) AlertDialog(
+        onDismissRequest = { confirmDiscard = false },
+        title = { Text(t("Descartar as alterações?")) },
+        text = { Text(t("As obras marcadas e desmarcadas agora não serão salvas.")) },
+        confirmButton = { TextButton(onClick = { confirmDiscard = false; onDismiss() }) { Text(t("Descartar")) } },
+        dismissButton = { TextButton(onClick = { confirmDiscard = false; save() }) { Text(t("Salvar")) } },
         shape = RoundedCornerShape(6.dp),
     )
 }

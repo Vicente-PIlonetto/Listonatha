@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import android.content.Context
@@ -138,6 +139,7 @@ private fun seloLook(selo: dev.viko.listaanimes.domain.Selo): Pair<androidx.comp
     dev.viko.listaanimes.domain.Selo.APOIADOR -> Icons.Outlined.VolunteerActivism to t("Apoiador")
     dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
     dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> Icons.Outlined.EmojiEvents to t("#1 Apoiador")
+    dev.viko.listaanimes.domain.Selo.APOIADOR_2 -> Icons.Outlined.Star to t("#2 Apoiador")
 }
 
 @Composable

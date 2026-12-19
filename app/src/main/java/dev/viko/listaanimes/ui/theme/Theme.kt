@@ -72,9 +72,9 @@ private val DarkPalette = Palette(
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 
-private fun scheme(p: Palette, dark: Boolean): ColorScheme {
+private fun scheme(p: Palette, dark: Boolean, onAccentOverride: Color? = null): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
-    val onAccent = if (dark) Color(0xFF161616) else Color.White
+    val onAccent = onAccentOverride ?: if (dark) Color(0xFF161616) else Color.White
     return base.copy(
         primary = p.accent, onPrimary = onAccent,
         primaryContainer = p.surfaceAlt, onPrimaryContainer = p.text,
@@ -195,7 +195,9 @@ fun ListaAnimesTheme(
         background = animateColorAsState(target.background, spec, label = "bg").value,
     )
     CompositionLocalProvider(LocalPalette provides p) {
-        MaterialTheme(colorScheme = scheme(p, dark), typography = typography()) {
+        // Bleach: texto #16151B nos botões preenchidos com o lavanda #DAD8E5.
+        val onAccent = if (dark && accent == Accent.BLEACH && !materialYou) Color(0xFF16151B) else null
+        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography()) {
             // Cor padrão dos textos e ícones (antes vinha do Scaffold).
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides p.text, content = content)
         }

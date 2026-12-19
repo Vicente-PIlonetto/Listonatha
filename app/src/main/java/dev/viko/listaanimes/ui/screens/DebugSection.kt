@@ -49,6 +49,7 @@ fun DebugSection() {
     val perks by c.myPerks.collectAsStateWithLifecycle(initialValue = emptySet())
     var intro by remember { mutableStateOf<Boolean?>(null) }
     var pokeIntro by remember { mutableStateOf(false) }
+    var shikaiIntro by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -80,6 +81,7 @@ fun DebugSection() {
     Group(t("Abertura")) {
         LinkRow(t("Ver a abertura curta"), icon = Icons.Outlined.Movie) { intro = false }
         LinkRow(t("Ver a abertura completa (apoiadores)"), icon = Icons.Outlined.Movie) { intro = true }
+        LinkRow(t("Ver a abertura Shikai"), icon = Icons.Outlined.Movie) { shikaiIntro = true }
         // Coisas da Poke: só para quem tem o selo do #1 apoiador (o dev tem todos).
         if (remember { dev.viko.listaanimes.ui.components.pokeIntroAvailable(ctx) }) {
             LinkRow(t("Ver a abertura da Poke (#1 apoiador)"), icon = Icons.Outlined.Movie) { pokeIntro = true }
@@ -113,6 +115,10 @@ fun DebugSection() {
         }
     }
 
+    if (shikaiIntro) Dialog(onDismissRequest = { shikaiIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val st = dev.viko.listaanimes.ui.components.LocalSettings.current
+        dev.viko.listaanimes.ui.components.ShikaiIntro(onDone = { shikaiIntro = false }, onFail = { shikaiIntro = false }, sound = st.introSound)
+    }
     if (pokeIntro) Dialog(onDismissRequest = { pokeIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         dev.viko.listaanimes.ui.components.PokeIntro(onDone = { pokeIntro = false }, controls = true)
     }

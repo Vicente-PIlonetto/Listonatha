@@ -13,6 +13,7 @@ enum class Selo(val key: String, val special: Boolean = false, val visible: Bool
     /** Desenvolvedor: tem todos os exclusivos para poder testar. */
     DEV("dev", special = true),
     APOIADOR_1("apoiador_1", special = true),
+    APOIADOR_2("apoiador_2", special = true),
     EARLY_SUPPORTER("early_supporter", special = true),
     APOIADOR("apoiador"),
     EARLY_ADOPTER("early_adopter"),

@@ -18,6 +18,6 @@ class SelosTest {
         setOf(Selo.APOIADOR_1, Selo.EARLY_SUPPORTER, Selo.APOIADOR, Selo.EARLY_ADOPTER),
         Selos.parse("""{"early_adopter": ["Thigasbm"], "apoiador": ["Thigasbm"], "early_supporter": ["thigasbm"], "apoiador_1": ["Thigasbm"]}""").of("Thigasbm"),
     )
-    @Test fun onlyNewSelosAreSpecial() = assertEquals(setOf(Selo.DEV, Selo.APOIADOR_1, Selo.EARLY_SUPPORTER), Selo.entries.filter { it.special }.toSet())
+    @Test fun onlyNewSelosAreSpecial() = assertEquals(setOf(Selo.DEV, Selo.APOIADOR_1, Selo.APOIADOR_2, Selo.EARLY_SUPPORTER), Selo.entries.filter { it.special }.toSet())
     @Test fun parseOrNullAcceptsValid() = assertEquals(setOf(Selo.EARLY_ADOPTER), Selos.parseOrNull(json)?.of("clips1806"))
 }

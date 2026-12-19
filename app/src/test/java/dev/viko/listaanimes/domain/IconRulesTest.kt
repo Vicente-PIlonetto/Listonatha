@@ -66,3 +66,34 @@ class IconRulesTest {
         assertEquals(".Icon_mimi_cor", IconRules.mimiAlias(colored = true))
     }
 }
+
+class OrihimeIconRulesTest {
+    @Test fun aliasFollowsAccentAndDarkness() {
+        assertEquals(".Icon_orihime_azul_l", IconRules.orihimeAlias("azul", dark = false))
+        assertEquals(".Icon_orihime_azul_d", IconRules.orihimeAlias("azul", dark = true))
+        assertEquals(".Icon_orihime_bleach", IconRules.orihimeAlias("bleach", dark = false))
+        assertEquals(".Icon_orihime_bleach", IconRules.orihimeAlias("bleach", dark = true))
+    }
+
+    @Test fun seventeenAliasesForEightColorsPlusBleach() {
+        val all = IconRules.orihimeAliases(listOf("terracota", "azul", "verde", "rosa", "roxo", "ambar", "vermelho", "branco", "bleach"))
+        assertEquals(17, all.size)
+        assertEquals(true, all.all { IconRules.isOrihime(it) })
+    }
+
+    @Test fun mipmapMatchesResourceName() =
+        assertEquals("ic_launcher_orihime_rosa_d", IconRules.mipmapFor(".Icon_orihime_rosa_d"))
+
+    @Test fun onlyOneActiveAfterSwitch() {
+        // O padrão (Mimi) continua ativo pelo manifesto até alguém escolher outro.
+        val states = mapOf(".Icon_terracota_l" to 0, ".Icon_orihime_azul_l" to 0)
+        assertEquals(setOf(".Icon_terracota_l"), IconRules.activeAliases(states, ".Icon_terracota_l"))
+        assertEquals(true, IconRules.needsChange(setOf(".Icon_terracota_l"), ".Icon_orihime_azul_l"))
+    }
+
+    @Test fun nearestColorPicksClosest() {
+        val colors = mapOf("AZUL" to 0xFF1E6FCF.toInt(), "VERDE" to 0xFF23893F.toInt(), "ROSA" to 0xFFCC3A78.toInt())
+        assertEquals("AZUL", IconRules.nearest(0xFF2A78D8.toInt(), colors))
+        assertEquals("ROSA", IconRules.nearest(0xFFE0407F.toInt(), colors))
+    }
+}
