@@ -23,9 +23,9 @@ android {
         applicationId = "dev.viko.listaanimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
+        versionCode = 17
         // -PtestVersionName=1.0.0 simula uma versão antiga para testar o aviso/bloqueio de atualização no celular.
-        versionName = (project.findProperty("testVersionName") as String?) ?: "1.6.0-beta2"
+        versionName = (project.findProperty("testVersionName") as String?) ?: "1.6.0-beta3"
         resourceConfigurations += listOf("pt-rBR", "pt")
         buildConfigField("String", "ANILIST_CLIENT_ID", "\"$anilistClientId\"")
         // Links opcionais da página Sobre (local.properties): repositório e apoio ao projeto.
