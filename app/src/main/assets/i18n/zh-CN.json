@@ -966,5 +966,8 @@
  "Cor do app": "应用颜色",
  "Contorno": "轮廓",
  "Colorida": "彩色",
- "Fundo": "背景"
+ "Fundo": "背景",
+ "Procurando o nome que o site usa…": "正在查找网站使用的名称…",
+ "Buscar como": "搜索名称",
+ "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "点按让应用查找网站使用的名称；长按可自行选择名称。"
 }

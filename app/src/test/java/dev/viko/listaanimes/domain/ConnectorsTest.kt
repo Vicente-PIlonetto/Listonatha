@@ -28,4 +28,42 @@ class ConnectorsTest {
     }
 
     @Test fun hostForDisplay() = assertEquals("example.com", Connectors.host("https://www.example.com/?s={title}"))
+
+    @Test fun candidatesDropPunctuationSeasonAndSubtitle() {
+        val c = Connectors.candidates("Shingeki no Kyojin: The Final Season", "Attack on Titan Final Season", listOf("SnK", "進撃の巨人"))
+        assertEquals("Shingeki no Kyojin: The Final Season", c.first())
+        assert("Shingeki no Kyojin" in c) { c }
+        assert("Attack on Titan" in c) { c }
+        assert(c.none { it.contains("進撃") }) { c }
+        assertEquals(c.size, c.map { it.lowercase() }.distinct().size)
+    }
+
+    @Test fun candidatesForSeitokai() {
+        val c = Connectors.candidates("Seitokai ni mo Ana wa Aru!", "Even the Student Council Has Its Holes!", listOf("NamaAnaru"))
+        assertEquals(listOf("Seitokai ni mo Ana wa Aru!", "Seitokai ni mo Ana wa Aru"), c.take(2))
+        assert("Seitokai ni mo" in c) { c }
+    }
+
+    @Test fun baseKeepsNumbersThatArePartOfTheName() {
+        assertEquals("Mob Psycho 100", Connectors.base("Mob Psycho 100 III"))
+        assertEquals("Boku no Hero Academia", Connectors.base("Boku no Hero Academia 6"))
+        assertEquals("Overlord", Connectors.base("Overlord IV"))
+        assertEquals("Kimetsu no Yaiba", Connectors.base("Kimetsu no Yaiba: Yuukaku-hen"))
+        assertEquals("Spy x Family", Connectors.base("Spy x Family Season 2"))
+        assertEquals("Oshi no Ko", Connectors.base("Oshi no Ko 2nd Season"))
+    }
+
+    private val noHits = """<a href="https://site.to/">Início</a><a href="https://site.to/anime/one-piece/">One Piece</a>
+        <a href="/generos/acao/">Ação</a><a href="https://outro.com/x">x</a>"""
+
+    @Test fun detectsNewResultLinks() {
+        val base = Connectors.links(noHits, "site.to")
+        val hit = noHits + """<h3> <a href="https://site.to/anime/seitokai-ni-mo-ana-wa-aru/">Seitokai ni mo Ana wa Aru!</a></h3>"""
+        assertEquals(true, Connectors.hasResults(hit, base, "site.to", "Seitokai ni mo Ana wa Aru!"))
+        // Só o que já estava na página sem resultado (menu, populares) não conta.
+        assertEquals(false, Connectors.hasResults(noHits, base, "site.to", "One Piece"))
+        // Link novo sem a palavra do nome, ou para a própria busca, também não.
+        assertEquals(false, Connectors.hasResults(noHits + """<a href="/anime/naruto/">Naruto</a>""", base, "site.to", "Seitokai"))
+        assertEquals(false, Connectors.hasResults(noHits + """<a href="/search/Seitokai/page/2">2</a>""", base, "site.to", "Seitokai"))
+    }
 }

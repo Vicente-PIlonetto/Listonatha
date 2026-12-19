@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -643,11 +644,11 @@ private fun Synopsis(text: String) {
 @Composable
 private fun ExternalAppRow(
     icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: String?, letter: String,
-    name: String, detail: String?, action: String, bold: Boolean, onClick: () -> Unit,
+    name: String, detail: String?, action: String, bold: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null,
 ) {
     val p = AppTheme.palette
     Row(
-        Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().pressable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -713,22 +714,49 @@ private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (Stre
 @Composable
 private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes.domain.Connector>) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val mine = connectors.filter { it.appliesTo(media.kind) }
     if (mine.isEmpty()) return
-    val query = media.titleRomaji ?: media.titleEnglish ?: media.titleNative ?: return
+    val names = remember(media.id) { dev.viko.listaanimes.domain.Connectors.candidates(media.titleRomaji, media.titleEnglish, media.synonyms) }
+    if (names.isEmpty()) return
+    // Conector procurando agora; o nome que achou em cada um; o que tem o menu "buscar como" aberto.
+    var busy by remember { mutableStateOf<String?>(null) }
+    val hits = remember(media.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    var menu by remember { mutableStateOf<String?>(null) }
+    fun open(k: dev.viko.listaanimes.domain.Connector, q: String) = runCatching {
+        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(k.url(q))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
     SectionHeader(t("Buscar em"))
     RowsCard(mine) { k ->
-        ExternalAppRow(
-            icon = null, iconUrl = null, letter = k.name.take(1).uppercase(),
-            name = t("Abrir em {0}", k.name), detail = t("Busca por \"{0}\"", query),
-            action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,
-            onClick = {
-                runCatching {
-                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(k.url(query))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        Box {
+            ExternalAppRow(
+                icon = null, iconUrl = null, letter = k.name.take(1).uppercase(),
+                name = t("Abrir em {0}", k.name),
+                detail = if (busy == k.name) t("Procurando o nome que o site usa…") else t("Busca por \"{0}\"", hits[k.name] ?: names.first()),
+                action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,
+                onClick = {
+                    if (busy == null) scope.launch {
+                        busy = k.name
+                        val q = dev.viko.listaanimes.data.api.ConnectorSearch.bestQuery(k, media.id, names)
+                        if (q != null) hits[k.name] = q
+                        busy = null
+                        open(k, q ?: names.first())
+                    }
+                },
+                onLongClick = { menu = k.name },
+            )
+            androidx.compose.material3.DropdownMenu(expanded = menu == k.name, onDismissRequest = { menu = null }) {
+                Text(t("Buscar como"), style = MaterialTheme.typography.labelMedium, color = AppTheme.palette.textTertiary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                names.forEach { q ->
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(q, maxLines = 2, overflow = TextOverflow.Ellipsis) }, onClick = { menu = null; open(k, q) })
                 }
-            },
-        )
+            }
+        }
     }
+    Text(
+        t("Toque para o app achar o nome que o site usa; segure para escolher o nome."),
+        style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textTertiary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+    )
 }
 
 /** "Ler no Komikku" etc.: só aparece se algum leitor com extensões estiver instalado. */
