@@ -32,10 +32,32 @@ object Connectors {
         }
     }
 
-    /** Troca o marcador pelo título codificado para URL (espaço vira %20, que todo site aceita). */
+    /**
+     * Troca o marcador pelo título. Numa busca vai codificado para URL (espaço vira %20, que todo site aceita);
+     * no caminho de uma página da obra ("/anime/{título}") vai como o site monta o endereço: "seitokai-ni-mo-ana-wa-aru".
+     */
     fun fill(template: String, title: String): String {
-        val q = java.net.URLEncoder.encode(title.trim(), "UTF-8").replace("+", "%20")
+        val q = if (usesSlug(template)) slug(title) else java.net.URLEncoder.encode(title.trim(), "UTF-8").replace("+", "%20")
         return markers.fold(template.trim()) { acc, m -> acc.replace(m, q) }
+    }
+
+    private val searchWords = setOf("s", "q", "search", "busca", "buscar", "pesquisa", "pesquisar", "procurar", "query", "keyword", "find")
+
+    /** O marcador está no caminho de uma página (não numa busca)? Ex.: https://site/anime/{título}/. */
+    fun usesSlug(template: String): Boolean {
+        val t = template.trim()
+        val at = markers.map { t.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: return false
+        val q = t.indexOf('?')
+        if (q in 0 until at) return false
+        val before = t.substring(0, at).trimEnd('/').substringAfterLast('/').lowercase()
+        return before.isNotEmpty() && before !in searchWords
+    }
+
+    /** Buscas que quase todo site tem, para quando o endereço cadastrado não acha a obra (WordPress usa ?s=). */
+    fun fallbacks(template: String): List<String> {
+        val t = template.trim()
+        val root = t.substringBefore("://") + "://" + t.substringAfter("://").substringBefore('/').substringBefore('?')
+        return listOf("$root/?s={título}", "$root/search/{título}").filter { it != t }
     }
 
     /**
@@ -99,8 +121,9 @@ object Connectors {
         }
     }
 
-    private fun slug(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD)
-        .replace(Regex("""\p{M}"""), "").replace(Regex("""[^a-z0-9]+"""), "-")
+    /** Nome como endereço: minúsculas, sem acento, palavras ligadas por hífen ("Aru!" vira "aru"). */
+    fun slug(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("""\p{M}"""), "").replace(Regex("""[^a-z0-9]+"""), "-").trim('-')
 
     /** Domínio para mostrar na linha ("animes.example"). */
     fun host(template: String): String =

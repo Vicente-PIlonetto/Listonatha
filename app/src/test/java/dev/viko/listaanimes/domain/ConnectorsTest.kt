@@ -66,4 +66,19 @@ class ConnectorsTest {
         assertEquals(false, Connectors.hasResults(noHits + """<a href="/anime/naruto/">Naruto</a>""", base, "site.to", "Seitokai"))
         assertEquals(false, Connectors.hasResults(noHits + """<a href="/search/Seitokai/page/2">2</a>""", base, "site.to", "Seitokai"))
     }
+
+    @Test fun pagePathUsesSlug() {
+        val page = "https://animesonlinecc.to/anime/{título}/"
+        assertEquals(true, Connectors.usesSlug(page))
+        assertEquals("https://animesonlinecc.to/anime/seitokai-ni-mo-ana-wa-aru/", Connectors.fill(page, "Seitokai ni mo Ana wa Aru!"))
+        // Buscas continuam com o nome inteiro codificado.
+        assertEquals(false, Connectors.usesSlug("https://site.to/search/{título}"))
+        assertEquals(false, Connectors.usesSlug("https://site.to/busca?q={título}"))
+        assertEquals(false, Connectors.usesSlug("https://site.to/?s={title}"))
+        assertEquals("https://site.to/search/Aru%21", Connectors.fill("https://site.to/search/{título}", "Aru!"))
+        assertEquals("sao-joao-cia", Connectors.slug("São João & Cia."))
+    }
+
+    @Test fun fallbacksAreTheSiteCommonSearches() =
+        assertEquals(listOf("https://site.to/?s={título}", "https://site.to/search/{título}"), Connectors.fallbacks("https://site.to/anime/{título}"))
 }

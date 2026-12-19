@@ -723,9 +723,10 @@ private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes
     var busy by remember { mutableStateOf<String?>(null) }
     val hits = remember(media.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     var menu by remember { mutableStateOf<String?>(null) }
-    fun open(k: dev.viko.listaanimes.domain.Connector, q: String) = runCatching {
-        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(k.url(q))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    fun openUrl(u: String) = runCatching {
+        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+    fun open(k: dev.viko.listaanimes.domain.Connector, q: String) = openUrl(k.url(q))
     SectionHeader(t("Buscar em"))
     RowsCard(mine) { k ->
         Box {
@@ -737,10 +738,10 @@ private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes
                 onClick = {
                     if (busy == null) scope.launch {
                         busy = k.name
-                        val q = dev.viko.listaanimes.data.api.ConnectorSearch.bestQuery(k, media.id, names)
-                        if (q != null) hits[k.name] = q
+                        val r = dev.viko.listaanimes.data.api.ConnectorSearch.best(k, media.id, names)
+                        if (r != null) hits[k.name] = r.query
                         busy = null
-                        open(k, q ?: names.first())
+                        if (r != null) openUrl(r.url) else open(k, names.first())
                     }
                 },
                 onLongClick = { menu = k.name },
