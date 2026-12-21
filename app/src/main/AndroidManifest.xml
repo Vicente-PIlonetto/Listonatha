@@ -15,6 +15,21 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />
         </intent>
+        <!-- Redes sociais da staff (#64): ícone do app instalado ao lado do link. -->
+        <package android:name="com.twitter.android" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.instagram.barcelona" />
+        <package android:name="tv.twitch.android.app" />
+        <package android:name="xyz.blueskyweb.app" />
+        <package android:name="jp.pxv.android" />
+        <package android:name="com.sina.weibo" />
+        <package android:name="tv.danmaku.bili" />
+        <package android:name="com.spotify.music" />
+        <package android:name="org.wikipedia" />
+        <package android:name="jp.co.cyberagent.android.ameba" />
+        <package android:name="jp.naver.line.android" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.facebook.katana" />
         <package android:name="com.amazon.avod.thirdpartyclient" />
         <package android:name="com.bstar.intl" />
         <package android:name="com.crunchyroll.crunchyroid" />
@@ -76,6 +91,7 @@
                 <data android:pathPrefix="/anime/" />
                 <data android:pathPrefix="/manga/" />
                 <data android:pathPrefix="/character/" />
+                <data android:pathPrefix="/staff/" />
                 <data android:pathPrefix="/studio/" />
                 <data android:pathPrefix="/user/" />
                 <data android:pathPrefix="/activity/" />

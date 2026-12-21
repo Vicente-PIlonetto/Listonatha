@@ -237,8 +237,20 @@ class SocialRepository(private val api: AniListApi) {
     suspend fun friendsOnMedia(mediaId: Int): List<FriendEntry> =
         api.run(api.apollo.query(FollowingOnMediaQuery(mediaId))).Page?.mediaList.orEmpty().mapNotNull { e ->
             val u = e?.user?.userRef?.toRef() ?: return@mapNotNull null
-            FriendEntry(u, ListStatus.parse(e.status?.rawValue), (e.score ?: 0.0).toInt(), e.progress ?: 0, dev.viko.listaanimes.domain.score.ScoreSystem.fromAniList(e.user?.mediaListOptions?.scoreFormat?.rawValue))
+            FriendEntry(
+                u, ListStatus.parse(e.status?.rawValue), (e.score ?: 0.0).toInt(), e.progress ?: 0,
+                dev.viko.listaanimes.domain.score.ScoreSystem.fromAniList(e.user?.mediaListOptions?.scoreFormat?.rawValue),
+                repeat = e.repeat ?: 0, notes = e.notes?.takeIf { it.isNotBlank() },
+            )
         }
+
+    suspend fun mediaStats(mediaId: Int): MediaStats {
+        val st = api.run(api.apollo.query(dev.viko.listaanimes.graphql.MediaStatsQuery(mediaId))).Media?.stats
+        return MediaStats(
+            statuses = st?.statusDistribution.orEmpty().mapNotNull { d -> ListStatus.parse(d?.status?.rawValue)?.let { it to (d?.amount ?: 0) } }.sortedByDescending { it.second },
+            scores = st?.scoreDistribution.orEmpty().mapNotNull { d -> d?.score?.let { it to (d.amount ?: 0) } }.sortedBy { it.first },
+        )
+    }
 
     // ---------- Fórum ----------
 

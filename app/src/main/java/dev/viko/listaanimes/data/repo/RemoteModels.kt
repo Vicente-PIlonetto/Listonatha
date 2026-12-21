@@ -4,7 +4,7 @@ import dev.viko.listaanimes.domain.FuzzyDate
 import dev.viko.listaanimes.domain.Media
 import kotlinx.serialization.Serializable
 
-@Serializable data class StaffCredit(val name: String, val role: String)
+@Serializable data class StaffCredit(val name: String, val role: String, val id: Int = 0, val image: String? = null)
 @Serializable data class StudioRef(val id: Int, val name: String)
 @Serializable data class TagRef(val name: String, val rank: Int, val spoiler: Boolean)
 @Serializable data class StreamLink(val site: String, val url: String, val language: String?, val color: String?, val icon: String? = null)
@@ -29,7 +29,43 @@ data class CharacterInfo(
     val isFavourite: Boolean = false,
 )
 
-data class CharacterAppearance(val media: Media, val role: String?, val voiceActor: String?, val voiceActorImage: String?)
+data class CharacterAppearance(
+    val media: Media, val role: String?, val voiceActor: String?, val voiceActorImage: String?, val voiceActorId: Int = 0,
+    /** Dubladores em todos os idiomas (o AniList manda o idioma em inglês: "Japanese", "Portuguese"...). */
+    val voices: List<VoiceCredit> = emptyList(),
+)
+
+data class VoiceCredit(val id: Int, val name: String, val image: String?, val language: String)
+
+/** Página de staff (#64): autores, diretores, dubladores... */
+data class StaffInfo(
+    val id: Int,
+    val name: String,
+    val native: String?,
+    val alternative: List<String>,
+    val image: String?,
+    val description: String,
+    val occupations: List<String>,
+    val gender: String?,
+    val age: Int?,
+    val birthday: String?,
+    val death: String?,
+    val yearsActive: String?,
+    val homeTown: String?,
+    val favourites: Int,
+    val siteUrl: String?,
+)
+
+/** Uma página de créditos de produção: a obra e a função. */
+data class StaffWorksPage(val items: List<Pair<Media, String?>>, val hasNext: Boolean)
+
+/** Uma página de papéis de voz: a obra e os personagens dublados nela. */
+data class StaffVoicesPage(val items: List<Pair<Media, List<CharacterRef>>>, val hasNext: Boolean)
+
+/** Elenco completo de uma obra (#148): personagem e quem dubla no idioma escolhido (pode não ter). */
+data class CastRow(val character: CharacterRef, val voice: PersonHit?)
+data class CrewPage(val items: List<StaffCredit>, val hasNext: Boolean)
+data class CastPage(val items: List<CastRow>, val hasNext: Boolean)
 
 @Serializable
 data class MediaDetail(

@@ -16,4 +16,18 @@ object ListOrdering {
                 .thenByDescending { it.entry.updatedAt },
         )
     }
+
+    /**
+     * Ordem por lançamento (#150): estreia do anime ou primeira publicação do mangá.
+     * Sem data vem por último nos dois sentidos; sem mês/dia conta como o começo do ano (ou do mês).
+     * Cache antigo sem a data completa usa só o ano.
+     */
+    fun releaseKey(m: Media?): Int? = m?.startDate ?: m?.startYear?.let { it * 10000 }
+
+    fun byRelease(list: List<EntryWithMedia>, newestFirst: Boolean, title: (EntryWithMedia) -> String): List<EntryWithMedia> {
+        val (known, unknown) = list.partition { releaseKey(it.media) != null }
+        val sorted = if (newestFirst) known.sortedWith(compareByDescending<EntryWithMedia> { releaseKey(it.media) }.thenBy(title))
+        else known.sortedWith(compareBy<EntryWithMedia> { releaseKey(it.media) }.thenBy(title))
+        return sorted + unknown.sortedBy(title)
+    }
 }

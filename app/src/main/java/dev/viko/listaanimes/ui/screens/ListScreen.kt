@@ -17,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
@@ -72,8 +75,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** [descending]: true = maior/mais novo primeiro, false = crescente (A→Z, mais antigo), null = ordem própria. */
 enum class ListSort(val label: String) {
-    TITLE(t("Título")), SCORE(t("Nota")), PROGRESS(t("Progresso")), UPDATED(t("Última atualização")), STARTED(t("Data de início")), COMPLETED(t("Data de fim")), AIRING_TODAY(t("Sai hoje"))
+    TITLE(t("Título")), SCORE(t("Nota")), PROGRESS(t("Progresso")), UPDATED(t("Última atualização")), STARTED(t("Data de início")), COMPLETED(t("Data de fim")), RELEASE_NEW(t("Lançamento: mais novos")), RELEASE_OLD(t("Lançamento: mais antigos")), AIRING_TODAY(t("Sai hoje"));
+
+    val descending: Boolean? get() = when (this) {
+        TITLE, RELEASE_OLD -> false
+        AIRING_TODAY -> null
+        else -> true
+    }
 }
 
 data class ListFilter(
@@ -107,6 +117,8 @@ object ListLogic {
         ListSort.UPDATED -> list.sortedByDescending { it.entry.updatedAt }
         ListSort.STARTED -> list.sortedWith(compareByDescending { it.entry.startedAt.toLocalDate() })
         ListSort.COMPLETED -> list.sortedWith(compareByDescending { it.entry.completedAt.toLocalDate() })
+        ListSort.RELEASE_NEW -> dev.viko.listaanimes.domain.ListOrdering.byRelease(list, true) { it.media!!.title(lang).lowercase() }
+        ListSort.RELEASE_OLD -> dev.viko.listaanimes.domain.ListOrdering.byRelease(list, false) { it.media!!.title(lang).lowercase() }
     }
 }
 
@@ -145,7 +157,12 @@ class ListViewModel(private val c: AppContainer, val kind: MediaKind, private va
     private fun loadOther() = viewModelScope.launch {
         val o = other ?: return@launch
         refreshing.value = true
-        try { remote.value = c.social.userList(o.userId, kind); error.value = null }
+        try {
+            // 18+ de outras pessoas só aparece com o 18+ ligado e a opção "ver 18+ nas listas de outras pessoas".
+            val st = c.settings.current()
+            remote.value = c.social.userList(o.userId, kind).filter { it.media?.isAdult != true || (st.showAdult && st.othersAdult) }
+            error.value = null
+        }
         catch (e: Exception) { error.value = e.toUserMessage(); if (remote.value == null) remote.value = emptyList() }
         finally { refreshing.value = false }
     }
@@ -174,6 +191,7 @@ fun ListScreen(nav: Nav, kind: MediaKind, other: OtherList? = null) {
 @Composable
 private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
     val vm = appViewModel(key = "list-$kind-${other?.userId ?: "eu"}") { ListViewModel(it, kind, other) }
+    val listCovers = dev.viko.listaanimes.ui.nav.LocalContainer.current.curation.curation.collectAsStateWithLifecycle(null).value?.customListCovers.orEmpty()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
@@ -225,6 +243,8 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     ListSort.entries.filter { it != ListSort.AIRING_TODAY || kind == MediaKind.ANIME }.forEach {
                         DropdownMenuItem(
                             text = { Text(it.label) },
+                            // Seta mostra o sentido: para baixo = decrescente, para cima = crescente.
+                            leadingIcon = { it.descending?.let { d -> Icon(if (d) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward, if (d) t("Decrescente") else t("Crescente"), tint = pal.textSecondary, modifier = Modifier.size(18.dp)) } },
                             trailingIcon = { check(it == sort) },
                             onClick = { vm.setSort(it); sortMenu = false },
                         )
@@ -282,19 +302,23 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
             val all = entries ?: return@AppRefreshBox dev.viko.listaanimes.ui.components.SkeletonRows()
             val filtered = ListLogic.sort(ListLogic.apply(all, filter, query, s.titleLanguage), sort, s.titleLanguage)
             val cols = dev.viko.listaanimes.ui.components.gridColumns()
+            // #146: entradas, saídas e trocas de lugar animadas (chaves estáveis); com menos movimento, sem animação.
+            val ctxA = androidx.compose.ui.platform.LocalContext.current
+            val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctxA) }
+            fun androidx.compose.foundation.lazy.LazyItemScope.anim(): Modifier = if (still) Modifier else Modifier.animateItem()
             LazyColumn(Modifier.fillMaxSize()) {
                 if (filtered.isEmpty()) item { EmptyState(if (all.isEmpty()) t("Lista vazia.") else t("Nada encontrado com esses filtros.")) }
                 s.statusOrder.forEach { st ->
                     val group = filtered.filter { it.entry.status == st }
                     if (group.isEmpty()) return@forEach
                     item(key = "h-$st") {
-                        dev.viko.listaanimes.ui.components.StatusHeader(st, kind, group.size,
-                            onToggle = selected?.let { sel -> { selected = dev.viko.listaanimes.domain.Selection.toggleAll(sel, group.map { it.entry.mediaId }) } })
+                        Box(anim()) { dev.viko.listaanimes.ui.components.StatusHeader(st, kind, group.size,
+                            onToggle = selected?.let { sel -> { selected = dev.viko.listaanimes.domain.Selection.toggleAll(sel, group.map { it.entry.mediaId }) } }) }
                     }
                     val plus = (st == ListStatus.CURRENT || st == ListStatus.REPEATING) && other == null
                     if (s.gridLayout) {
                         items(group.chunked(cols), key = { "g-${it.first().entry.mediaId}" }) { rowItems ->
-                            dev.viko.listaanimes.ui.components.GridRow(rowItems, cols) { row ->
+                            Box(anim()) { dev.viko.listaanimes.ui.components.GridRow(rowItems, cols) { row ->
                                 val k = dev.viko.listaanimes.ui.components.coverKey("list", row.entry.mediaId)
                                 Box(Modifier.selectedMark(selected?.contains(row.entry.mediaId) == true)) { dev.viko.listaanimes.ui.components.EntryGridCell(
                                     row.entry, row.media!!, row.special?.position, k, showPlusOne = plus && selected == null,
@@ -302,11 +326,11 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                                     onIncrement = { vm.increment(row.entry.mediaId) },
                                     onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
                                 ) }
-                            }
+                            } }
                         }
                     } else items(group, key = { it.entry.mediaId }) { row ->
                         val k = dev.viko.listaanimes.ui.components.coverKey("list", row.entry.mediaId)
-                        Column(Modifier.animateItem().selectedMark(selected?.contains(row.entry.mediaId) == true)) {
+                        Column(anim().selectedMark(selected?.contains(row.entry.mediaId) == true)) {
                             EntryRow(
                                 entry = row.entry, media = row.media!!, special = row.special?.position,
                                 showScore = true, showPlusOne = plus && selected == null, coverKey = k,
@@ -322,16 +346,16 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
                     customNames.forEach { name ->
                         val group = filtered.filter { name in it.entry.customLists.orEmpty() }
-                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size, onClick = { manageLists = true }) }
+                        item(key = "ch-$name") { Box(anim()) { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size, onClick = { manageLists = true }, cover = listCovers[dev.viko.listaanimes.domain.CurationRules.customListKey(kind, name)]) } }
                         items(group, key = { "c-$name-${it.entry.mediaId}" }) { row ->
                             val k = dev.viko.listaanimes.ui.components.coverKey("list-c", row.entry.mediaId)
-                            EntryRow(
+                            Box(anim()) { EntryRow(
                                 entry = row.entry, media = row.media!!, special = row.special?.position,
                                 showScore = true, showPlusOne = false, coverKey = k,
                                 onClick = { nav.detail(row.entry.mediaId, k) },
                                 onIncrement = { vm.increment(row.entry.mediaId) },
                                 onSetProgress = { vm.setProgress(row.entry.mediaId, it) },
-                            )
+                            ) }
                         }
                     }
                 }
@@ -341,7 +365,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
 
     if (manageLists) {
         val counts = entries.orEmpty().flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
-        dev.viko.listaanimes.ui.components.CustomListsManager(kind, counts, onDismiss = { manageLists = false })
+        dev.viko.listaanimes.ui.components.CustomListsManager(kind, counts, onOpenCurated = { nav.curated(it) }, onDismiss = { manageLists = false })
     }
 
     if (filterSheet) {

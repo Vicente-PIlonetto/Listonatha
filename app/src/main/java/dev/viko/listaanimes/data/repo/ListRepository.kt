@@ -339,10 +339,18 @@ class ListRepository(
         db.media().upsert(media.copy(isFavourite = media.isFavourite || existing?.isFavourite == true))
         val before = db.entries().get(media.id)
         val sp = db.specials().get(media.id)?.position
-        val base = before ?: ListEntry(mediaId = media.id, kind = media.kind, status = status, createdAt = now())
+        // Com "18+ privados" ligado, obra adulta nova já entra privada no AniList.
+        val base = before ?: ListEntry(mediaId = media.id, kind = media.kind, status = status, createdAt = now(), isPrivate = media.isAdult && settings.current().adultPrivate)
         val after = ProgressRules.applyStatus(base, media, status, today(), now())
         saveKeepingSpecial(after)
         if (offer) offerUndo(before, sp, after)
+    }
+
+    /** Marca (ou desmarca) como privadas no AniList todas as entradas 18+ da conta. Devolve quantas mudaram. */
+    suspend fun setAdultPrivate(on: Boolean): Int {
+        val rows = db.entries().observeEverything().first().filter { it.media?.isAdult == true && it.entry.isPrivate != on }
+        rows.forEach { save(it.entry.copy(isPrivate = on), db.specials().get(it.entry.mediaId)?.position) }
+        return rows.size
     }
 
     suspend fun remove(mediaId: Int) {

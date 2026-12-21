@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Egg
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +46,7 @@ import kotlinx.coroutines.launch
  * as notificações são de exemplo e a abertura roda por cima da tela.
  */
 @Composable
-fun DebugSection() {
+fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     val c = LocalContainer.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -51,6 +56,12 @@ fun DebugSection() {
     var pokeIntro by remember { mutableStateOf(false) }
     var shikaiIntro by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
+    var sixSeven by remember { mutableStateOf(false) }
+    var newYear by remember { mutableStateOf(false) }
+    var blocker by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf<Int?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val curation by c.curation.curation.collectAsStateWithLifecycle(null)
 
     LaunchedEffect(Unit) {
         val db = c.db.openHelper.readableDatabase.version
@@ -60,7 +71,10 @@ fun DebugSection() {
             "banco" to "v$db",
             "conta" to (c.settings.viewerIdNow()?.toString() ?: "-"),
             "notificações" to if (Notifier.hasPermission(ctx)) "permitidas" else "bloqueadas",
+            "aparelho" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · SDK ${android.os.Build.VERSION.SDK_INT}",
+            "bloqueador automático" to if (dev.viko.listaanimes.domain.AutoBlocker.mayBlock(android.os.Build.MANUFACTURER, android.os.Build.VERSION.SDK_INT)) "pode bloquear (Samsung One UI 6+)" else "não se aplica",
         ).joinToString("\n") { (k, v) -> "$k: $v" }
+        history = c.activityHistory.count()
     }
 
     Group(t("Notificações de teste")) {
@@ -92,6 +106,46 @@ fun DebugSection() {
         }
     }
 
+    // Retrospectiva: ela se atualiza sozinha ao abrir; aqui ficam só os casos de teste.
+    val year = java.time.LocalDate.now().year
+    Group(t("Retrospectiva")) {
+        LinkRow(t("Abrir a retrospectiva de {0}", year), icon = Icons.Outlined.CalendarMonth) { nav.recap(year) }
+        LinkRow(t("Abrir a retrospectiva de {0}", year - 1), icon = Icons.Outlined.CalendarMonth) { nav.recap(year - 1) }
+        LinkRow(
+            t("Baixar o histórico de novo"),
+            sub = t("Apaga as {0} atividades guardadas desta conta; a próxima retrospectiva baixa tudo do AniList.", history ?: 0),
+            icon = Icons.Outlined.Refresh,
+        ) {
+            if (!busy) {
+                busy = true
+                scope.launch {
+                    c.activityHistory.clear()
+                    history = c.activityHistory.count()
+                    busy = false
+                    android.widget.Toast.makeText(ctx, t("Histórico apagado"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    Group(t("Ovos de Páscoa")) {
+        LinkRow(t("Perfil do Shinji Hirako (Sakanade)"), icon = Icons.Outlined.Egg) { nav.character(dev.viko.listaanimes.domain.Sakanade.HIRAKO) }
+        LinkRow(t("Ver o 6 7"), sub = t("Nas obras com nota média 67%, toque 6 vezes na nota."), icon = Icons.Outlined.Egg) { sixSeven = true }
+        LinkRow(t("Ver o ano novo"), sub = t("Aparece sozinho na primeira abertura de 1º a 7 de janeiro, ou na virada com o app aberto."), icon = Icons.Outlined.Celebration) { newYear = true }
+        LinkRow(t("Obra com nota 67% (Tokyo Ghoul √A)"), icon = Icons.Outlined.Egg) { nav.detail(20850) }
+    }
+
+    Group(t("Atualizações")) {
+        LinkRow(t("Ver o aviso do Bloqueador automático"), sub = t("Aparece sozinho em celulares Samsung com One UI 6 ou mais nova."), icon = Icons.Outlined.Shield) { blocker = true }
+    }
+
+    Group(t("Listas de curadoria")) {
+        Text(
+            curation?.let { cu -> t("{0} listas, {1} obras, {2} capas de listas personalizadas", cu.lists.size, cu.lists.sumOf { it.items.size }, cu.customListCovers.size) } ?: "-",
+            style = Mono.style(12), color = p.textSecondary, modifier = Modifier.padding(16.dp),
+        )
+    }
+
     Group(t("Selos")) {
         LinkRow(t("Atualizar selos agora"), sub = t("Baixa o selos.json de novo, sem esperar a próxima hora.")) {
             scope.launch {
@@ -115,6 +169,15 @@ fun DebugSection() {
         }
     }
 
+    if (sixSeven) dev.viko.listaanimes.ui.components.SixSevenGag { sixSeven = false }
+    if (newYear) dev.viko.listaanimes.ui.components.NewYearShow(java.time.LocalDate.now().year + 1) { newYear = false }
+    if (blocker) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { blocker = false },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { blocker = false }) { Text(t("OK")) } },
+        title = { Text(t("Aviso do Bloqueador automático")) },
+        text = { AutoBlockerNotice(force = true) },
+        containerColor = p.surfaceAlt,
+    )
     if (shikaiIntro) Dialog(onDismissRequest = { shikaiIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val st = dev.viko.listaanimes.ui.components.LocalSettings.current
         dev.viko.listaanimes.ui.components.ShikaiIntro(onDone = { shikaiIntro = false }, onFail = { shikaiIntro = false }, sound = st.introSound)

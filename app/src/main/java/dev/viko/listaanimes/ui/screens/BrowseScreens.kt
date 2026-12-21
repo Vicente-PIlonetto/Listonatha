@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -188,10 +189,13 @@ private fun presetSort(preset: String) = when (preset) {
 
 @Composable
 fun BrowseScreen(nav: Nav, preset: String, kind: MediaKind, country: String?, formats: List<String>) {
-    val vm = appViewModel(key = "browse-$preset-$kind-$country-$formats") { PagedBrowseViewModel(it, if (preset == "top") 100 else null) }
-    LaunchedEffect(Unit) { vm.load(BrowseParams(kind, presetSort(preset), country = country, formats = formats)) }
+    // "h-..." = "ver tudo" da aba Hentai do Descobrir: mesma listagem, só com obras adultas.
+    val adult = preset.startsWith("h-")
+    val base = preset.removePrefix("h-")
+    val vm = appViewModel(key = "browse-$preset-$kind-$country-$formats") { PagedBrowseViewModel(it, if (base == "top") 100 else null) }
+    LaunchedEffect(Unit) { vm.load(BrowseParams(kind, presetSort(base), country = country, formats = formats, adultOnly = adult)) }
     Column(Modifier.fillMaxSize()) {
-        TopBar(presetTitle(preset), onBack = nav::back) { GridButton() }
+        TopBar(if (adult) "${presetTitle(base)} · ${t("Hentai")}" else presetTitle(base), onBack = nav::back) { GridButton() }
         PagedList(vm, nav)
     }
 }
@@ -502,6 +506,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             when (kind) {
                 SearchKind.CHARACTER -> nav.character(h.id)
                 SearchKind.STUDIO -> nav.studio(h.id)
+                SearchKind.STAFF -> nav.staff(h.id)
                 else -> h.url?.let { u -> runCatching { uri.openUri(u) } }
             }
         }
@@ -544,7 +549,10 @@ private fun SearchFilterSheet(
             }
             FilterLabel(t("Ordenar por"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                dev.viko.listaanimes.domain.SearchSort.entries.forEach { o -> Pill(o.label, filters.sort == o, { onChange(filters.copy(sort = o)) }) }
+                // Seta para baixo: decrescente (mais popular, maior nota, mais recente primeiro). Relevância não tem sentido.
+                dev.viko.listaanimes.domain.SearchSort.entries.forEach { o ->
+                    Pill(o.label, filters.sort == o, { onChange(filters.copy(sort = o)) }, icon = if (o.key != null) androidx.compose.material.icons.Icons.Filled.ArrowDownward else null)
+                }
             }
             FilterLabel(t("Formato"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

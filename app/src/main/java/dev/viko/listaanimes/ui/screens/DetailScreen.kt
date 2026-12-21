@@ -1,5 +1,9 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.foundation.layout.heightIn
 import dev.viko.listaanimes.i18n.t
 import android.content.Intent
 import android.net.Uri
@@ -20,6 +24,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.automirrored.outlined.List
+import kotlin.math.roundToInt
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,6 +139,30 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
     val notFound = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
     val friends = MutableStateFlow<List<dev.viko.listaanimes.data.repo.FriendEntry>>(emptyList())
+    /** Ordem da franquia: buscada quando a folha abre. */
+    val franchise = MutableStateFlow<List<dev.viko.listaanimes.domain.Franchise.Item>?>(null)
+    val franchiseError = MutableStateFlow<String?>(null)
+    private var franchiseJob: kotlinx.coroutines.Job? = null
+    fun loadFranchise(m: Media) {
+        if (franchise.value != null || franchiseJob?.isActive == true) return
+        franchiseJob = viewModelScope.launch {
+            try { franchise.value = c.media.franchise(m); franchiseError.value = null }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { franchiseError.value = e.toUserMessage() }
+        }
+    }
+
+    /** Números gerais do AniList: só buscados quando a aba Estatísticas abre. */
+    val stats = MutableStateFlow<dev.viko.listaanimes.data.repo.MediaStats?>(null)
+    val statsError = MutableStateFlow<String?>(null)
+    private var statsJob: kotlinx.coroutines.Job? = null
+
+    fun loadStats() {
+        if (stats.value != null || statsJob?.isActive == true) return
+        statsJob = viewModelScope.launch {
+            try { stats.value = c.social.mediaStats(id); statsError.value = null }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { statsError.value = e.toUserMessage() }
+        }
+    }
 
     init {
         refresh()
@@ -178,6 +216,12 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val ctx = LocalContext.current
     var editor by remember { mutableStateOf(false) }
     var scorePicker by remember { mutableStateOf(false) }
+    // Abas: visão geral, social (quem eu sigo e reviews) e estatísticas gerais do AniList.
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    val stats by vm.stats.collectAsStateWithLifecycle()
+    val statsError by vm.statsError.collectAsStateWithLifecycle()
+    LaunchedEffect(tab) { if (tab == 2) vm.loadStats() }
+    var franchiseOpen by remember { mutableStateOf(false) }
 
     // Favorito e próximo episódio: o registro da obra no Room é o mais atual.
     val media = cached ?: detail?.media
@@ -192,12 +236,22 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     }
     val entry = entryRow?.entry
     val special = entryRow?.special?.position
-    val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
+    // Link ou tela guardada de uma obra 18+ com o 18+ desligado (e fora da sua lista): não abre.
+    if (media.isAdult && !LocalSettings.current.showAdult && entry == null) {
+        Column(Modifier.fillMaxSize().background(p.background)) {
+            dev.viko.listaanimes.ui.components.TopBar("", onBack = nav::back)
+            dev.viko.listaanimes.ui.components.EmptyState(t("Esta obra é 18+. Ligue \"Mostrar conteúdo 18+\" nas configurações para ver."))
+        }
+        return
+    }
+    // Desligado em Aparência: a página fica na cor do app, igual para toda obra.
+    val coverTint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
+    val tint = if (s.detailTint) coverTint else p.accent
     val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(media.coverColor) { reveal.animateTo(1f, androidx.compose.animation.core.tween(700)) }
     // Paleta tingida calculada uma vez; a entrada da cor anima só no desenho do fundo
     // (ler reveal.value dentro de drawBehind não recompõe a tela).
-    val tinted = remember(tint, p) { p.tinted(tint, 0.10f) }
+    val tinted = remember(tint, p, s.detailTint) { if (s.detailTint) p.tinted(tint, 0.10f) else p }
     val baseBg = p.background
 
     // Durante a transição de abrir, só o cabeçalho (a capa voando, o título): o resto entra logo depois.
@@ -212,6 +266,13 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         }
         ready = true
     }
+    // Depois da transição, a página entra em etapas, um bloco por quadro (ações, depois abas e informações,
+    // depois o resto): montar tudo de uma vez custava ~50 ms num quadro só e dava um tranco no fim do deslize.
+    var stage by remember { androidx.compose.runtime.mutableIntStateOf(if (ready) 3 else 0) }
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        while (stage < 3) { androidx.compose.runtime.withFrameNanos { }; stage++ }
+    }
 
     CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted, dev.viko.listaanimes.ui.components.LocalQuickEnter provides true) {
     LazyColumn(
@@ -225,7 +286,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         error?.let { item { MessageBar(it) } }
         message?.let { item { MessageBar(it) } }
         if (ready) {
-        item {
+        if (stage >= 1) item {
             Actions(
                 media = media, entry = entry, special = special,
                 onAdd = { vm.add(media, it) },
@@ -234,17 +295,41 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                 onFavourite = { vm.toggleFavourite(media) },
                 onReview = { nav.reviewEditor(id) },
                 onForum = { nav.forum(media.id, media.title(s.titleLanguage)) },
+                lists = if (entry != null || dev.viko.listaanimes.ui.nav.LocalContainer.current.auth.token() != null) ({
+                    // Listas personalizadas num ícone da fileira: a folha abre por cima, sem ocupar a página.
+                    dev.viko.listaanimes.ui.components.CustomListsPicker(
+                        media.kind, entry?.customLists, { l -> entry?.let { vm.save(it.withCustomLists(l), special) } },
+                        media = media, inList = entry != null,
+                    ) { count, open -> ActionIcon(Icons.AutoMirrored.Outlined.List, if (count > 0) t("Listas · {0}", count) else t("Listas"), open, active = count > 0) }
+                }) else null,
             )
             ScoreLine(entry, special, media, detail)
             NextEpisode(media)
-            // Listas personalizadas direto na obra: marcar/desmarcar grava na hora.
-            if (entry != null) Column(Modifier.padding(horizontal = 20.dp)) {
-                dev.viko.listaanimes.ui.components.CustomListsPicker(media.kind, entry.customLists) { vm.save(entry.withCustomLists(it), special) }
-            }
             Spacer(Modifier.height(8.dp))
         }
+        if (stage >= 2) item(key = "tabs") {
+            DetailTabs(tab, listOf(t("Visão geral"), if (friends.isEmpty()) t("Social") else t("Social · {0}", friends.size), t("Estatísticas"))) { tab = it }
+        }
+        if (stage < 2) {
+            item(key = "wait") { Spacer(Modifier.height(320.dp)) }
+        } else if (tab == 1) {
+            if (friends.isNotEmpty()) item(key = "friends") { FriendsPanel(friends, media, entry) { nav.profile(it) } }
+            item(key = "reviews-head") {
+                SectionHeader(t("Reviews"), action = if (myReview == null && entry != null) t("escrever") else null, onAction = { nav.reviewEditor(id) })
+            }
+            myReview?.let { r -> item { ReviewRow(r, mine = true) { nav.reviewRead(r.id) } } }
+            val guardReviews = s.spoilerGuard && dev.viko.listaanimes.ui.components.SpoilerRules.review(entry?.status)
+            items(others, key = { it.id }) { r -> ReviewRow(r, mine = false, guarded = guardReviews) { nav.reviewRead(r.id) } }
+            if (myReview == null && others.isEmpty()) item {
+                Text(t("Nenhuma review."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(horizontal = 20.dp))
+            }
+            item { Spacer(Modifier.height(32.dp)) }
+        } else if (tab == 2) {
+            item(key = "stats") { StatsPanel(stats, statsError, media, detail, onRetry = vm::loadStats) }
+            item { Spacer(Modifier.height(32.dp)) }
+        } else {
         item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }, onStudio = { nav.studio(it) }) }
-        if (friends.isNotEmpty()) item { FriendsSection(friends, media.kind) { nav.profile(it) } }
+        if (stage >= 3) {
         // Dados completos ainda vindo do AniList: o gatinho na cor da obra e o esqueleto do que vem.
         if (detail == null && error == null) item(key = "loading") { DetailLoading(tint) }
         detail?.let { d ->
@@ -253,7 +338,9 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             item { OpenInReader(media) }
             item { OpenInConnectors(media, s.connectors) }
             if (d.relations.isNotEmpty()) item {
+                val hasLine = d.relations.any { it.type in dev.viko.listaanimes.domain.Franchise.FOLLOW && it.media.kind == media.kind }
                 SectionHeader(t("Relações"))
+                if (hasLine) WatchOrderButton(media.kind) { franchiseOpen = true; vm.loadFranchise(media) }
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(d.relations, key = { "${it.type}-${it.media.id}" }) { r ->
                         Column {
@@ -266,7 +353,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                 }
             }
             if (d.characters.isNotEmpty()) item {
-                SectionHeader(t("Personagens"))
+                SectionHeader(t("Personagens"), action = t("ver todos"), onAction = { nav.cast(media.id, media.title(s.titleLanguage)) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(d.characters) { ch ->
                         Column(Modifier.width(72.dp).clip(RoundedCornerShape(6.dp)).pressable(onClick = { if (ch.id > 0) nav.character(ch.id) })) {
@@ -278,21 +365,29 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                     }
                 }
             }
+            // Staff (#64): quem fez a obra; tocar abre a página da pessoa.
+            if (d.staff.any { it.id > 0 }) item {
+                SectionHeader(t("Staff"), action = t("ver todos"), onAction = { nav.crew(media.id, media.title(s.titleLanguage)) })
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(d.staff.filter { it.id > 0 }.distinctBy { it.id }) { st ->
+                        Column(Modifier.width(76.dp).clip(RoundedCornerShape(6.dp)).pressable(onClick = { nav.staff(st.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(st.image, null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
+                            Text(st.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                            Text(d.staff.filter { it.id == st.id }.joinToString(", ") { dev.viko.listaanimes.domain.StaffRoles.baseRole(it.role) }, style = MaterialTheme.typography.labelSmall, color = p.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
+            }
             if (d.recommendations.isNotEmpty()) item {
                 SectionHeader(t("Recomendações"))
                 PosterRow(d.recommendations, "drec$id") { m, k -> nav.detail(m.id, k) }
             }
         }
         if (history.isNotEmpty()) item { ProgressHistory(history, media.kind) }
-        item {
-            SectionHeader(t("Reviews"), action = if (myReview == null && entry != null) t("escrever") else null, onAction = { nav.reviewEditor(id) })
-        }
-        myReview?.let { r -> item { ReviewRow(r, mine = true) { nav.reviewRead(r.id) } } }
-        items(others, key = { it.id }) { r -> ReviewRow(r, mine = false) { nav.reviewRead(r.id) } }
-        if (myReview == null && others.isEmpty()) item {
-            Text(t("Nenhuma review."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(horizontal = 20.dp))
         }
         item { Spacer(Modifier.height(32.dp)) }
+        }
         } else item { DetailLoading(tint); Spacer(Modifier.height(320.dp)) }
     }
 
@@ -302,6 +397,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         onSave = { e, sp -> vm.save(e, sp); editor = false },
         onRemove = { vm.remove(); editor = false },
     )
+    if (franchiseOpen) FranchiseSheet(vm, media, onOpen = { id -> franchiseOpen = false; nav.detail(id) }, onDismiss = { franchiseOpen = false })
     if (scorePicker && entry != null) ScorePickerSheet(
         initialRaw = entry.scoreRaw, initialSpecial = special, system = s.primaryScore,
         onDismiss = { scorePicker = false },
@@ -362,7 +458,7 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoChip(Labels.format(media.format))
                     InfoChip(Labels.releaseStatus(media.status), accent = media.isReleasing)
-                    media.averageScore?.let { InfoChip("$it%") }
+                    media.averageScore?.let { avg -> dev.viko.listaanimes.ui.components.SixSevenTarget(avg) { InfoChip("$avg%") } }
                 }
             }
         }
@@ -392,6 +488,7 @@ private fun Actions(
     media: Media, entry: ListEntry?, special: Int?,
     onAdd: (ListStatus) -> Unit, onIncrement: () -> Unit, onSetProgress: (Int) -> Unit,
     onEdit: () -> Unit, onScore: () -> Unit, onFavourite: () -> Unit, onReview: () -> Unit, onForum: () -> Unit,
+    lists: (@Composable () -> Unit)? = null,
 ) {
     val p = AppTheme.palette
     var addMenu by remember { mutableStateOf(false) }
@@ -454,6 +551,7 @@ private fun Actions(
                 ActionIcon(Icons.Outlined.RateReview, t("Review"), onReview)
             }
             ActionIcon(Icons.Outlined.Forum, t("Fórum"), onForum)
+            lists?.invoke()
             ActionIcon(
                 if (media.isFavourite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 if (media.isFavourite) t("Favorito") else t("Favoritar"), onFavourite, active = media.isFavourite,
@@ -466,11 +564,11 @@ private fun Actions(
 private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
     val p = AppTheme.palette
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).pressable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = if (active) p.accent else p.text, modifier = Modifier.size(22.dp).bounceOn(active))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if (active) p.accent else p.textSecondary, modifier = Modifier.padding(top = 2.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = if (active) p.accent else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -497,8 +595,12 @@ private fun ScoreLine(entry: ListEntry?, special: Int?, media: Media, detail: Me
             if (avg != null) Text("  ·  ", style = Mono.style(12), color = p.textTertiary)
         }
         if (avg != null) {
-            Text("AniList ", style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
-            Text("$avg", style = Mono.style(15, FontWeight.Medium), color = p.text)
+            dev.viko.listaanimes.ui.components.SixSevenTarget(avg) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("AniList ", style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    Text("$avg", style = Mono.style(15, FontWeight.Medium), color = p.text)
+                }
+            }
         }
     }
 }
@@ -643,7 +745,7 @@ private fun Synopsis(text: String) {
  */
 @Composable
 private fun ExternalAppRow(
-    icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: String?, letter: String,
+    icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: Any?, letter: String,
     name: String, detail: String?, action: String, bold: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null,
 ) {
     val p = AppTheme.palette
@@ -715,7 +817,15 @@ private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (Stre
 private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes.domain.Connector>) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val mine = connectors.filter { it.appliesTo(media.kind) }
+    val st = LocalSettings.current
+    val mine = connectors.filter { it.appliesTo(media, dev.viko.listaanimes.domain.AdultMode.tabOn(st.showAdult, st.hentaiTab)) }
+    val cc = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val curation by cc.curation.curation.collectAsStateWithLifecycle(null)
+    val account by cc.settings.viewerId.collectAsStateWithLifecycle(null)
+    fun imageOf(name: String): java.io.File? {
+        val f = curation?.customListCovers?.get(dev.viko.listaanimes.domain.CurationRules.connectorKey(name))?.galleryFile ?: return null
+        return account?.let { cc.curation.coverFile(it, f) }?.takeIf { it.exists() }
+    }
     if (mine.isEmpty()) return
     val names = remember(media.id) { dev.viko.listaanimes.domain.Connectors.candidates(media.titleRomaji, media.titleEnglish, media.synonyms) }
     if (names.isEmpty()) return
@@ -731,7 +841,7 @@ private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes
     RowsCard(mine) { k ->
         Box {
             ExternalAppRow(
-                icon = null, iconUrl = null, letter = k.name.take(1).uppercase(),
+                icon = null, iconUrl = imageOf(k.name), letter = k.name.take(1).uppercase(),
                 name = t("Abrir em {0}", k.name),
                 detail = if (busy == k.name) t("Procurando o nome que o site usa…") else t("Busca por \"{0}\"", hits[k.name] ?: names.first()),
                 action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,
@@ -795,7 +905,7 @@ private fun languageLabel(lang: String): String = when (lang) {
 }
 
 @Composable
-fun ReviewRow(r: ReviewEntity, mine: Boolean, onClick: () -> Unit) {
+fun ReviewRow(r: ReviewEntity, mine: Boolean, guarded: Boolean = false, onClick: () -> Unit) {
     val p = AppTheme.palette
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -804,27 +914,173 @@ fun ReviewRow(r: ReviewEntity, mine: Boolean, onClick: () -> Unit) {
             if (mine && r.isPrivate) Text(t("privada  "), style = MaterialTheme.typography.labelSmall, color = p.textTertiary)
             Text("${r.score}", style = Mono.style(13), color = p.textSecondary)
         }
-        Text(r.summary, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        dev.viko.listaanimes.ui.components.SpoilerText(r.summary, guarded && !mine, MaterialTheme.typography.bodyMedium, p.textSecondary, maxLines = 3)
     }
 }
 
 
-/** Quem eu sigo e tem esta obra na lista. */
+/** Abas de texto da página da obra, com a linha da cor de destaque embaixo da escolhida. */
 @Composable
-private fun FriendsSection(list: List<dev.viko.listaanimes.data.repo.FriendEntry>, kind: MediaKind, onUser: (Int) -> Unit) {
-    val s = LocalSettings.current
+private fun DetailTabs(selected: Int, labels: List<String>, onSelect: (Int) -> Unit) {
     val p = AppTheme.palette
-    SectionHeader(t("Seguindo"), list.size)
-    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        items(list, key = { it.user.id }) { f ->
-            Column(Modifier.width(64.dp).clip(RoundedCornerShape(4.dp)).clickable { onUser(f.user.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                dev.viko.listaanimes.ui.components.Avatar(f.user.avatar, 48.dp)
-                Text(f.user.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                f.status?.let { dev.viko.listaanimes.ui.components.StatusIcon(it, kind, p.textSecondary, 14.dp) }
-                if (f.scoreRaw > 0) dev.viko.listaanimes.ui.components.ScoreGlyph(f.scoreRaw, f.system ?: s.primaryScore, null, 12, 14.dp, p.textSecondary)
-                else if (f.progress > 0) Text("${f.progress}", style = Mono.style(11), color = p.textTertiary)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            labels.forEachIndexed { i, label ->
+                val on = i == selected
+                val line by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, label = "aba")
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, style = MaterialTheme.typography.titleSmall, color = if (on) p.text else p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 12.dp))
+                    Box(Modifier.fillMaxWidth(0.6f * line).height(2.dp).background(p.accent, RoundedCornerShape(1.dp)))
+                }
             }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+    }
+}
+
+/**
+ * Quem eu sigo e tem esta obra: resumo no topo (quantos, média e quantos em cada status) e uma linha por pessoa
+ * com o status no avatar, o progresso, as revisões, a anotação (tocar mostra) e a nota no sistema dela.
+ */
+@Composable
+private fun FriendsPanel(list: List<dev.viko.listaanimes.data.repo.FriendEntry>, media: Media, mine: ListEntry?, onUser: (Int) -> Unit) {
+    val s = LocalSettings.current
+    val p = AppTheme.palette
+    val kind = media.kind
+    val scored = list.filter { it.scoreRaw > 0 }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(t("{0} pessoas", list.size), style = MaterialTheme.typography.titleSmall)
+            if (scored.isNotEmpty()) {
+                Text("  ·  " + t("média") + " ", style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
+                ScoreView(scored.map { it.scoreRaw }.average().roundToInt(), null, s.primaryScore, null, ScoreSize.Small)
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            ListStatus.displayOrder.forEach { st ->
+                val n = list.count { it.status == st }
+                if (n > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                    dev.viko.listaanimes.ui.components.StatusIcon(st, kind, dev.viko.listaanimes.ui.theme.statusColor(st), 16.dp)
+                    Text(" $n", style = Mono.style(13), color = p.textSecondary)
+                }
+            }
+        }
+    }
+    val total = if (kind == MediaKind.ANIME) media.episodes else media.chapters
+    list.forEachIndexed { i, f ->
+        Row(
+            Modifier.fillMaxWidth().clickable { onUser(f.user.id) }.padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                dev.viko.listaanimes.ui.components.Avatar(f.user.avatar, 42.dp)
+                f.status?.let { st ->
+                    Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(RoundedCornerShape(10.dp)).background(p.background), contentAlignment = Alignment.Center) {
+                        dev.viko.listaanimes.ui.components.StatusIcon(st, kind, dev.viko.listaanimes.ui.theme.statusColor(st), 16.dp)
+                    }
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(f.user.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val unit = if (kind == MediaKind.ANIME) t("ep.") else t("cap.")
+                if (f.progress > 0 && f.status != ListStatus.COMPLETED) Text(
+                    if (total != null) "${f.progress}/$total $unit" else "${f.progress} $unit",
+                    style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                )
+                // Concorda/discorda da minha nota (só quando os dois deram nota).
+                when (dev.viko.listaanimes.domain.Compare.agreement(mine?.scoreRaw ?: 0, f.scoreRaw)) {
+                    dev.viko.listaanimes.domain.Compare.Agreement.AGREE -> AgreeChip(t("Concorda com você"), androidx.compose.ui.graphics.Color(0xFF4CC75A))
+                    dev.viko.listaanimes.domain.Compare.Agreement.DISAGREE -> AgreeChip(t("Discorda de você"), androidx.compose.ui.graphics.Color(0xFFE0605A))
+                    else -> {}
+                }
+                // Anotação à vista, borrada se a pessoa passou do meu ponto e eu ainda não terminei.
+                f.notes?.let { n ->
+                    dev.viko.listaanimes.ui.components.SpoilerText(
+                        n, s.spoilerGuard && dev.viko.listaanimes.ui.components.SpoilerRules.note(mine?.status, mine?.progress ?: 0, f.status, f.progress),
+                        MaterialTheme.typography.bodySmall, p.textSecondary, maxLines = 4, modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            if (f.repeat > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+                Text("${f.repeat}", style = Mono.style(12), color = p.textSecondary)
+                Icon(androidx.compose.material.icons.Icons.Outlined.Repeat, t("Revisões"), tint = p.textSecondary, modifier = Modifier.size(16.dp))
+            }
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                if (f.scoreRaw > 0) dev.viko.listaanimes.ui.components.ScoreGlyph(f.scoreRaw, f.system ?: s.primaryScore, null, 15, 20.dp, p.accent)
+            }
+        }
+        if (i < list.lastIndex) Box(Modifier.padding(start = 76.dp).fillMaxWidth().height(1.dp).background(p.divider))
+    }
+}
+
+/**
+ * Números gerais do AniList: quantas pessoas em cada status (barra única com as cores dos status e a legenda)
+ * e quantas deram cada nota (colunas que crescem, do vermelho ao verde). As notas aparecem no meu sistema.
+ */
+@Composable
+private fun StatsPanel(stats: dev.viko.listaanimes.data.repo.MediaStats?, error: String?, media: Media, detail: MediaDetail?, onRetry: () -> Unit) {
+    val s = LocalSettings.current
+    val p = AppTheme.palette
+    val kind = media.kind
+    if (stats == null) {
+        if (error != null) MessageBar(error, t("Tentar de novo"), onRetry)
+        else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { dev.viko.listaanimes.ui.components.CatLoader(size = 40.dp) }
+        return
+    }
+    val nf = java.text.NumberFormat.getIntegerInstance(dev.viko.listaanimes.i18n.I18n.locale)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val people = stats.statuses.sumOf { it.second }
+        if (people > 0) {
+            Text(t("Status no AniList"), style = MaterialTheme.typography.titleMedium)
+            Text(t("{0} pessoas têm esta obra na lista", nf.format(people)), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+            // Barra única dividida pelos status; cresce ao abrir.
+            val grow = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.tween(700)) }
+            Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)) {
+                stats.statuses.forEach { (st, n) ->
+                    if (n > 0) Box(Modifier.weight(n.toFloat() * grow.value + 0.0001f).fillMaxHeight().background(dev.viko.listaanimes.ui.theme.statusColor(st)))
+                }
+                if (grow.value < 1f) Spacer(Modifier.weight(people * (1f - grow.value) + 0.0001f))
+            }
+            stats.statuses.forEach { (st, n) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    dev.viko.listaanimes.ui.components.StatusIcon(st, kind, dev.viko.listaanimes.ui.theme.statusColor(st), 18.dp)
+                    Text(st.label(kind), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                    Text(nf.format(n), style = Mono.style(13), color = dev.viko.listaanimes.ui.theme.statusColor(st))
+                    Text(" · ${n * 100 / people}%", style = Mono.style(12), color = p.textTertiary, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+        }
+        val scores = stats.scores
+        if (scores.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Notas no AniList"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                detail?.meanScore?.let { Text(t("média {0}%", it), style = Mono.style(13), color = p.textSecondary) }
+            }
+            val max = scores.maxOf { it.second }.coerceAtLeast(1)
+            val grow = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.tween(800)) }
+            Row(Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                scores.forEach { (score, n) ->
+                    // Do vermelho (nota baixa) ao verde (nota alta), passando pelo amarelo.
+                    val f = ((score - 10) / 90f).coerceIn(0f, 1f)
+                    val col = if (f < 0.5f) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFD9534F), androidx.compose.ui.graphics.Color(0xFFE5C22E), f * 2)
+                    else androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFE5C22E), androidx.compose.ui.graphics.Color(0xFF4CC75A), (f - 0.5f) * 2)
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = t("{0}: {1} pessoas", dev.viko.listaanimes.domain.score.Scores.text(score, s.primaryScore), nf.format(n)) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().fillMaxHeight((0.78f * n / max * grow.value).coerceAtLeast(0.04f))
+                                .clip(RoundedCornerShape(50)).background(col),
+                        )
+                        Text(dev.viko.listaanimes.domain.score.Scores.text(score, s.primaryScore), style = Mono.style(10), color = p.textTertiary, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        }
+        if (people == 0 && scores.isEmpty()) Text(t("O AniList ainda não tem números desta obra."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
     }
 }
 
@@ -854,5 +1110,125 @@ private fun DetailLoading(tint: androidx.compose.ui.graphics.Color) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             repeat(3) { dev.viko.listaanimes.ui.components.SkeletonBox(96.dp, 34.dp, radius = 17.dp) }
         }
+    }
+}
+
+@Composable
+private fun AgreeChip(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text, style = MaterialTheme.typography.labelSmall, color = color,
+        modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * Ordem da franquia numa folha: numerada na ordem de lançamento, com o que já está na minha lista marcado.
+ * "Com extras" mostra filmes, OVAs e especiais (histórias paralelas) entre as temporadas.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun FranchiseSheet(vm: DetailViewModel, media: Media, onOpen: (Int) -> Unit, onDismiss: () -> Unit) {
+    val p = AppTheme.palette
+    val s = LocalSettings.current
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val items by vm.franchise.collectAsStateWithLifecycle()
+    val error by vm.franchiseError.collectAsStateWithLifecycle()
+    val mine by remember(media.kind) { c.lists.observe(media.kind) }.collectAsStateWithLifecycle(emptyList())
+    val byId = remember(mine) { mine.associate { it.entry.mediaId to it.entry } }
+    var extras by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.background) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (media.kind == MediaKind.ANIME) t("Ordem para assistir") else t("Ordem para ler"), style = MaterialTheme.typography.titleLarge)
+                    items?.let { all ->
+                        val main = all.filter { it.main }
+                        val done = main.count { byId[it.media.id]?.status == ListStatus.COMPLETED }
+                        Text(t("{0} de {1} da linha principal concluídas", done, main.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    }
+                }
+                androidx.compose.material3.FilterChip(extras, { extras = !extras }, label = { Text(t("Com extras")) })
+            }
+            Spacer(Modifier.height(8.dp))
+            val list = items
+            when {
+                list == null && error != null -> MessageBar(error!!, t("Tentar de novo")) { vm.loadFranchise(media) }
+                list == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { dev.viko.listaanimes.ui.components.CatLoader(size = 40.dp) }
+                else -> {
+                    val shown = list.filter { extras || it.main }
+                    val number = remember(list) { list.filter { it.main }.mapIndexed { i, x -> x.media.id to i + 1 }.toMap() }
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
+                        items(shown, key = { it.media.id }) { it ->
+                            val m = it.media
+                            val e = byId[m.id]
+                            val here = m.id == media.id
+                            Row(
+                                Modifier.fillMaxWidth().background(if (here) p.accent.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent)
+                                    .clickable { if (!here) onOpen(m.id) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.width(28.dp)) {
+                                    if (it.main) Text("${number[m.id]}", style = Mono.style(14, FontWeight.SemiBold), color = if (here) p.accent else p.textSecondary)
+                                    else Text("+", style = Mono.style(14), color = p.textTertiary)
+                                }
+                                AsyncImage(m.coverMedium ?: m.coverLarge, null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(42.dp, 60.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)
+                                        .then(if (e?.status == ListStatus.COMPLETED) Modifier.graphicsLayer { alpha = 0.55f } else Modifier))
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text(m.title(s.titleLanguage), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        color = if (it.main) p.text else p.textSecondary)
+                                    Text(listOfNotNull(m.format?.let { f -> Labels.format(f) }, m.startYear?.toString()).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
+                                }
+                                e?.let { en -> dev.viko.listaanimes.ui.components.StatusIcon(en.status, m.kind, dev.viko.listaanimes.ui.theme.statusColor(en.status), 20.dp) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Botão da ordem da franquia: uma tevezinha (ou livro, no mangá) na cor de destaque, com a antena balançando
+ * de leve, e o texto do que ele faz. Fica logo abaixo do título "Relações".
+ */
+@Composable
+private fun WatchOrderButton(kind: MediaKind, onClick: () -> Unit) {
+    val p = AppTheme.palette
+    val anime = kind == MediaKind.ANIME
+    val calm = dev.viko.listaanimes.ui.theme.A11y.reduceMotion
+    val wobble = if (calm) 0f else {
+        val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "tv")
+        inf.animateFloat(
+            initialValue = -6f, targetValue = 6f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+            label = "antena",
+        ).value
+    }
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.22f), p.accent.copy(alpha = 0.06f))))
+            .pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.accent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (anime) androidx.compose.material.icons.Icons.Outlined.LiveTv else androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook,
+                null, tint = p.background, modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = wobble; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) },
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(if (anime) t("Ordem para assistir") else t("Ordem para ler"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (anime) t("Temporadas, filmes e OVAs na ordem certa, com o que você já viu marcado.") else t("Volumes, spin-offs e extras na ordem certa, com o que você já leu marcado."),
+                style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.accent)
     }
 }

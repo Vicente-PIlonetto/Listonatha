@@ -235,12 +235,12 @@ private fun exitAt(clock: Float, controls: Boolean) = if (controls) 0f else ((cl
  * Duas linhas de silhuetas (a de baixo deslocada meia célula), já pintadas no lilás:
  * repetida como textura, cobre a tela inteira com um só desenho.
  */
-private fun silhouettePattern(src: ImageBitmap, cell: Float, icon: Float): ImageBitmap {
+internal fun silhouettePattern(src: ImageBitmap, cell: Float, icon: Float, tint: Color = Color(0xFF9B6BF0)): ImageBitmap {
     val side = (cell * 2).toInt().coerceAtLeast(2)
     val out = ImageBitmap(side, side)
     val canvas = androidx.compose.ui.graphics.Canvas(out)
     val paint = androidx.compose.ui.graphics.Paint().apply {
-        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF9B6BF0))
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint)
         filterQuality = FilterQuality.None
     }
     val i = icon.toInt(); val c = cell.toInt()

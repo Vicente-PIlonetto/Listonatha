@@ -1,6 +1,8 @@
 package dev.viko.listaanimes.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ConnectorsTest {
@@ -81,4 +83,20 @@ class ConnectorsTest {
 
     @Test fun fallbacksAreTheSiteCommonSearches() =
         assertEquals(listOf("https://site.to/?s={título}", "https://site.to/search/{título}"), Connectors.fallbacks("https://site.to/anime/{título}"))
+
+    private val hentaiWork = Media(id = 9, kind = MediaKind.ANIME, genres = listOf("Hentai"), isAdult = true)
+    private val ecchi = Media(id = 8, kind = MediaKind.ANIME, genres = listOf("Ecchi"), isAdult = false)
+
+    @Test fun hentaiWorksOnlyUseHentaiConnectorsWithTabOn() {
+        val animeOnly = Connector("A", "https://a.com/?s={título}")
+        val h = Connector("H", "https://h.com/?s={título}", anime = false, manga = false, hentai = true)
+        assertFalse(animeOnly.appliesTo(hentaiWork, hentaiOn = true))
+        assertTrue(h.appliesTo(hentaiWork, hentaiOn = true))
+        assertFalse(h.appliesTo(hentaiWork, hentaiOn = false))
+        assertTrue(animeOnly.appliesTo(ecchi, hentaiOn = true))
+        assertFalse(h.appliesTo(ecchi, hentaiOn = true))
+    }
+
+    @Test fun hentaiOnlyConnectorIsValid() =
+        assertEquals(null, Connectors.check(Connector("H", "https://h.com/?s={título}", anime = false, manga = false, hentai = true), emptyList()))
 }

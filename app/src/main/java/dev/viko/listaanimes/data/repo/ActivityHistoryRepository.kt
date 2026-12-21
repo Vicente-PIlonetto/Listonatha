@@ -60,6 +60,18 @@ class ActivityHistoryRepository(
         return ActivityHistory.coverage(year, zone, s?.oldestAt, s?.reachedEnd == true)
     }
 
+    /** Ferramenta de teste: apaga o histórico guardado da conta ativa; a próxima retrospectiva baixa tudo de novo. */
+    suspend fun clear() {
+        val account = viewerId() ?: return
+        db.withTransaction { dao.clear(account); dao.clearState(account) }
+    }
+
+    /** Quantas atividades da conta ativa estão guardadas. */
+    suspend fun count(): Int = viewerId()?.let { dao.count(it) } ?: 0
+
+    /** Quando o histórico da conta ativa foi atualizado pela última vez (segundos; null = nunca). */
+    suspend fun lastUpdated(): Long? = viewerId()?.let { dao.state(it) }?.updatedAt?.takeIf { it > 0 }
+
     /** Atividades guardadas de [year] da conta ativa. */
     suspend fun forYear(year: Int, zone: ZoneId = ZoneId.systemDefault()): List<ListActivityEntity> {
         val account = viewerId() ?: return emptyList()

@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -108,8 +109,21 @@ fun CharacterScreen(nav: Nav, id: Int) {
     val s = LocalSettings.current
     val uri = LocalUriHandler.current
     val ch = info
+    // Ovo da Sakanade: só no Hirako, e só se o campo Shikai estiver na descrição.
+    val shikai = remember(ch?.id, ch?.description) {
+        ch?.takeIf { it.id == dev.viko.listaanimes.domain.Sakanade.HIRAKO }?.let { dev.viko.listaanimes.domain.Sakanade.split(it.description) }
+    }
+    // Volta ao normal ao sair do perfil (remember, não rememberSaveable). A orientação do sistema não muda.
+    var flipped by remember(id) { mutableStateOf(false) }
+    val ctxM = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctxM) }
+    val angle by androidx.compose.animation.core.animateFloatAsState(
+        if (flipped) 180f else 0f, androidx.compose.animation.core.tween(if (still) 0 else 450), label = "sakanade",
+    )
+    val eggC = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val eggScope = androidx.compose.runtime.rememberCoroutineScope()
 
-    LazyColumn(Modifier.fillMaxSize().background(p.background)) {
+    LazyColumn(Modifier.fillMaxSize().background(p.background).graphicsLayer { rotationZ = angle }) {
         item(key = "head") {
             Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(300.dp, 0.78f)).clipToBounds()) {
                 // Desfoque já na imagem (SoftBlur), não na GPU a cada quadro.
@@ -163,7 +177,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 ch.birthday?.let { t("Aniversário") to it },
                 ch.bloodType?.let { t("Tipo sanguíneo") to it },
             )
-            if (facts.isNotEmpty()) FlowRow(
+            if (facts.isNotEmpty() || shikai != null) FlowRow(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp).enterAnimation(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -171,6 +185,27 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(k, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                         Text(v, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                shikai?.let { (value, _) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Shikai", style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
+                            Text(value, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick = {
+                                flipped = !flipped
+                                if (flipped) eggScope.launch { eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.SAKANADE) }
+                            }),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.ic_sakanade),
+                                if (flipped) t("Desvirar o perfil") else t("Virar o perfil"),
+                                modifier = Modifier.size(40.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -187,8 +222,9 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 ch.siteUrl?.let { url -> LinkChip(t("Ver no AniList"), Icons.AutoMirrored.Outlined.OpenInNew) { runCatching { uri.openUri(url) } } }
             }
         }
-        if (ch.description.isNotBlank()) item(key = "desc") {
-            DescriptionBlock(ch.description)
+        val desc = shikai?.second ?: ch.description
+        if (desc.isNotBlank()) item(key = "desc") {
+            DescriptionBlock(desc)
         }
         if (ch.appearances.isNotEmpty()) item(key = "media") {
             SectionHeader(t("Aparece em"), ch.appearances.size)
@@ -201,16 +237,25 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     }
                 }
             }
-            // Dubladores (japonês), sem repetir.
-            val vas = ch.appearances.mapNotNull { a -> a.voiceActor?.let { it to a.voiceActorImage } }.distinctBy { it.first }
-            if (vas.isNotEmpty()) {
-                SectionHeader(t("Voz japonesa"))
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(vas, key = { it.first }) { (name, img) ->
-                        Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            AsyncImage(img, null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
-                            Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            // Dubladores em todos os idiomas: japonês primeiro, depois os idiomas com mais dubladores.
+            val voices = ch.appearances.flatMap { it.voices }.filter { it.language.isNotBlank() }.distinctBy { it.id to it.language }
+            if (voices.isNotEmpty()) {
+                val langs = voices.groupBy { it.language }.entries
+                    .sortedWith(compareBy<Map.Entry<String, List<dev.viko.listaanimes.data.repo.VoiceCredit>>>({ it.key != "Japanese" }, { -it.value.size })).map { it.key }
+                var lang by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(langs.first()) }
+                if (lang !in langs) lang = langs.first()
+                SectionHeader(t("Dubladores"), voices.distinctBy { it.id }.size)
+                if (langs.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    items(langs, key = { it }) { l -> dev.viko.listaanimes.ui.components.Pill(voiceLanguage(l), l == lang, { lang = l }) }
+                }
+                androidx.compose.animation.AnimatedContent(lang, label = "voices") { cur ->
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(voices.filter { it.language == cur }, key = { it.id }) { va ->
+                            Column(Modifier.width(72.dp).pressable(onClick = { nav.staff(va.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                                AsyncImage(va.image, null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
+                                Text(va.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                            }
                         }
                     }
                 }
@@ -301,4 +346,13 @@ private fun CharacterPhoto(id: Int, image: String?, name: String) {
     ) { alt ->
         AsyncImage(if (alt) "file:///android_asset/$EGG_ASSET" else image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
+}
+
+
+/** Nome do idioma do AniList ("Japanese", "Portuguese"...) no idioma do app. */
+internal fun voiceLanguage(l: String): String = when (l) {
+    "Japanese" -> t("Japonês"); "English" -> t("Inglês"); "Portuguese" -> t("Português"); "Spanish" -> t("Espanhol")
+    "Korean" -> t("Coreano"); "French" -> t("Francês"); "German" -> t("Alemão"); "Italian" -> t("Italiano")
+    "Hebrew" -> t("Hebraico"); "Hungarian" -> t("Húngaro")
+    else -> l
 }

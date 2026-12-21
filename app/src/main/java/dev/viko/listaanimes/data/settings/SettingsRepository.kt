@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.data.settings
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import dev.viko.listaanimes.i18n.t
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -92,6 +94,23 @@ data class Settings(
     val orihimeFollow: Boolean = false,
     /** Lista: linhas e números de progresso na cor de cada capa (false = todos na cor de destaque). */
     val coverColors: Boolean = true,
+    /** Página da obra tingida com a cor da capa; desligado, fica sempre na cor de destaque do app. */
+    val detailTint: Boolean = true,
+    /** OLED+: a cor de destaque vaza também no fundo (quase preto, tingido), como no Material You. */
+    val plusBleed: Boolean = false,
+    /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
+    val spoilerGuard: Boolean = true,
+    // Acessibilidade.
+    /** Menos movimento no app, mesmo com as animações do sistema ligadas: troca de tela só com fade, sem cascatas e loaders parados. */
+    val reduceMotion: Boolean = false,
+    /** Escala extra do texto do app, por cima da do sistema (1.0, 1.15 ou 1.3). */
+    val textScale: Float = 1f,
+    /** Textos secundários e divisórias mais fortes. */
+    val highContrast: Boolean = false,
+    /** Cores de status seguras para daltonismo (paleta Okabe–Ito). */
+    val colorblind: Boolean = false,
+    /** Textos em negrito no app todo. */
+    val boldText: Boolean = false,
     /** Lista: barra de progresso embaixo de cada obra. */
     val progressBar: Boolean = true,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
@@ -104,6 +123,12 @@ data class Settings(
     val devTools: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
+    /** Aba Hentai (#152), por conta: com o 18+ ligado, as obras adultas saem do resto do app e ficam só nela. */
+    val hentaiTab: Boolean = false,
+    /** Obras 18+ nas listas de outras pessoas abertas no app (só com o 18+ ligado). */
+    val othersAdult: Boolean = false,
+    /** Minhas entradas 18+ ficam privadas no AniList (por conta). */
+    val adultPrivate: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
     val blurAdult: Boolean = true,
     /** Gêneros e tags que nunca aparecem em buscas e no Descobrir. */
@@ -146,6 +171,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 class SettingsRepository(private val context: Context) {
     private object K {
         val filterHistory = stringPreferencesKey("filter_history")
+        val curation = stringPreferencesKey("curation")
         val updateJson = stringPreferencesKey("update_cache_json")
         val updateCheckedAt = longPreferencesKey("update_checked_at")
         val updateDialogDay = longPreferencesKey("update_dialog_shown_day")
@@ -177,6 +203,15 @@ class SettingsRepository(private val context: Context) {
         val orihimeFollow = booleanPreferencesKey("orihime_follow")
         val connectors = stringPreferencesKey("connectors")
         val coverColors = booleanPreferencesKey("cover_colors")
+        val detailTint = booleanPreferencesKey("detail_tint")
+        val newYearSeen = intPreferencesKey("new_year_seen")
+        val plusBleed = booleanPreferencesKey("plus_bleed")
+        val spoilerGuard = booleanPreferencesKey("spoiler_guard")
+        val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
+        val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
+        val highContrast = booleanPreferencesKey("a11y_high_contrast")
+        val colorblind = booleanPreferencesKey("a11y_colorblind")
+        val boldText = booleanPreferencesKey("a11y_bold")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val eggsFound = stringSetPreferencesKey("eggs_found")
@@ -184,6 +219,10 @@ class SettingsRepository(private val context: Context) {
         val achievementsSeen = stringSetPreferencesKey("achievements_seen")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
+        // Texto ("1"/"0") porque as chaves por conta são guardadas como texto ao trocar de conta.
+        val hentaiTab = stringPreferencesKey("hentai_tab")
+        val othersAdult = booleanPreferencesKey("others_adult")
+        val adultPrivate = stringPreferencesKey("adult_private")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
         val blockedTags = stringSetPreferencesKey("blocked_tags")
@@ -241,12 +280,23 @@ class SettingsRepository(private val context: Context) {
             iconOrihime = p[K.iconOrihime] ?: false,
             orihimeFollow = p[K.orihimeFollow] ?: false,
             coverColors = p[K.coverColors] ?: true,
+            detailTint = p[K.detailTint] ?: true,
+            plusBleed = p[K.plusBleed] ?: false,
+            spoilerGuard = p[K.spoilerGuard] ?: true,
+            reduceMotion = p[K.reduceMotion] ?: false,
+            textScale = p[K.textScale] ?: 1f,
+            highContrast = p[K.highContrast] ?: false,
+            colorblind = p[K.colorblind] ?: false,
+            boldText = p[K.boldText] ?: false,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
             eggsFound = p[K.eggsFound] ?: emptySet(),
             mascotPoke = p[K.mascotPoke] ?: false,
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
+            hentaiTab = p[K.hentaiTab] == "1",
+            othersAdult = p[K.othersAdult] ?: false,
+            adultPrivate = p[K.adultPrivate] == "1",
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
             blockedTags = p[K.blockedTags] ?: emptySet(),
@@ -261,7 +311,7 @@ class SettingsRepository(private val context: Context) {
             statusOrder = parseStatusOrder(p[K.statusOrder]),
             homeHidden = p[K.homeHidden]?.mapNotNull { ListStatus.parse(it) }?.toSet() ?: DEFAULT_HOME_HIDDEN,
         )
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).distinctUntilChanged() // decodifica fora do processo principal; repassa só mudanças
 
     suspend fun current(): Settings = settings.first()
 
@@ -269,9 +319,18 @@ class SettingsRepository(private val context: Context) {
 
     val profileStyle: Flow<ProfileStyle> = context.dataStore.data.map { p ->
         p[K.profileStyle]?.let { runCatching { styleJson.decodeFromString(ProfileStyle.serializer(), it) }.getOrNull() } ?: ProfileStyle()
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).distinctUntilChanged()
 
     suspend fun setProfileStyle(s: ProfileStyle) = context.dataStore.edit { it[K.profileStyle] = styleJson.encodeToString(ProfileStyle.serializer(), s) }
+
+    /** Listas de curadoria e capas de listas da conta ativa (#111, #145). */
+    val curation: Flow<dev.viko.listaanimes.domain.Curation> = context.dataStore.data.map { it[K.curation] }.distinctUntilChanged()
+        .map { dev.viko.listaanimes.domain.CurationRules.decode(it) }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    /** Muda a coleção numa transação só: duas edições seguidas nunca se perdem. */
+    suspend fun editCuration(change: (dev.viko.listaanimes.domain.Curation) -> dev.viko.listaanimes.domain.Curation) = context.dataStore.edit {
+        it[K.curation] = dev.viko.listaanimes.domain.CurationRules.encode(change(dev.viko.listaanimes.domain.CurationRules.decode(it[K.curation])))
+    }
 
     val viewerId: Flow<Int?> = context.dataStore.data.map { it[K.viewerId] }
     val lastSync: Flow<Long> = context.dataStore.data.map { it[K.lastSync] ?: 0L }
@@ -358,6 +417,18 @@ class SettingsRepository(private val context: Context) {
     suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
     suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v; if (v) it[K.iconCcl] = false }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
+    suspend fun setDetailTint(v: Boolean) = context.dataStore.edit { it[K.detailTint] = v }
+
+    /** Último ano em que a animação de ano novo já apareceu. */
+    suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
+    suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
+    suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
+    suspend fun setSpoilerGuard(v: Boolean) = context.dataStore.edit { it[K.spoilerGuard] = v }
+    suspend fun setReduceMotion(v: Boolean) = context.dataStore.edit { it[K.reduceMotion] = v }
+    suspend fun setTextScale(v: Float) = context.dataStore.edit { it[K.textScale] = v }
+    suspend fun setHighContrast(v: Boolean) = context.dataStore.edit { it[K.highContrast] = v }
+    suspend fun setColorblind(v: Boolean) = context.dataStore.edit { it[K.colorblind] = v }
+    suspend fun setBoldText(v: Boolean) = context.dataStore.edit { it[K.boldText] = v }
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
@@ -367,6 +438,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
     suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v; if (v) it[K.iconPoke] = false }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
+    suspend fun setOthersAdult(v: Boolean) = context.dataStore.edit { it[K.othersAdult] = v }
+    suspend fun setAdultPrivate(v: Boolean) = context.dataStore.edit { it[K.adultPrivate] = if (v) "1" else "0" }
+    suspend fun setHentaiTab(v: Boolean) = context.dataStore.edit { it[K.hentaiTab] = if (v) "1" else "0" }
     suspend fun setBlurAdult(v: Boolean) = context.dataStore.edit { it[K.blurAdult] = v }
     suspend fun setBlockedGenres(v: Set<String>) = context.dataStore.edit { it[K.blockedGenres] = v }
     suspend fun setBlockedTags(v: Set<String>) = context.dataStore.edit { it[K.blockedTags] = v }
@@ -433,7 +507,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
-    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory)
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation, K.hentaiTab, K.adultPrivate)
 
     /** Tira as configurações da conta ativa (devolve o que havia). */
     suspend fun takeAccountScoped(): Map<String, String> {
@@ -487,6 +561,14 @@ class SettingsRepository(private val context: Context) {
         it[K.iconOrihime] = s.iconOrihime
         it[K.orihimeFollow] = s.orihimeFollow
         it[K.coverColors] = s.coverColors
+        it[K.detailTint] = s.detailTint
+        it[K.plusBleed] = s.plusBleed
+        it[K.spoilerGuard] = s.spoilerGuard
+        it[K.reduceMotion] = s.reduceMotion
+        it[K.textScale] = s.textScale
+        it[K.highContrast] = s.highContrast
+        it[K.colorblind] = s.colorblind
+        it[K.boldText] = s.boldText
         it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult

@@ -132,14 +132,18 @@ fun HomeScreen(nav: Nav) {
     val unread by vm.hasUnread.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
     val s = LocalSettings.current
-    val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
+    // Aba Hentai (#152): terceira página só com o 18+ e a aba ligados; as obras adultas saem de Anime e Mangá.
+    val hentai = dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab)
+    val pager = androidx.compose.foundation.pager.rememberPagerState { if (hentai) 3 else 2 }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val kind = MediaKind.entries[pager.currentPage]
+    val kind = MediaKind.entries.getOrElse(pager.currentPage) { MediaKind.ANIME }
+    val regular = { l: List<EntryWithMedia>? -> l?.filter { r -> r.media?.let { dev.viko.listaanimes.domain.AdultMode.inRegular(it, s.showAdult, s.hentaiTab) } != false } }
+    val adultRows = remember(anime, manga, hentai) { if (!hentai) null else listOfNotNull(anime, manga).takeIf { it.size == 2 }?.flatten()?.filter { it.media?.isAdult == true } }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(dev.viko.listaanimes.i18n.tc("tab", "Início")) {
             dev.viko.listaanimes.ui.components.StreakFlame()
-            IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
+            if (pager.currentPage < 2) IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
             IconButton(onClick = { nav.notifications() }) {
                 Box {
                     Icon(Icons.Outlined.Notifications, t("Notificações"))
@@ -168,7 +172,7 @@ fun HomeScreen(nav: Nav) {
                 }
             }
             if (manageLists) {
-                dev.viko.listaanimes.ui.components.CustomListsManager(kind, onDismiss = { manageLists = false })
+                dev.viko.listaanimes.ui.components.CustomListsManager(kind, onOpenCurated = { nav.curated(it) }, onDismiss = { manageLists = false })
             }
         }
         androidx.compose.animation.AnimatedVisibility(session == SessionState.EXPIRED || error != null || pending > 0) {
@@ -178,18 +182,21 @@ fun HomeScreen(nav: Nav) {
                 else -> MessageBar(if (pending == 1) t("1 alteração aguardando conexão.") else t("{0} alterações aguardando conexão.", pending))
             }
         }
-        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Anime"), t("Mangá")), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai }), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
-            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
-                val k = MediaKind.entries[page]
-                HomeList(nav, vm, k, if (k == MediaKind.ANIME) anime else manga, s)
+            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = dev.viko.listaanimes.ui.components.warmPages(pager)) { page ->
+                if (page == 2) HomeList(nav, vm, MediaKind.ANIME, adultRows, s, hentaiPage = true)
+                else {
+                    val k = MediaKind.entries[page]
+                    HomeList(nav, vm, k, regular(if (k == MediaKind.ANIME) anime else manga), s)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<EntryWithMedia>?, s: dev.viko.listaanimes.data.settings.Settings) {
+private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<EntryWithMedia>?, s: dev.viko.listaanimes.data.settings.Settings, hentaiPage: Boolean = false) {
     // Abas por status, na ordem escolhida nas Configurações (Listas e títulos).
     val tabs = s.homeTabs
     var chosen by androidx.compose.runtime.saveable.rememberSaveable(kind) { androidx.compose.runtime.mutableStateOf<ListStatus?>(null) }
@@ -210,14 +217,15 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
         }
     }
     val cols = dev.viko.listaanimes.ui.components.gridColumns()
+    // Calculado só quando a lista muda, não a cada recomposição (rolar rápido recompõe muito).
+    val stalled = remember(list) { list?.let { l -> dev.viko.listaanimes.domain.Stalled.find(l.mapNotNull { r -> r.media?.let { r.entry to it } }, nowEpoch()) }.orEmpty() }
     LazyColumn(Modifier.fillMaxSize()) {
-        item {
+        if (!hentaiPage) item {
             LinkRow(if (kind == MediaKind.ANIME) t("Lista completa de anime") else t("Lista completa de mangá"), list?.size?.toString()) { nav.list(kind) }
             ThinDivider()
         }
         val grouped = groupedMemo
         if (list == null || grouped == null) { item { dev.viko.listaanimes.ui.components.SkeletonRows() }; return@LazyColumn }
-        val stalled = dev.viko.listaanimes.domain.Stalled.find(list.mapNotNull { r -> r.media?.let { r.entry to it } }, nowEpoch())
         if (stalled.isNotEmpty()) item(key = "stalled") { StalledCard(stalled, kind, onStatus = vm::setStatus, onOpen = { nav.detail(it) }) }
         item(key = "tabs") {
             androidx.compose.foundation.lazy.LazyRow(
@@ -233,7 +241,7 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
         val items = grouped[selected].orEmpty()
         if (items.isEmpty()) item(key = "empty-$selected") { EmptyState(t("Nada aqui.")) }
         if (s.gridLayout) {
-            itemsIndexed(items.chunked(cols), key = { _, it -> "g-${selected.name}-${it.first().entry.mediaId}" }) { i, rowItems ->
+            itemsIndexed(items.chunked(cols), key = { _, it -> "g-${selected.name}-${it.first().entry.mediaId}" }, contentType = { _, _ -> "grid" }) { i, rowItems ->
                 Box(Modifier.animateItem().enterAnimation(i)) {
                     dev.viko.listaanimes.ui.components.GridRow(rowItems, cols) { row ->
                         val k = dev.viko.listaanimes.ui.components.coverKey("home", row.entry.mediaId)
@@ -247,7 +255,7 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
                 }
             }
         } else {
-            itemsIndexed(items, key = { _, it -> "${selected.name}-${it.entry.mediaId}" }) { i, row ->
+            itemsIndexed(items, key = { _, it -> "${selected.name}-${it.entry.mediaId}" }, contentType = { _, _ -> "entry" }) { i, row ->
                 val k = dev.viko.listaanimes.ui.components.coverKey("home", row.entry.mediaId)
                 Column(Modifier.animateItem().enterAnimation(i)) {
                     EntryRow(

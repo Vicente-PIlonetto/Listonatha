@@ -1,5 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
 import dev.viko.listaanimes.i18n.t
@@ -560,6 +563,19 @@ class ProfileViewModel(private val c: AppContainer, private val userId: Int?, pr
     private var feedVm: FeedViewModel? = null
 
     val follows = MutableStateFlow<Pair<Int, Int>?>(null)
+    /** Compatibilidade comigo (animes + mangás juntos): (porcentagem, obras com nota dos dois). */
+    val affinity = MutableStateFlow<Pair<Int?, Int>?>(null)
+
+    private fun loadAffinity(otherId: Int) = viewModelScope.launch {
+        if (c.auth.token() == null || otherId == c.settings.viewerIdNow()) return@launch
+        runCatching {
+            val pairs = MediaKind.entries.flatMap { k ->
+                val mine = c.lists.observe(k).first().associateBy { it.entry.mediaId }
+                c.social.userList(otherId, k).mapNotNull { t -> mine[t.entry.mediaId]?.let { it.entry.scoreRaw to t.entry.scoreRaw } }
+            }
+            affinity.value = dev.viko.listaanimes.domain.Compare.affinity(pairs) to pairs.count { it.first > 0 && it.second > 0 }
+        }
+    }
 
     /** Perfil secreto (easter egg): montado no app, nada de follow, feed ou lista no AniList. */
     // Abre pelo nome: a rota de perfil ignora ids <= 0.
@@ -577,6 +593,7 @@ class ProfileViewModel(private val c: AppContainer, private val userId: Int?, pr
         try {
             val pr = c.social.profile(userId, name)
             profile.value = pr; error.value = null
+            if (affinity.value == null) loadAffinity(pr.id)
             runCatching { follows.value = c.social.followCounts(pr.id) }
         } catch (e: Exception) { error.value = e.toUserMessage() }
     }
@@ -686,8 +703,9 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
-            if (pr.id != me && !vm.secret) TextButton(onClick = { nav.compare(pr.id, pr.name) }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(t("Comparar listas"), color = p.accent)
+            if (pr.id != me && !vm.secret) {
+                val aff by vm.affinity.collectAsStateWithLifecycle()
+                AffinityCard(aff, pr.name) { nav.compare(pr.id, pr.name) }
             }
             Spacer(Modifier.height(12.dp))
             error?.let { MessageBar(it) }
@@ -823,4 +841,55 @@ fun UserSearchScreen(nav: Nav) {
             UserList(vm, nav)
         }
     }
+}
+
+/**
+ * Compatibilidade com a pessoa do perfil: anel com a porcentagem e o que ela quer dizer.
+ * Sem obras suficientes com nota dos dois, vira só o atalho para comparar as listas.
+ */
+@Composable
+private fun AffinityCard(aff: Pair<Int?, Int>?, name: String, onOpen: () -> Unit) {
+    val p = AppTheme.palette
+    val pct = aff?.first
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(p.surfaceAlt).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val sweep by androidx.compose.animation.core.animateFloatAsState((pct ?: 0) / 100f, androidx.compose.animation.core.tween(900), label = "afinidade")
+        val ring = p.divider; val fill = p.accent
+        Box(Modifier.size(48.dp).drawBehind {
+            val st = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawArc(ring, 0f, 360f, false, style = st)
+            drawArc(fill, -90f, 360f * sweep, false, style = st)
+        }, contentAlignment = Alignment.Center) {
+            Text(if (pct != null) "$pct" else "?", style = dev.viko.listaanimes.ui.theme.Mono.style(15, androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (pct != null) p.accent else p.textTertiary)
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(
+                when {
+                    aff == null -> t("Calculando compatibilidade…")
+                    pct == null -> t("Comparar listas")
+                    else -> t("Você e {0} combinam {1}%", name, pct)
+                },
+                style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                when {
+                    aff == null -> t("Cruzando as notas das duas listas.")
+                    pct == null -> t("Poucas obras com nota dos dois para calcular.")
+                    else -> t("{0} · {1} obras com nota dos dois", affinityLabel(pct), aff.second)
+                },
+                style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textTertiary)
+    }
+}
+
+private fun affinityLabel(pct: Int): String = when {
+    pct >= 85 -> t("Almas gêmeas")
+    pct >= 70 -> t("Gostos parecidos")
+    pct >= 50 -> t("Às vezes concordam")
+    else -> t("Gostos bem diferentes")
 }

@@ -1,6 +1,7 @@
 package dev.viko.listaanimes.ui.components
 
 import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
  */
 fun Modifier.enterAnimation(index: Int = 0, distance: Dp = 28.dp): Modifier =
     // Só a primeira tela anima; itens que aparecem ao rolar entram parados (rolar fica leve).
-    if (index > 12) this else enterAnimationImpl(index, distance)
+    if (index > 12 || dev.viko.listaanimes.ui.theme.A11y.reduceMotion) this else enterAnimationImpl(index, distance)
 
 /** Entrada rápida (só um fade curto, sem cascata): para conteúdo que chega depois da tela já aberta. */
 val LocalQuickEnter = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -316,4 +317,40 @@ fun SkeletonProfile() {
         }
         SkeletonActivities(4)
     }
+}
+
+/**
+ * Monta uma tela em etapas, uma por quadro, depois que a transição de entrada termina.
+ * Montar tudo num quadro só dava um tranco de 50–100 ms ao abrir a tela.
+ */
+@Composable
+fun rememberStage(last: Int): Int {
+    var stage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val navAnim = LocalNavAnimScope.current
+    LaunchedEffect(Unit) {
+        if (stage >= last) return@LaunchedEffect
+        if (navAnim != null) kotlinx.coroutines.withTimeoutOrNull(450) {
+            androidx.compose.runtime.snapshotFlow { navAnim.transition.isRunning }.first { running -> !running }
+        }
+        while (stage < last) { androidx.compose.runtime.withFrameNanos { }; stage++ }
+    }
+    return stage
+}
+
+/**
+ * Quantas páginas vizinhas do pager ficam montadas. Começa em 0 (abrir a tela fica leve) e,
+ * com o pager parado, monta uma vizinha por vez; depois disso, trocar de aba não remonta nada.
+ */
+@Composable
+fun warmPages(pager: androidx.compose.foundation.pager.PagerState): Int {
+    var warm by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val total = pager.pageCount - 1
+    LaunchedEffect(total) {
+        while (warm < total) {
+            delay(if (warm == 0) 600 else 350)
+            androidx.compose.runtime.snapshotFlow { pager.isScrollInProgress }.first { scrolling -> !scrolling }
+            warm++
+        }
+    }
+    return warm.coerceAtMost(total.coerceAtLeast(0))
 }

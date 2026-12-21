@@ -24,7 +24,7 @@ Cada número sai do motor com `EXACT`, `ESTIMATE` ou `UNAVAILABLE` (`Stat`). A t
 - **Revisões (`repeat`)**: a lista guarda só quantas vezes, sem datas. Não são contadas de novo. Quem está revendo (`REPEATING`) e tem a data de término no ano conta uma vez.
 - **Notas**: ordenadas como no resto do app (`Scores.sortKey`), então uma nota especial fica acima da nota comprimida igual. A média é na escala 0–100 e a tela converte para o sistema de nota escolhido.
 - **Gêneros**: cada obra terminada no ano vale 1 para cada gênero dela, anime e mangá juntos.
-- **Mês mais movimentado**: o de mais obras terminadas; empate fica com o mais cedo.
+- **Mês mais movimentado**: o de mais obras terminadas; em caso de empate, todos os meses empatados aparecem.
 
 ## Regras do histórico de atividades
 

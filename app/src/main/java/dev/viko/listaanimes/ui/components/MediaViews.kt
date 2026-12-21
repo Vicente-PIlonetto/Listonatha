@@ -226,7 +226,7 @@ fun PosterCard(media: Media, onClick: () -> Unit, width: Dp = 112.dp, sharedKey:
 fun PosterRow(items: List<Media>, keyPrefix: String, filter: Boolean = true, onClick: (Media, String) -> Unit) {
     // Respeita 18+ e gêneros bloqueados também em recomendações e relações.
     val st = LocalSettings.current
-    val shown = remember(items, st.showAdult, st.blockedGenres) { if (!filter) items else items.filter { m -> (st.showAdult || !m.isAdult) && m.genres.none { it in st.blockedGenres } } }
+    val shown = remember(items, st.showAdult, st.hentaiTab, st.blockedGenres) { if (!filter) items else items.filter { m -> dev.viko.listaanimes.domain.AdultMode.inRegular(m, st.showAdult, st.hentaiTab) && m.genres.none { it in st.blockedGenres } } }
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(shown, key = { it.id }) { m ->
             val k = coverKey(keyPrefix, m.id)

@@ -1,5 +1,17 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.Segmented
+import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.offset
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.Check
@@ -69,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.viko.listaanimes.BuildConfig
 import dev.viko.listaanimes.data.settings.ThemeMode
+import kotlin.math.roundToInt
 import dev.viko.listaanimes.data.sync.Notifier
 import dev.viko.listaanimes.data.sync.WorkScheduler
 import dev.viko.listaanimes.domain.TitleLanguage
@@ -214,6 +227,9 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         if (Build.VERSION.SDK_INT >= 31) {
                             SwitchRow(t("Material You (cores do papel de parede)"), s.materialYou) { v -> scope.launch { c.settings.setMaterialYou(v) } }
                         }
+                        if (s.theme == ThemeMode.OLED_PLUS && dev.viko.listaanimes.domain.Selo.APOIADOR in themeSelos)
+                            SwitchRow(t("Vazar a cor no fundo"), s.plusBleed) { v -> scope.launch { c.settings.setPlusBleed(v) } }
+                        SwitchRow(t("Página da obra na cor da capa"), s.detailTint) { v -> scope.launch { c.settings.setDetailTint(v) } }
                     }
                     Group(t("Cor de destaque")) {
                         if (s.materialYou && Build.VERSION.SDK_INT >= 31) {
@@ -362,19 +378,15 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.CONTENT -> ContentSection()
+                SettingsCategory.ACCESSIBILITY -> AccessibilitySection(s)
                 SettingsCategory.SCORES -> {
+                    // Prévia no topo: como suas notas aparecem agora (principal + secundário).
+                    ScorePreviewHero(s.primaryScore, s.secondaryScore)
                     Group(t("Sistema de nota principal")) {
-                        Options(ScoreSystem.entries.map { it to it.label }, s.primaryScore) { scope.launch { c.settings.setPrimaryScore(it) } }
+                        ScoreSystemGrid(ScoreSystem.entries.toList(), s.primaryScore) { it?.let { v -> scope.launch { c.settings.setPrimaryScore(v) } } }
                     }
                     Group(t("Sistema de nota secundário")) {
-                        Options(listOf<Pair<ScoreSystem?, String>>(null to t("Desligado")) + ScoreSystem.entries.map { it to it.label }, s.secondaryScore) {
-                            scope.launch { c.settings.setSecondaryScore(it) }
-                        }
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ScoreView(89, null, s.primaryScore, s.secondaryScore, ScoreSize.Normal)
-                            Spacer(Modifier.width(24.dp))
-                            ScoreView(72, null, s.primaryScore, s.secondaryScore, ScoreSize.Normal)
-                        }
+                        ScoreSystemGrid(listOf<ScoreSystem?>(null) + ScoreSystem.entries, s.secondaryScore) { scope.launch { c.settings.setSecondaryScore(it) } }
                     }
                 }
                 SettingsCategory.SOCIAL -> {
@@ -388,16 +400,18 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     Group(t("Fórum")) {
                         SwitchRow(t("Separar o fórum por categoria"), s.forumByCategory) { v -> scope.launch { c.settings.setForumByCategory(v) } }
                     }
+                    Group(t("Spoilers")) {
+                        SwitchRow(t("Proteção de spoiler"), s.spoilerGuard) { v -> scope.launch { c.settings.setSpoilerGuard(v) } }
+                        Text(
+                            t("Anotações de quem já passou do seu episódio e reviews de obras que você ainda não terminou vêm borradas. Tocar revela."),
+                            style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 SettingsCategory.STREAMING -> {
                     Group(null) {
-                        val services = (commonServices + known).distinct().sortedBy { it.lowercase() }
-                        FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            services.forEach { sv ->
-                                Pill(sv, sv in s.myServices, {
-                                    scope.launch { c.settings.setMyServices(if (sv in s.myServices) s.myServices - sv else s.myServices + sv) }
-                                })
-                            }
+                        StreamingServicesPicker((commonServices + known).distinct(), s.myServices) { sv ->
+                            scope.launch { c.settings.setMyServices(if (sv in s.myServices) s.myServices - sv else s.myServices + sv) }
                         }
                     }
                     Group(t("Conectores personalizados")) { ConnectorsSection() }
@@ -431,7 +445,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.ABOUT -> AboutSection()
-                SettingsCategory.DEBUG -> DebugSection()
+                SettingsCategory.DEBUG -> DebugSection(nav)
                 SettingsCategory.PROFILE -> {}
             }
         }
@@ -676,6 +690,7 @@ enum class SettingsCategory(
     LISTS("listas", t("Listas e títulos"), androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList),
     CONTENT("conteudo", t("Conteúdo e filtros"), androidx.compose.material.icons.Icons.Outlined.FilterAlt),
     SCORES("notas", t("Sistemas de nota"), androidx.compose.material.icons.Icons.Outlined.StarOutline),
+    ACCESSIBILITY("acessibilidade", t("Acessibilidade"), androidx.compose.material.icons.Icons.Outlined.Accessibility),
     SOCIAL("social", t("Social e fórum"), androidx.compose.material.icons.Icons.Outlined.Forum),
     STREAMING("streaming", t("Meus serviços de streaming"), androidx.compose.material.icons.Icons.Outlined.LiveTv),
     NOTIFICATIONS("notificacoes", t("Notificações"), androidx.compose.material.icons.Icons.Outlined.Notifications),
@@ -687,7 +702,7 @@ enum class SettingsCategory(
         /** [devTools]: as ferramentas de teste só aparecem depois dos 7 toques na versão. */
         fun groups(devTools: Boolean = false): List<Pair<String, List<SettingsCategory>>> = listOf(
             t("Conta") to listOf(ACCOUNT, PROFILE),
-            t("Geral") to listOf(APPEARANCE, LANGUAGE, LISTS, CONTENT, SCORES),
+            t("Geral") to listOf(APPEARANCE, ACCESSIBILITY, LANGUAGE, LISTS, CONTENT, SCORES),
             t("Social e integrações") to listOf(SOCIAL, STREAMING, NOTIFICATIONS, BACKUP),
             t("App") to listOfNotNull(ABOUT, DEBUG.takeIf { devTools }),
         )
@@ -705,6 +720,11 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
         (s.blockedGenres.size + s.blockedTags.size).takeIf { it > 0 }?.let { t("{0} bloqueados", it) },
     ).joinToString(" · ")
     SettingsCategory.SCORES -> listOfNotNull(s.primaryScore.label, s.secondaryScore?.label).joinToString(" · ")
+    SettingsCategory.ACCESSIBILITY -> listOfNotNull(
+        t("Texto {0}%", (s.textScale * 100).roundToInt()).takeIf { s.textScale != 1f },
+        t("Menos movimento").takeIf { s.reduceMotion }, t("Alto contraste").takeIf { s.highContrast },
+        t("Cores para daltonismo").takeIf { s.colorblind }, t("Negrito").takeIf { s.boldText },
+    ).joinToString(" · ").ifEmpty { t("Texto, movimento, contraste e cores") }
     SettingsCategory.SOCIAL -> if (s.forumByCategory) t("Fórum por categoria") else t("Fórum em lista única")
     SettingsCategory.STREAMING -> if (s.myServices.isEmpty()) t("Nenhum marcado") else s.myServices.sorted().take(3).joinToString(", ") + if (s.myServices.size > 3) "…" else ""
     SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial, s.notifyFriendsDone).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de {1} ligadas", it, 5) }
@@ -920,5 +940,206 @@ private fun StatusOrderEditor(
     }
     if (order != dev.viko.listaanimes.data.settings.DEFAULT_STATUS_ORDER || hidden != dev.viko.listaanimes.data.settings.DEFAULT_HOME_HIDDEN) {
         LinkRow(t("Voltar ao padrão"), onClick = onReset)
+    }
+}
+
+
+/**
+ * Seletor de "Meus serviços de streaming": grade com o ícone de cada app (o instalado no celular; sem app,
+ * a inicial), marcados primeiro, com busca. Tocar marca ou desmarca.
+ */
+@Composable
+private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, onToggle: (String) -> Unit) {
+    val p = AppTheme.palette
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    // A ordem só muda ao abrir a tela (marcados primeiro), para o item não pular de lugar ao ser tocado.
+    val order = remember { services.sortedWith(compareBy<String>({ it !in mine }, { it.lowercase() })) }
+    val shown = order.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }
+    // Logos do AniList para quem não tem o app instalado (o ícone do app tem preferência).
+    val cnt = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    var logos by remember { mutableStateOf<Map<String, Pair<String?, String?>>>(emptyMap()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { logos = cnt.media.streamingIcons() } }
+    Column(Modifier.padding(16.dp)) {
+        Text(
+            if (mine.isEmpty()) t("Marque os serviços que você assina. Eles aparecem primeiro em \"Onde assistir\".")
+            else t("{0} marcados", mine.size),
+            style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+        )
+        androidx.compose.material3.OutlinedTextField(
+            query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar serviço")) },
+            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), shape = RoundedCornerShape(12.dp),
+        )
+        val cols = 3
+        shown.chunked(cols).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { sv ->
+                    val on = sv in mine
+                    val icon = remember(sv) {
+                        dev.viko.listaanimes.ui.components.StreamingApps.installedIcon(ctx, sv)
+                            ?.let { d -> runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull() }
+                    }
+                    val border by androidx.compose.animation.animateColorAsState(if (on) p.accent else p.divider, label = "svc-border")
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                            .background(if (on) p.accent.copy(alpha = 0.12f) else p.surfaceAlt)
+                            .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(14.dp))
+                            .pressable(onClick = { onToggle(sv) })
+                            .semantics { selected = on }
+                            .padding(vertical = 12.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.size(44.dp)) {
+                            val logo = logos[sv.lowercase()]
+                            val logoBg = logo?.second?.let { h -> runCatching { Color(android.graphics.Color.parseColor(h)) }.getOrNull() }
+                            if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+                            else if (logo?.first != null) Box(
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(logoBg ?: p.background).padding(8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { coil3.compose.AsyncImage(logo.first, null, Modifier.fillMaxSize()) }
+                            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.background), contentAlignment = Alignment.Center) {
+                                Text(sv.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = p.accent)
+                            }
+                            androidx.compose.animation.AnimatedVisibility(
+                                on, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp),
+                                enter = androidx.compose.animation.scaleIn(), exit = androidx.compose.animation.scaleOut(),
+                            ) {
+                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(p.accent), contentAlignment = Alignment.Center) {
+                                    Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(14.dp))
+                                }
+                            }
+                        }
+                        Text(sv, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (shown.isEmpty()) Text(t("Nada encontrado."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
+    }
+}
+
+/** Faixa com notas de exemplo no sistema escolhido, com um brilho da cor de destaque passando. */
+@Composable
+private fun ScorePreviewHero(primary: ScoreSystem, secondary: ScoreSystem?) {
+    val p = AppTheme.palette
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "nota")
+    val shift by inf.animateFloat(initialValue = 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(6000), androidx.compose.animation.core.RepeatMode.Reverse), label = "luz")
+    Box(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(p.surfaceAlt)
+            .drawBehind {
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(p.accent.copy(alpha = 0.35f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * (0.15f + 0.7f * shift), size.height * 0.2f), radius = size.width * 0.55f),
+                    radius = size.width, center = center,
+                )
+            }
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+    ) {
+        Column {
+            Text(t("Suas notas vão aparecer assim"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                listOf(95, 78, 55, 30).forEach { raw -> ScoreView(raw, null, primary, secondary, ScoreSize.Normal) }
+            }
+        }
+    }
+}
+
+/** Opções de sistema de nota em cartões de duas colunas, cada um mostrando a mesma nota (85) naquele sistema. */
+@Composable
+private fun ScoreSystemGrid(options: List<ScoreSystem?>, current: ScoreSystem?, onPick: (ScoreSystem?) -> Unit) {
+    val p = AppTheme.palette
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { sys ->
+                    val on = sys == current
+                    val bg by androidx.compose.animation.animateColorAsState(if (on) p.accent.copy(alpha = 0.16f) else p.surfaceAlt, label = "bg")
+                    val line by androidx.compose.animation.animateColorAsState(if (on) p.accent else Color.Transparent, label = "borda")
+                    val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.96f, label = "escala")
+                    Column(
+                        Modifier.weight(1f).graphicsLayer { scaleX = lift; scaleY = lift }
+                            .clip(RoundedCornerShape(14.dp)).background(bg).border(1.5.dp, line, RoundedCornerShape(14.dp))
+                            .pressable(onClick = { onPick(sys) }).semantics { selected = on }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Box(Modifier.height(30.dp), contentAlignment = Alignment.CenterStart) {
+                            if (sys == null) Text("–", style = MaterialTheme.typography.titleLarge, color = p.textTertiary)
+                            else dev.viko.listaanimes.ui.components.ScoreGlyph(85, sys, null, 20, 24.dp, if (on) p.accent else p.text)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(sys?.label ?: t("Desligado"), style = MaterialTheme.typography.labelLarge, color = if (on) p.accent else p.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/**
+ * Acessibilidade: uma prévia viva no topo (texto, status e um cartão) que muda junto com cada opção,
+ * depois tamanho do texto, negrito, contraste, cores para daltonismo e movimento.
+ */
+@Composable
+private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings) {
+    val c = LocalContainer.current
+    val p = AppTheme.palette
+    val scope = rememberCoroutineScope()
+    // Prévia
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(p.surfaceAlt).padding(18.dp),
+    ) {
+        Text(t("Prévia"), style = MaterialTheme.typography.labelMedium, color = p.textTertiary)
+        Spacer(Modifier.height(6.dp))
+        Text("Bleach", style = MaterialTheme.typography.titleLarge)
+        Text(t("TV · 366 episódios · 2004"), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            dev.viko.listaanimes.domain.ListStatus.displayOrder.forEach { st ->
+                val col = dev.viko.listaanimes.ui.theme.statusColor(st)
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    dev.viko.listaanimes.ui.components.StatusIcon(st, dev.viko.listaanimes.domain.MediaKind.ANIME, col, 16.dp)
+                    Spacer(Modifier.width(4.dp))
+                    Text(st.label(dev.viko.listaanimes.domain.MediaKind.ANIME), style = MaterialTheme.typography.labelMedium, color = col)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+        Spacer(Modifier.height(10.dp))
+        Text(t("Assim fica o texto de apoio, como sinopses e descrições."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
+    }
+    Group(t("Texto")) {
+        Text(t("Tamanho do texto"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+        val sizes = listOf(1f to t("Normal"), 1.15f to t("Grande"), 1.3f to t("Maior"))
+        Segmented(sizes.map { it.second }, sizes.indexOfFirst { kotlin.math.abs(it.first - s.textScale) < 0.01f }.coerceAtLeast(0), { i ->
+            scope.launch { c.settings.setTextScale(sizes[i].first) }
+        }, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        SwitchRow(t("Texto em negrito"), s.boldText, sub = t("Deixa todos os textos do app mais grossos.")) { v -> scope.launch { c.settings.setBoldText(v) } }
+    }
+    Group(t("Cores")) {
+        SwitchRow(t("Alto contraste"), s.highContrast, sub = t("Textos de apoio e divisórias mais fortes.")) { v -> scope.launch { c.settings.setHighContrast(v) } }
+        SwitchRow(t("Cores para daltonismo"), s.colorblind, sub = t("Status com cores que se distinguem com qualquer tipo de daltonismo. Cada status também tem um ícone de forma própria.")) { v -> scope.launch { c.settings.setColorblind(v) } }
+        SwitchRow(t("Página da obra na cor da capa"), s.detailTint, sub = t("Desligado, todas as páginas ficam na cor do app.")) { v -> scope.launch { c.settings.setDetailTint(v) } }
+    }
+    Group(t("Movimento")) {
+        SwitchRow(t("Menos movimento"), s.reduceMotion, sub = t("Troca de tela só com um fade curto, sem cascatas nem zoom, e o gatinho de carregamento parado. As animações do sistema continuam valendo.")) { v ->
+            scope.launch { c.settings.setReduceMotion(v) }
+        }
+    }
+    Group(t("Leitores de tela")) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        dev.viko.listaanimes.ui.components.LinkRow(t("Configurações de acessibilidade do Android"), sub = t("TalkBack, legendas e tamanho de fonte do sistema.")) {
+            runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
     }
 }

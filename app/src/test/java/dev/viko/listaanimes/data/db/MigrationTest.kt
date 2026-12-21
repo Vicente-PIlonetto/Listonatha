@@ -55,5 +55,16 @@ class MigrationTest {
         db.query("SELECT COUNT(*) FROM activity_sync").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
     }
 
+    @Test
+    fun migrate5To6AddsReleaseDate() {
+        helper.createDatabase(DB, 5).apply {
+            execSQL("INSERT INTO special_score (mediaId, position) VALUES (1, 3)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB, 6, true, AppDatabase.MIGRATION_5_6)
+        db.query("SELECT position FROM special_score WHERE mediaId = 1").use { c -> c.moveToFirst(); assertEquals(3, c.getInt(0)) }
+        db.query("SELECT startDate FROM media").use { c -> assertEquals(0, c.count) }
+    }
+
     private companion object { const val DB = "migration-test.db" }
 }

@@ -93,4 +93,15 @@ object ExportTables {
             listOf("manga_custom_lists", p?.mangaCustomLists.orEmpty().joinToString("; ")),
         ),
     )
+
+    /** Listas de curadoria: uma linha por obra, na ordem da lista (lista vazia sai com uma linha só). */
+    fun curatedLists(c: dev.viko.listaanimes.domain.Curation): String = Csv.table(
+        listOf("list", "description", "ranked", "position", "type", "anilist_id", "title", "note", "url"),
+        c.lists.flatMap { l ->
+            if (l.items.isEmpty()) listOf(listOf(l.title, l.description, l.ranked, null, null, null, null, null, null))
+            else l.items.mapIndexed { i, it ->
+                listOf(l.title, l.description, l.ranked, i + 1, it.kind.name.lowercase(), it.mediaId, it.titleRomaji ?: it.titleEnglish, it.note, url(it.kind, it.mediaId))
+            }
+        },
+    )
 }

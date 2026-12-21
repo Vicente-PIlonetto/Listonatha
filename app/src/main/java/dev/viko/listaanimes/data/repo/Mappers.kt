@@ -42,6 +42,7 @@ fun MediaCore.toMedia(): Media = Media(
     nextEpisode = nextAiringEpisode?.episode,
     nextAiringAt = nextAiringEpisode?.airingAt?.toLong(),
     startYear = startDate?.year,
+    startDate = startDate?.year?.let { y -> y * 10000 + (startDate.month ?: 0) * 100 + (startDate.day ?: 0) },
     isAdult = isAdult == true,
 )
 

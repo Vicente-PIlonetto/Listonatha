@@ -8,13 +8,22 @@ import kotlinx.serialization.Serializable
  * [template] é a URL de busca com o marcador {título} (também aceita {titulo} e {title}).
  */
 @Serializable
-data class Connector(val name: String, val template: String, val anime: Boolean = true, val manga: Boolean = true) {
+data class Connector(val name: String, val template: String, val anime: Boolean = true, val manga: Boolean = true, val hentai: Boolean = false) {
     fun appliesTo(kind: MediaKind) = if (kind == MediaKind.ANIME) anime else manga
+
+    /**
+     * Obras do gênero Hentai só usam conectores marcados como Hentai (e só com a aba Hentai ligada);
+     * os conectores de anime/mangá não aparecem nelas.
+     */
+    fun appliesTo(media: Media, hentaiOn: Boolean): Boolean =
+        if (Connectors.isHentai(media)) hentaiOn && hentai else appliesTo(media.kind)
     fun url(title: String): String = Connectors.fill(template, title)
 }
 
 object Connectors {
     const val MAX_NAME = 30
+
+    fun isHentai(m: Media) = m.genres.any { it.equals("Hentai", true) }
     private val markers = listOf("{título}", "{titulo}", "{title}", "{TÍTULO}", "{TITULO}", "{TITLE}")
 
     enum class Problem { EMPTY_NAME, NOT_HTTP, NO_MARKER, DUPLICATE, NO_KIND }
@@ -26,7 +35,7 @@ object Connectors {
             c.name.isBlank() -> Problem.EMPTY_NAME
             !(t.startsWith("https://", true) || t.startsWith("http://", true)) || t.length < 12 || ' ' in t -> Problem.NOT_HTTP
             markers.none { it in t } -> Problem.NO_MARKER
-            !c.anime && !c.manga -> Problem.NO_KIND
+            !c.anime && !c.manga && !c.hentai -> Problem.NO_KIND
             existing.any { it.name.equals(c.name.trim(), true) && !it.name.equals(except, true) } -> Problem.DUPLICATE
             else -> null
         }

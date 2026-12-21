@@ -48,6 +48,8 @@ data class Palette(
     val divider: Color,
     val surfaceAlt: Color,
     val background: Color,
+    /** Só para recompor quem usa cores de status quando a opção de daltonismo muda. */
+    val colorblind: Boolean = false,
 )
 
 private val LightPalette = Palette(
@@ -140,6 +142,7 @@ fun buildPalette(
     materialYou: Boolean,
     oled: Boolean,
     plus: Boolean = false,
+    bleed: Boolean = false,
 ): Palette {
     var p = if (materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
         fromDynamic(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
@@ -152,8 +155,9 @@ fun buildPalette(
         val a = p.accent
         fun mix(base: Color, amount: Float) = androidx.compose.ui.graphics.lerp(base, a, amount)
         p = p.copy(
-            background = Color.Black,
-            surfaceAlt = mix(Color(0xFF0E0E0E), 0.16f),
+            // Com "vazar a cor", o fundo deixa o preto puro e pega um pouco do destaque.
+            background = if (bleed) mix(Color.Black, 0.07f) else Color.Black,
+            surfaceAlt = mix(Color(0xFF0E0E0E), if (bleed) 0.22f else 0.16f),
             divider = mix(Color(0xFF1C1C1C), 0.28f),
             text = mix(Color(0xFFF2F0EC), 0.08f),
             textSecondary = mix(Color(0xFFA8A39B), 0.35f),
@@ -176,13 +180,29 @@ fun ListaAnimesTheme(
     accent: Accent = Accent.TERRACOTA,
     materialYou: Boolean = false,
     oled: Boolean = false,
+    bleed: Boolean = false,
+    textScale: Float = 1f,
+    highContrast: Boolean = false,
+    colorblind: Boolean = false,
+    bold: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
     val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
     val plus = mode == ThemeMode.OLED_PLUS
-    val target = remember(dark, accent, materialYou, black, plus) { buildPalette(ctx, dark, accent, materialYou, black, plus) }
+    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind) {
+        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { b ->
+            // Alto contraste: textos de apoio quase na cor do texto e divisórias bem visíveis.
+            if (!highContrast) b.copy(colorblind = colorblind) else b.copy(
+                text = if (dark) Color.White else Color.Black,
+                textSecondary = androidx.compose.ui.graphics.lerp(b.textSecondary, b.text, 0.6f),
+                textTertiary = androidx.compose.ui.graphics.lerp(b.textTertiary, b.text, 0.5f),
+                divider = androidx.compose.ui.graphics.lerp(b.divider, b.text, 0.35f),
+                colorblind = colorblind,
+            )
+        }
+    }
     // Troca de tema/cor animada.
     val spec = tween<Color>(350)
     val p = target.copy(
@@ -194,10 +214,13 @@ fun ListaAnimesTheme(
         surfaceAlt = animateColorAsState(target.surfaceAlt, spec, label = "alt").value,
         background = animateColorAsState(target.background, spec, label = "bg").value,
     )
-    CompositionLocalProvider(LocalPalette provides p) {
+    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+    // Texto maior (Acessibilidade): escala por cima da do sistema, só no texto.
+    val density = remember(baseDensity, textScale) { androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * textScale) }
+    CompositionLocalProvider(LocalPalette provides p, androidx.compose.ui.platform.LocalDensity provides density) {
         // Bleach: texto #16151B nos botões preenchidos com o lavanda #DAD8E5.
         val onAccent = if (dark && accent == Accent.BLEACH && !materialYou) Color(0xFF16151B) else null
-        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography()) {
+        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography().let { if (bold) it.bolder() else it }) {
             // Cor padrão dos textos e ícones (antes vinha do Scaffold).
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides p.text, content = content)
         }
@@ -206,4 +229,16 @@ fun ListaAnimesTheme(
 
 object AppTheme {
     val palette: Palette @Composable get() = LocalPalette.current
+}
+
+/** Negrito (Acessibilidade): cada estilo um peso acima, até o Bold. */
+private fun androidx.compose.material3.Typography.bolder(): androidx.compose.material3.Typography {
+    fun androidx.compose.ui.text.TextStyle.up() = copy(fontWeight = androidx.compose.ui.text.font.FontWeight(((fontWeight?.weight ?: 400) + 200).coerceAtMost(800)))
+    return copy(
+        displayLarge = displayLarge.up(), displayMedium = displayMedium.up(), displaySmall = displaySmall.up(),
+        headlineLarge = headlineLarge.up(), headlineMedium = headlineMedium.up(), headlineSmall = headlineSmall.up(),
+        titleLarge = titleLarge.up(), titleMedium = titleMedium.up(), titleSmall = titleSmall.up(),
+        bodyLarge = bodyLarge.up(), bodyMedium = bodyMedium.up(), bodySmall = bodySmall.up(),
+        labelLarge = labelLarge.up(), labelMedium = labelMedium.up(), labelSmall = labelSmall.up(),
+    )
 }
