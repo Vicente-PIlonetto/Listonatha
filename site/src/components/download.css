@@ -1,0 +1,60 @@
+.dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 22px 15px 18px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 17px;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.dl:hover { background: var(--accent-hover); }
+.dl__icon { width: 22px; height: 22px; flex: none; }
+.dl__version {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgb(255 244 230 / 0.16);
+}
+.dl--small { padding: 9px 14px 9px 12px; font-size: 15px; border-radius: 11px; gap: 8px; }
+.dl--small .dl__icon { width: 18px; height: 18px; }
+.dl__label { white-space: nowrap; }
+
+/* QR dialog for visitors not on an Android phone */
+.qr { padding: 0; border: 1px solid #34312d; border-radius: 18px; background: #1d1b1a; color: var(--text); max-width: min(380px, calc(100vw - 32px)); }
+.qr::backdrop { background: rgb(0 0 0 / 0.6); }
+.qr__in { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 26px 22px; text-align: center; }
+.qr h2 { margin: 0; font: 700 22px var(--display); }
+.qr img { width: 220px; height: 220px; border-radius: 12px; image-rendering: pixelated; }
+.qr p { margin: 0; color: var(--text-2); font-size: 15px; }
+.qr__ios { color: var(--lilac) !important; }
+.qr__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 22px; margin-top: 4px !important; }
+.qr__actions a { color: var(--text); text-underline-offset: 4px; font-size: 14px; }
+.qr__actions button { padding: 9px 16px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: 600 14px var(--sans); cursor: pointer; }
+
+/* Opening: the card rises in, then the code is "printed" top to bottom behind a scan line. */
+.qr__code { position: relative; display: block; width: 220px; height: 220px; }
+.qr__scan { position: absolute; left: -6px; right: -6px; top: 0; height: 3px; border-radius: 3px; background: var(--lilac); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .qr[open] { animation: qr-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .qr[open]::backdrop { animation: qr-fade 0.25s ease; }
+  .qr[open] .qr__code img { animation: qr-print 0.75s 0.15s steps(18, end) both; }
+  .qr[open] .qr__scan { animation: qr-scan 0.75s 0.15s linear both; }
+  .qr[open] .qr__in > :not(h2):not(.qr__code) { animation: qr-fade 0.3s 0.7s ease both; }
+}
+@keyframes qr-in { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
+@keyframes qr-fade { from { opacity: 0; } }
+@keyframes qr-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes qr-scan { 0% { top: 0; opacity: 1; } 92% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+
+/* Poke wakes up on top of the card */
+.qr { overflow: visible; }
+.qr .qr__poke { position: absolute; z-index: 2; right: -10px; top: -98px; width: 108px; height: 108px; border-radius: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .qr[open] .qr__poke { animation: qr-fade 0.3s 0.1s ease both; }
+}
