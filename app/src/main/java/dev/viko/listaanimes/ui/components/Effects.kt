@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
  */
 fun Modifier.enterAnimation(index: Int = 0, distance: Dp = 28.dp): Modifier =
     // Só a primeira tela anima; itens que aparecem ao rolar entram parados (rolar fica leve).
-    if (index > 12) this else enterAnimationImpl(index, distance)
+    if (index > 12 || dev.viko.listaanimes.ui.theme.A11y.reduceMotion) this else enterAnimationImpl(index, distance)
 
 /** Entrada rápida (só um fade curto, sem cascata): para conteúdo que chega depois da tela já aberta. */
 val LocalQuickEnter = androidx.compose.runtime.staticCompositionLocalOf { false }

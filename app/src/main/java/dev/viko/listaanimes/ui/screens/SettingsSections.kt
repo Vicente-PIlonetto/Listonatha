@@ -278,7 +278,9 @@ fun AboutSection() {
             Modifier.fillMaxWidth().clickable { runCatching { uri.openUri(DEV_URL) } }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Avatar("$DEV_URL.png?size=160", 44.dp, Modifier.clip(CircleShape))
+            // A foto do GitHub fica guardada pelo endereço; o dia no fim faz buscar de novo uma vez por dia, para uma foto
+            // nova aparecer sem precisar limpar o cache.
+            Avatar("$DEV_URL.png?size=160&d=${java.time.LocalDate.now().toEpochDay()}", 44.dp, Modifier.clip(CircleShape))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(DEV_NAME, style = MaterialTheme.typography.titleMedium)

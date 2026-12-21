@@ -92,6 +92,23 @@ data class Settings(
     val orihimeFollow: Boolean = false,
     /** Lista: linhas e números de progresso na cor de cada capa (false = todos na cor de destaque). */
     val coverColors: Boolean = true,
+    /** Página da obra tingida com a cor da capa; desligado, fica sempre na cor de destaque do app. */
+    val detailTint: Boolean = true,
+    /** OLED+: a cor de destaque vaza também no fundo (quase preto, tingido), como no Material You. */
+    val plusBleed: Boolean = false,
+    /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
+    val spoilerGuard: Boolean = true,
+    // Acessibilidade.
+    /** Menos movimento no app, mesmo com as animações do sistema ligadas: troca de tela só com fade, sem cascatas e loaders parados. */
+    val reduceMotion: Boolean = false,
+    /** Escala extra do texto do app, por cima da do sistema (1.0, 1.15 ou 1.3). */
+    val textScale: Float = 1f,
+    /** Textos secundários e divisórias mais fortes. */
+    val highContrast: Boolean = false,
+    /** Cores de status seguras para daltonismo (paleta Okabe–Ito). */
+    val colorblind: Boolean = false,
+    /** Textos em negrito no app todo. */
+    val boldText: Boolean = false,
     /** Lista: barra de progresso embaixo de cada obra. */
     val progressBar: Boolean = true,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
@@ -184,6 +201,14 @@ class SettingsRepository(private val context: Context) {
         val orihimeFollow = booleanPreferencesKey("orihime_follow")
         val connectors = stringPreferencesKey("connectors")
         val coverColors = booleanPreferencesKey("cover_colors")
+        val detailTint = booleanPreferencesKey("detail_tint")
+        val plusBleed = booleanPreferencesKey("plus_bleed")
+        val spoilerGuard = booleanPreferencesKey("spoiler_guard")
+        val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
+        val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
+        val highContrast = booleanPreferencesKey("a11y_high_contrast")
+        val colorblind = booleanPreferencesKey("a11y_colorblind")
+        val boldText = booleanPreferencesKey("a11y_bold")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val eggsFound = stringSetPreferencesKey("eggs_found")
@@ -252,6 +277,14 @@ class SettingsRepository(private val context: Context) {
             iconOrihime = p[K.iconOrihime] ?: false,
             orihimeFollow = p[K.orihimeFollow] ?: false,
             coverColors = p[K.coverColors] ?: true,
+            detailTint = p[K.detailTint] ?: true,
+            plusBleed = p[K.plusBleed] ?: false,
+            spoilerGuard = p[K.spoilerGuard] ?: true,
+            reduceMotion = p[K.reduceMotion] ?: false,
+            textScale = p[K.textScale] ?: 1f,
+            highContrast = p[K.highContrast] ?: false,
+            colorblind = p[K.colorblind] ?: false,
+            boldText = p[K.boldText] ?: false,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
             eggsFound = p[K.eggsFound] ?: emptySet(),
@@ -380,6 +413,14 @@ class SettingsRepository(private val context: Context) {
     suspend fun setMascotPoke(v: Boolean) = context.dataStore.edit { it[K.mascotPoke] = v }
     suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v; if (v) it[K.iconCcl] = false }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
+    suspend fun setDetailTint(v: Boolean) = context.dataStore.edit { it[K.detailTint] = v }
+    suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
+    suspend fun setSpoilerGuard(v: Boolean) = context.dataStore.edit { it[K.spoilerGuard] = v }
+    suspend fun setReduceMotion(v: Boolean) = context.dataStore.edit { it[K.reduceMotion] = v }
+    suspend fun setTextScale(v: Float) = context.dataStore.edit { it[K.textScale] = v }
+    suspend fun setHighContrast(v: Boolean) = context.dataStore.edit { it[K.highContrast] = v }
+    suspend fun setColorblind(v: Boolean) = context.dataStore.edit { it[K.colorblind] = v }
+    suspend fun setBoldText(v: Boolean) = context.dataStore.edit { it[K.boldText] = v }
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
@@ -512,6 +553,14 @@ class SettingsRepository(private val context: Context) {
         it[K.iconOrihime] = s.iconOrihime
         it[K.orihimeFollow] = s.orihimeFollow
         it[K.coverColors] = s.coverColors
+        it[K.detailTint] = s.detailTint
+        it[K.plusBleed] = s.plusBleed
+        it[K.spoilerGuard] = s.spoilerGuard
+        it[K.reduceMotion] = s.reduceMotion
+        it[K.textScale] = s.textScale
+        it[K.highContrast] = s.highContrast
+        it[K.colorblind] = s.colorblind
+        it[K.boldText] = s.boldText
         it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult

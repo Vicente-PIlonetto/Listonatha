@@ -115,7 +115,12 @@ class MainActivity : ComponentActivity() {
             // OLED+ é dos apoiadores: sem o selo (ou antes de os selos carregarem), vira o OLED comum.
             val themePerks by container.myPerks.collectAsStateWithLifecycle(initialValue = null)
             val theme = if (settings.theme == ThemeMode.OLED_PLUS && themePerks?.contains(dev.viko.listaanimes.domain.Selo.APOIADOR) != true) ThemeMode.OLED else settings.theme
-            ListaAnimesTheme(theme, settings.accent, settings.materialYou, settings.oled) {
+            dev.viko.listaanimes.ui.theme.A11y.reduceMotion = settings.reduceMotion
+            dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
+            ListaAnimesTheme(
+                theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText,
+            ) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.

@@ -8,8 +8,27 @@ import androidx.compose.ui.graphics.luminance
 import androidx.core.graphics.ColorUtils
 import dev.viko.listaanimes.domain.ListStatus
 
+/**
+ * Opções de acessibilidade lidas fora da composição (transições de tela, cores de status, loaders).
+ * O MainActivity atualiza a cada mudança nas configurações; a paleta também muda, e isso recompõe quem usa as cores.
+ */
+object A11y {
+    @Volatile var reduceMotion = false
+    @Volatile var colorblind = false
+}
+
 /** Cor de cada status (inspirada nas cores do próprio AniList), ajustada para claro e escuro. */
-fun statusColor(status: ListStatus, dark: Boolean): Color = Color(
+fun statusColor(status: ListStatus, dark: Boolean): Color = if (A11y.colorblind) Color(
+    // Okabe–Ito: azul, laranja, verde-azulado, amarelo, vermelhão e roxo-avermelhado, distinguíveis com daltonismo.
+    when (status) {
+        ListStatus.CURRENT -> if (dark) 0xFF56B4E9 else 0xFF0072B2
+        ListStatus.PLANNING -> if (dark) 0xFFE69F00 else 0xFFA86F00
+        ListStatus.COMPLETED -> if (dark) 0xFF2BC39A else 0xFF007A58
+        ListStatus.PAUSED -> if (dark) 0xFFF0E442 else 0xFF857A00
+        ListStatus.DROPPED -> if (dark) 0xFFF07A3A else 0xFFB34E00
+        ListStatus.REPEATING -> if (dark) 0xFFCC79A7 else 0xFF9C4A7A
+    },
+) else Color(
     when (status) {
         ListStatus.CURRENT -> if (dark) 0xFF4FB3F0 else 0xFF1C79B8
         ListStatus.PLANNING -> if (dark) 0xFFF2A65E else 0xFFB8641C
@@ -52,4 +71,5 @@ fun Palette.tinted(tint: Color, amount: Float = 0.09f): Palette = copy(
 )
 
 @Composable
-fun statusColor(status: ListStatus): Color = statusColor(status, AppTheme.palette.isDark)
+// Lê p.colorblind para recompor quando a opção de daltonismo muda (a cor em si vem de A11y).
+fun statusColor(status: ListStatus): Color = AppTheme.palette.let { p -> if (p.colorblind != A11y.colorblind) A11y.colorblind = p.colorblind; statusColor(status, p.isDark) }

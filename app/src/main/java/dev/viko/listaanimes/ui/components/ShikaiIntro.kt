@@ -209,7 +209,7 @@ private class ShikaiLogo(private val mask: ByteArray) {
 }
 
 /** Animações desligadas no sistema (Remover animações / escala 0). */
-internal fun reducedMotion(ctx: Context): Boolean =
+internal fun reducedMotion(ctx: Context): Boolean = dev.viko.listaanimes.ui.theme.A11y.reduceMotion ||
     android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**

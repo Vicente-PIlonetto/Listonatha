@@ -1,0 +1,10 @@
+# Perfil de inicialização: o Android compila o app (e o Compose) logo depois de instalar,
+# em vez de interpretar até a otimização em segundo plano (as primeiras horas ficavam travadas).
+HSPLdev/viko/listaanimes/**->**(**)**
+Ldev/viko/listaanimes/**;
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLandroidx/navigation/**->**(**)**
+Landroidx/navigation/**;
+HSPLcoil3/**->**(**)**
+Lcoil3/**;

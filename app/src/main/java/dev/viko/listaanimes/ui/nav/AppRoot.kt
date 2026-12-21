@@ -147,6 +147,7 @@ class Nav(private val c: NavHostController) {
     fun character(id: Int) = c.navigate("character/$id")
     fun staff(id: Int) = c.navigate("staff/$id")
     fun cast(mediaId: Int, title: String) = c.navigate("cast/$mediaId?t=${Uri.encode(title)}")
+    fun crew(mediaId: Int, title: String) = c.navigate("crew/$mediaId?t=${Uri.encode(title)}")
     fun favCharacters(userId: Int) = c.navigate("favChars/$userId")
     fun favMedia(userId: Int, anime: Boolean) = c.navigate("favMedia/$userId/$anime")
     fun studio(id: Int) = c.navigate("studio/$id")
@@ -202,7 +203,11 @@ private val slide = tween<IntOffset>(NAV_MS, easing = navEase)
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.coverFlight() =
     initialState.destination.route?.startsWith("detail/") == true || targetState.destination.route?.startsWith("detail/") == true
 
+private val calm get() = dev.viko.listaanimes.ui.theme.A11y.reduceMotion
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition = when {
+    // Menos movimento (Acessibilidade): só um fade curto, sem deslizar nem dar zoom.
+    calm -> fadeIn(tween(150))
     // Entre abas a animação é feita no próprio conteúdo (veja screen()), sem camadas extras:
     // aqui só mantém a transição viva pelo tempo da animação.
     isTab(initialState) && isTab(targetState) -> slideInVertically(tween(TAB_MS)) { 0 }
@@ -210,14 +215,15 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTran
     else -> slideInHorizontally(slide) { it / 3 } + fadeIn(tween(200))
 }
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition = when {
+    calm -> fadeOut(tween(120))
     isTab(initialState) && isTab(targetState) -> slideOutVertically(tween(TAB_MS)) { 0 }
     coverFlight() -> fadeOut(tween(200))
     else -> slideOutHorizontally(slide) { -it / 8 } + fadeOut(tween(180))
 }
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
-    if (coverFlight()) fadeIn(tween(220)) else slideInHorizontally(slide) { -it / 8 } + fadeIn(tween(200))
+    if (calm) fadeIn(tween(150)) else if (coverFlight()) fadeIn(tween(220)) else slideInHorizontally(slide) { -it / 8 } + fadeIn(tween(200))
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
-    if (coverFlight()) fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(NAV_MS, easing = navEase), targetScale = 0.97f)
+    if (calm) fadeOut(tween(120)) else if (coverFlight()) fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(NAV_MS, easing = navEase), targetScale = 0.97f)
     else slideOutHorizontally(slide) { it / 3 } + fadeOut(tween(160))
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -577,6 +583,9 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     }
     screen("staff/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StaffScreen(nav, it.arguments!!.getInt("id"))
+    }
+    screen("crew/{id}?t={t}", listOf(navArgument("id") { type = NavType.IntType }, navArgument("t") { type = NavType.StringType; defaultValue = "" })) {
+        dev.viko.listaanimes.ui.screens.CrewScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("t").orEmpty())
     }
     screen("cast/{id}?t={t}", listOf(navArgument("id") { type = NavType.IntType }, navArgument("t") { type = NavType.StringType; defaultValue = "" })) {
         dev.viko.listaanimes.ui.screens.CastScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("t").orEmpty())
