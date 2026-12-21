@@ -29,7 +29,13 @@ data class CharacterInfo(
     val isFavourite: Boolean = false,
 )
 
-data class CharacterAppearance(val media: Media, val role: String?, val voiceActor: String?, val voiceActorImage: String?, val voiceActorId: Int = 0)
+data class CharacterAppearance(
+    val media: Media, val role: String?, val voiceActor: String?, val voiceActorImage: String?, val voiceActorId: Int = 0,
+    /** Dubladores em todos os idiomas (o AniList manda o idioma em inglês: "Japanese", "Portuguese"...). */
+    val voices: List<VoiceCredit> = emptyList(),
+)
+
+data class VoiceCredit(val id: Int, val name: String, val image: String?, val language: String)
 
 /** Página de staff (#64): autores, diretores, dubladores... */
 data class StaffInfo(
@@ -58,6 +64,7 @@ data class StaffVoicesPage(val items: List<Pair<Media, List<CharacterRef>>>, val
 
 /** Elenco completo de uma obra (#148): personagem e quem dubla no idioma escolhido (pode não ter). */
 data class CastRow(val character: CharacterRef, val voice: PersonHit?)
+data class CrewPage(val items: List<StaffCredit>, val hasNext: Boolean)
 data class CastPage(val items: List<CastRow>, val hasNext: Boolean)
 
 @Serializable

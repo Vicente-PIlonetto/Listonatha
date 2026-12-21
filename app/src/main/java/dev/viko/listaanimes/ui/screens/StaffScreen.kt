@@ -1,5 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,6 +215,9 @@ private fun StaffHeader(st: StaffInfo) {
                 Text(v, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             }
         }
+        // Redes e sites da pessoa, com o ícone do app que abre cada um (se instalado).
+        val links = remember(st.description) { dev.viko.listaanimes.domain.StaffLinks.extract(st.description) }
+        if (links.isNotEmpty()) StaffLinksRow(links)
         // A descrição do AniList repete a ficha em "__Campo:__ valor"; aqui só o texto, recolhido.
         val text = remember(st.description) { st.description.lines().filterNot { it.trimStart().startsWith("__") }.joinToString("\n").trim() }
         if (text.isNotBlank()) {
@@ -265,5 +271,35 @@ private fun WorkCard(m: Media, e: EntryWithMedia?, onClick: () -> Unit) {
         }
         Text(m.title(s.titleLanguage), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         (m.seasonYear ?: m.startYear)?.let { Text("$it", style = Mono.style(11), color = p.textTertiary) }
+    }
+}
+
+
+@Composable
+private fun StaffLinksRow(links: List<dev.viko.listaanimes.domain.StaffLinks.Link>) {
+    val p = AppTheme.palette
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        links.forEach { l ->
+            val pkg = l.site.pkg?.takeIf { dev.viko.listaanimes.ui.components.StreamingApps.isInstalled(ctx, it) }
+            val icon = remember(pkg) {
+                pkg?.let { runCatching { ctx.packageManager.getApplicationIcon(it) }.getOrNull() }
+                    ?.let { d -> runCatching { d.toBitmap(72, 72).asImageBitmap() }.getOrNull() }
+            }
+            Row(
+                Modifier.clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).pressable(onClick = {
+                    // Abre no app oficial quando instalado; senão, no que o Android escolher (navegador).
+                    val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(l.url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { ctx.startActivity(if (pkg != null) android.content.Intent(i).setPackage(pkg) else i) }.onFailure { runCatching { ctx.startActivity(i) } }
+                }).padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                    if (icon != null) androidx.compose.foundation.Image(icon, null, modifier = Modifier.fillMaxSize())
+                    else Text(l.site.name.take(1).uppercase(), style = MaterialTheme.typography.labelLarge, color = p.accent)
+                }
+                Text(l.site.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
     }
 }

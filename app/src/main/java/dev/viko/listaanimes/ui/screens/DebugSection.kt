@@ -170,8 +170,9 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     if (blocker) androidx.compose.material3.AlertDialog(
         onDismissRequest = { blocker = false },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { blocker = false }) { Text(t("OK")) } },
-        text = { AutoBlockerNotice() },
-        containerColor = p.background,
+        title = { Text(t("Aviso do Bloqueador automático")) },
+        text = { AutoBlockerNotice(force = true) },
+        containerColor = p.surfaceAlt,
     )
     if (shikaiIntro) Dialog(onDismissRequest = { shikaiIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val st = dev.viko.listaanimes.ui.components.LocalSettings.current

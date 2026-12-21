@@ -237,16 +237,25 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     }
                 }
             }
-            // Dubladores (japonês), sem repetir.
-            val vas = ch.appearances.mapNotNull { a -> a.voiceActor?.let { Triple(it, a.voiceActorImage, a.voiceActorId) } }.distinctBy { it.first }
-            if (vas.isNotEmpty()) {
-                SectionHeader(t("Voz japonesa"))
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(vas, key = { it.first }) { (name, img, vaId) ->
-                        Column(Modifier.width(72.dp).pressable(onClick = { if (vaId > 0) nav.staff(vaId) }), horizontalAlignment = Alignment.CenterHorizontally) {
-                            AsyncImage(img, null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
-                            Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            // Dubladores em todos os idiomas: japonês primeiro, depois os idiomas com mais dubladores.
+            val voices = ch.appearances.flatMap { it.voices }.filter { it.language.isNotBlank() }.distinctBy { it.id to it.language }
+            if (voices.isNotEmpty()) {
+                val langs = voices.groupBy { it.language }.entries
+                    .sortedWith(compareBy<Map.Entry<String, List<dev.viko.listaanimes.data.repo.VoiceCredit>>>({ it.key != "Japanese" }, { -it.value.size })).map { it.key }
+                var lang by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(langs.first()) }
+                if (lang !in langs) lang = langs.first()
+                SectionHeader(t("Dubladores"), voices.distinctBy { it.id }.size)
+                if (langs.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    items(langs, key = { it }) { l -> dev.viko.listaanimes.ui.components.Pill(voiceLanguage(l), l == lang, { lang = l }) }
+                }
+                androidx.compose.animation.AnimatedContent(lang, label = "voices") { cur ->
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(voices.filter { it.language == cur }, key = { it.id }) { va ->
+                            Column(Modifier.width(72.dp).pressable(onClick = { nav.staff(va.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                                AsyncImage(va.image, null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
+                                Text(va.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                            }
                         }
                     }
                 }
@@ -337,4 +346,13 @@ private fun CharacterPhoto(id: Int, image: String?, name: String) {
     ) { alt ->
         AsyncImage(if (alt) "file:///android_asset/$EGG_ASSET" else image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
+}
+
+
+/** Nome do idioma do AniList ("Japanese", "Portuguese"...) no idioma do app. */
+internal fun voiceLanguage(l: String): String = when (l) {
+    "Japanese" -> t("Japonês"); "English" -> t("Inglês"); "Portuguese" -> t("Português"); "Spanish" -> t("Espanhol")
+    "Korean" -> t("Coreano"); "French" -> t("Francês"); "German" -> t("Alemão"); "Italian" -> t("Italiano")
+    "Hebrew" -> t("Hebraico"); "Hungarian" -> t("Húngaro")
+    else -> l
 }
