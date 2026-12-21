@@ -164,6 +164,7 @@ class Nav(private val c: NavHostController) {
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
     fun userSearch() = c.navigate("users")
     fun stats(userId: Int) = c.navigate("stats/$userId")
+    fun recap(year: Int = dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now())) = c.navigate("recap/$year")
     fun forum(mediaId: Int? = null, title: String? = null) =
         c.navigate("forum?media=${mediaId ?: -1}&title=${Uri.encode(title.orEmpty())}")
     fun thread(id: Int) = c.navigate("thread/$id")
@@ -597,6 +598,9 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("users") { UserSearchScreen(nav) }
     screen("stats/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StatsScreen(nav, it.arguments!!.getInt("userId"))
+    }
+    screen("recap/{year}", listOf(navArgument("year") { type = NavType.IntType })) {
+        dev.viko.listaanimes.ui.screens.RecapScreen(nav, it.arguments!!.getInt("year"))
     }
     screen("customize") { dev.viko.listaanimes.ui.screens.CustomizeProfileScreen(nav) }
     screen("forum?media={media}&title={title}", listOf(

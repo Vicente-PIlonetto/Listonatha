@@ -99,6 +99,8 @@ fun StatsScreen(nav: Nav, userId: Int) {
     Column(Modifier.fillMaxSize()) {
         TopBar(stats?.name?.let { t("Estatísticas de {0}", it) } ?: t("Estatísticas"), onBack = nav::back)
         error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
+        val mineId by dev.viko.listaanimes.ui.nav.LocalContainer.current.settings.viewerId.collectAsStateWithLifecycle(null)
+        if (mineId == userId) RecapEntry(nav, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         Segmented(listOf(t("Anime"), t("Mangá")), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         val st = stats
         if (st == null) {

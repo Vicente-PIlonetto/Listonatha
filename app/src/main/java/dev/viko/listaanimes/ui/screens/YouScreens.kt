@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -211,6 +212,7 @@ fun YouScreen(nav: Nav) {
                         Text(t("Ver estatísticas"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textTertiary)
                     }
+                    if (pr != null) RecapEntry(nav)
                 }
             }
             item(key = "bio") { BioCard(profile) }
@@ -627,5 +629,22 @@ fun AchievementsScreen(nav: Nav) {
         Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 24.dp)) {
             dev.viko.listaanimes.ui.components.ProfileAchievements(pr.id, mine = true, followers = followers, selos = selos.of(pr.name))
         }
+    }
+}
+
+/** Atalho para a Retrospectiva do ano (em Você e nas Estatísticas da própria conta). */
+@Composable
+fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
+    val p = AppTheme.palette
+    val year = remember { dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now()) }
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.accent.copy(alpha = 0.15f))
+            .clickable { nav.recap(year) }.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CalendarMonth, null, tint = p.accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(t("Retrospectiva {0}", year), style = MaterialTheme.typography.bodyLarge, color = p.accent, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.accent)
     }
 }
