@@ -969,5 +969,7 @@
  "Fundo": "背景",
  "Procurando o nome que o site usa…": "サイトでの名前を探しています…",
  "Buscar como": "この名前で検索",
- "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "タップでサイトでの名前を自動で探します。長押しで名前を選べます。"
+ "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "タップでサイトでの名前を自動で探します。長押しで名前を選べます。",
+ "Virar o perfil": "プロフィールを反転",
+ "Desvirar o perfil": "プロフィールを元に戻す"
 }

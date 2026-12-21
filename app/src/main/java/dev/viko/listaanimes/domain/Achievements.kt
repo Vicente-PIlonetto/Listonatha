@@ -39,6 +39,7 @@ enum class Egg(val key: String) {
     SECRET_PROFILE("secret_profile"),
     HIDDEN_PHOTO("hidden_photo"),
     DEV_TOOLS("dev_tools"),
+    SAKANADE("sakanade"),
 }
 
 /** [level] de 0 (nada) a [thresholds].size; [next] é a meta do próximo nível (null = completo). */

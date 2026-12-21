@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -108,8 +109,21 @@ fun CharacterScreen(nav: Nav, id: Int) {
     val s = LocalSettings.current
     val uri = LocalUriHandler.current
     val ch = info
+    // Ovo da Sakanade: só no Hirako, e só se o campo Shikai estiver na descrição.
+    val shikai = remember(ch?.id, ch?.description) {
+        ch?.takeIf { it.id == dev.viko.listaanimes.domain.Sakanade.HIRAKO }?.let { dev.viko.listaanimes.domain.Sakanade.split(it.description) }
+    }
+    // Volta ao normal ao sair do perfil (remember, não rememberSaveable). A orientação do sistema não muda.
+    var flipped by remember(id) { mutableStateOf(false) }
+    val ctxM = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctxM) }
+    val angle by androidx.compose.animation.core.animateFloatAsState(
+        if (flipped) 180f else 0f, androidx.compose.animation.core.tween(if (still) 0 else 450), label = "sakanade",
+    )
+    val eggC = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val eggScope = androidx.compose.runtime.rememberCoroutineScope()
 
-    LazyColumn(Modifier.fillMaxSize().background(p.background)) {
+    LazyColumn(Modifier.fillMaxSize().background(p.background).graphicsLayer { rotationZ = angle }) {
         item(key = "head") {
             Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(300.dp, 0.78f)).clipToBounds()) {
                 // Desfoque já na imagem (SoftBlur), não na GPU a cada quadro.
@@ -163,7 +177,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 ch.birthday?.let { t("Aniversário") to it },
                 ch.bloodType?.let { t("Tipo sanguíneo") to it },
             )
-            if (facts.isNotEmpty()) FlowRow(
+            if (facts.isNotEmpty() || shikai != null) FlowRow(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp).enterAnimation(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -171,6 +185,27 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(k, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                         Text(v, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                shikai?.let { (value, _) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Shikai", style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
+                            Text(value, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick = {
+                                flipped = !flipped
+                                if (flipped) eggScope.launch { eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.SAKANADE) }
+                            }),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.ic_sakanade),
+                                if (flipped) t("Desvirar o perfil") else t("Virar o perfil"),
+                                modifier = Modifier.size(40.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -187,8 +222,9 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 ch.siteUrl?.let { url -> LinkChip(t("Ver no AniList"), Icons.AutoMirrored.Outlined.OpenInNew) { runCatching { uri.openUri(url) } } }
             }
         }
-        if (ch.description.isNotBlank()) item(key = "desc") {
-            DescriptionBlock(ch.description)
+        val desc = shikai?.second ?: ch.description
+        if (desc.isNotBlank()) item(key = "desc") {
+            DescriptionBlock(desc)
         }
         if (ch.appearances.isNotEmpty()) item(key = "media") {
             SectionHeader(t("Aparece em"), ch.appearances.size)
