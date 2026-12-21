@@ -60,6 +60,14 @@ import dev.viko.listaanimes.data.repo.RecapResult
 import dev.viko.listaanimes.domain.Media
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
@@ -229,7 +237,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
     val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "recap-fluid")
     val time = clock.animateFloat(
         0f, (2 * Math.PI).toFloat(),
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(11000, easing = androidx.compose.animation.core.LinearEasing)),
         label = "recap-time",
     )
     androidx.compose.runtime.DisposableEffect(pager, pages) {
@@ -261,8 +269,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
             if (pager.settledPage == i && rise.value < 1f) rise.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
         }
         RecapColors(lookOf(page)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalPageViewport provides maxHeight) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp)
                 .graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 48.dp.toPx() },
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -279,6 +289,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
                 RecapPage.SCORES -> ScoresPage(recap.anime, recap.manga, active && animate, active)
                 RecapPage.SUMMARY -> Summary(nav, vm.year, data)
             }
+        }
+        }
         }
         }
     }
@@ -301,7 +313,26 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
 // ---------------- Visual ----------------
 
 /** Cores de uma página: fundo forte em gradiente e uma cor de destaque. Todas escuras, com texto claro. */
-private data class RecapLook(val top: Color, val bottom: Color, val pop: Color)
+internal data class RecapLook(val top: Color, val bottom: Color, val pop: Color)
+
+/** Cores da página atual, para os blocos usarem variações do mesmo tom em vez de cores soltas. */
+internal val LocalRecapLook = androidx.compose.runtime.staticCompositionLocalOf<RecapLook?> { null }
+
+/**
+ * Tom do bloco dentro da paleta da página: a cor de destaque vira o meio-termo entre o fundo e o destaque; as
+ * cores do Metro viram variações do fundo da página (mais clara, mais quente com o destaque, mais funda).
+ */
+internal fun RecapLook.tone(color: Color, order: Int, accent: Color): Color {
+    if (color == accent) return androidx.compose.ui.graphics.lerp(bottom, pop, 0.45f)
+    if (color !in Metro.cycle) return color
+    val variants = listOf(
+        androidx.compose.ui.graphics.lerp(bottom, Color.White, 0.12f),
+        androidx.compose.ui.graphics.lerp(bottom, pop, 0.25f),
+        androidx.compose.ui.graphics.lerp(top, bottom, 0.55f),
+        androidx.compose.ui.graphics.lerp(bottom, pop, 0.12f).let { androidx.compose.ui.graphics.lerp(it, Color.Black, 0.15f) },
+    )
+    return variants[order % variants.size]
+}
 
 private fun lookOf(page: RecapPage): RecapLook = when (page) {
     RecapPage.OPENING -> RecapLook(Color(0xFF1A0F33), Color(0xFF4B1F78), Color(0xFFFFC85A))
@@ -329,6 +360,7 @@ private fun RecapColors(look: RecapLook, content: @Composable () -> Unit) {
         onBackground = ink, surface = look.top, background = look.top, surfaceVariant = ink.copy(alpha = 0.12f),
     )
     androidx.compose.runtime.CompositionLocalProvider(
+        LocalRecapLook provides look,
         dev.viko.listaanimes.ui.theme.LocalPalette provides palette,
         androidx.compose.material3.LocalContentColor provides ink,
     ) { MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content) }
@@ -342,22 +374,33 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(l
     val top = androidx.compose.ui.graphics.lerp(a.top, b.top, f)
     val bottom = androidx.compose.ui.graphics.lerp(a.bottom, b.bottom, f)
     val pop = androidx.compose.ui.graphics.lerp(a.pop, b.pop, f)
-    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, bottom)))
-    // Formas grandes e chapadas: mudam de lugar a cada página e escorregam junto com o dedo.
+    // Base quase preta: a cor da página fica nas manchas que se mexem.
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
+        androidx.compose.ui.graphics.lerp(top, Color.Black, 0.55f), androidx.compose.ui.graphics.lerp(bottom, Color.Black, 0.7f),
+    )))
+    // Sem anéis nem formas duras: só manchas de cor que se misturam (como um gradiente de malha) e andam devagar,
+    // cada uma num ponto da tela e num ritmo diferente. Duas cores extras saem do tom da página.
     val w = size.width; val h = size.height
-    val phase = pos * 1.7f
-    // Manchas grandes e suaves (gradiente radial) que giram devagar: o "líquido" atrás das páginas.
+    val phase = pos * 1.3f
+    val warm = androidx.compose.ui.graphics.lerp(pop, Color(0xFFFF5E7E), 0.55f)
+    val cool = androidx.compose.ui.graphics.lerp(bottom, Color(0xFF3AA0FF), 0.5f)
+    val deep = androidx.compose.ui.graphics.lerp(top, Color(0xFF8A3FFC), 0.45f)
     fun blob(color: Color, r: Float, cx: Float, cy: Float) = drawCircle(
-        androidx.compose.ui.graphics.Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = androidx.compose.ui.geometry.Offset(cx, cy), radius = r),
+        androidx.compose.ui.graphics.Brush.radialGradient(
+            0f to color, 0.45f to color.copy(alpha = color.alpha * 0.55f), 1f to color.copy(alpha = 0f),
+            center = androidx.compose.ui.geometry.Offset(cx, cy), radius = r,
+        ),
         radius = r, center = androidx.compose.ui.geometry.Offset(cx, cy),
     )
-    blob(pop.copy(alpha = 0.38f), w * 0.85f, w * (0.9f - 0.3f * kotlin.math.sin(phase + time)), h * (0.18f + 0.08f * kotlin.math.cos(time * 2)))
-    blob(bottom.copy(alpha = 0.9f), w * 0.9f, w * (0.1f + 0.25f * kotlin.math.cos(phase * 0.8f + time)), h * (0.75f + 0.08f * kotlin.math.sin(time)))
-    blob(Color.White.copy(alpha = 0.10f), w * 0.5f, w * (0.5f + 0.35f * kotlin.math.sin(time * 3 + 1f)), h * (0.5f + 0.2f * kotlin.math.cos(time * 2 + phase)))
-    drawCircle(
-        pop.copy(alpha = 0.35f), radius = w * 0.22f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6.dp.toPx()),
-        center = androidx.compose.ui.geometry.Offset(w * (0.15f + 0.6f * ((pos * 0.37f) % 1f)), h * 0.62f),
-    )
+    fun sin(x: Float) = kotlin.math.sin(x)
+    fun cos(x: Float) = kotlin.math.cos(x)
+    blob(deep.copy(alpha = 0.7f), w * 1.0f, w * (0.15f + 0.20f * sin(time + phase)), h * (0.20f + 0.10f * cos(time * 2)))
+    blob(cool.copy(alpha = 0.6f), w * 0.95f, w * (0.90f + 0.18f * cos(time * 2 + phase)), h * (0.45f + 0.12f * sin(time)))
+    blob(warm.copy(alpha = 0.55f), w * 0.80f, w * (0.25f + 0.25f * cos(time + 2f)), h * (0.80f + 0.08f * sin(time * 3 + phase)))
+    blob(pop.copy(alpha = 0.45f), w * 0.65f, w * (0.75f + 0.20f * sin(time * 3 + 1f)), h * (0.10f + 0.10f * cos(time + phase)))
+    blob(Color.White.copy(alpha = 0.08f), w * 0.45f, w * (0.5f + 0.35f * sin(time * 2 + 4f)), h * (0.55f + 0.25f * cos(time * 3)))
+    // Escurece de leve embaixo, para o texto e os botões continuarem legíveis.
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f)))
 }
 
 private val Display = dev.viko.listaanimes.ui.components.Wordmark
@@ -424,13 +467,152 @@ private fun ProgressSegments(count: Int, current: Int, offset: Float) {
 // ---------------- Peças ----------------
 
 /** Número que sobe até [target] uma vez; com [animate] falso aparece pronto. */
+/**
+ * Blocos no estilo Metro: retângulos retos, cor chapada, número grande e fino no alto e o rótulo em minúsculas
+ * embaixo. Toda a retrospectiva é montada com eles, como um mosaico.
+ */
+internal object Metro {
+    val cobalt = Color(0xFF0050EF); val emerald = Color(0xFF008A00); val crimson = Color(0xFFA20025)
+    val violet = Color(0xFF6A00FF); val teal = Color(0xFF00ABA9); val orange = Color(0xFFFA6800)
+    val magenta = Color(0xFFD80073); val mauve = Color(0xFF76608A); val steel = Color(0xFF647687)
+    val olive = Color(0xFF6D8764); val cyan = Color(0xFF1BA1E2); val brown = Color(0xFF825A2C)
+    val cycle = listOf(cobalt, crimson, emerald, violet, orange, teal, magenta, mauve, cyan, olive, steel, brown)
+    val gap = 6.dp
+    val shape = RoundedCornerShape(0.dp)
+    fun number(size: Int) = androidx.compose.ui.text.TextStyle(fontSize = size.sp, lineHeight = (size * 1.05f).sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+}
+
+/** Altura visível da página, para o mosaico esticar até o fim da tela. */
+private val LocalPageViewport = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
+/**
+ * Um bloco do mosaico, vivo como o cartão que abre a retrospectiva: base escura semitransparente (o fundo passa
+ * por trás) com manchas de luz da cor do bloco nadando dentro dele, cada bloco no seu ritmo. Entra com um giro
+ * curto no eixo, um pouco depois do anterior. Com menos movimento, fica parado.
+ */
 @Composable
-private fun CountUp(target: Int, animate: Boolean, style: androidx.compose.ui.text.TextStyle = Mono.style(60, FontWeight.Bold)) {
+private fun MetroTile(
+    label: String, color: Color, modifier: Modifier = Modifier, order: Int = 0, onClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctx) }
+    val shown = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) { kotlinx.coroutines.delay(70L * order); shown.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) } }
+    val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "tile")
+    val time = clock.animateFloat(
+        0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(tween(6000 + 700 * (order % 5), easing = androidx.compose.animation.core.LinearEasing)),
+        label = "tile-t",
+    )
+    // Tudo no tom da página: o bloco usa uma variação do fundo e o segundo brilho é o destaque da página.
+    val look = LocalRecapLook.current
+    val accentNow = AppTheme.palette.accent
+    val color = look?.tone(color, order, accentNow) ?: color
+    val second = look?.pop ?: Metro.cycle[(Metro.cycle.indexOf(color).coerceAtLeast(0) + 3) % Metro.cycle.size]
+    val phase = order * 1.7f
+    // As silhuetas da gata do loader deslizando na diagonal, como no site (fraquinhas, por cima da luz).
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val cat = androidx.compose.ui.graphics.ImageBitmap.imageResource(dev.viko.listaanimes.R.drawable.loader_cat_open)
+    val cell = with(dens) { 56.dp.toPx() }
+    val pattern = remember(cat, cell) { dev.viko.listaanimes.ui.components.silhouettePattern(cat, cell, cell * 0.42f, Color.White) }
+    val patternBrush = remember(pattern) {
+        androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(pattern, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated))
+    }
+    val slide = clock.animateFloat(
+        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(5800, easing = androidx.compose.animation.core.LinearEasing)), label = "tile-cats",
+    )
+    Column(
+        modifier.graphicsLayer { alpha = shown.value; rotationX = (1f - shown.value) * -70f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f); cameraDistance = 12f * density }
+            .clip(Metro.shape)
+            .drawBehind {
+                val tt = if (still) 0.8f + phase else time.value + phase
+                val w = size.width; val h = size.height; val r = maxOf(w, h)
+                // Base escura em degradê (não chapada): mais fechada embaixo à direita.
+                drawRect(androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.62f)),
+                    start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(w, h),
+                ))
+                fun blob(col: Color, radius: Float, x: Float, y: Float) = drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to col, 0.5f to col.copy(alpha = col.alpha * 0.4f), 1f to col.copy(alpha = 0f),
+                        center = androidx.compose.ui.geometry.Offset(x, y), radius = radius,
+                    ), radius, androidx.compose.ui.geometry.Offset(x, y),
+                )
+                // Luz em dois tons da cor do bloco (um mais claro, um mais fundo), um toque de outra cor e um brilho.
+                val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.25f)
+                val deep = androidx.compose.ui.graphics.lerp(color, Color.Black, 0.35f)
+                blob(deep.copy(alpha = 0.55f), r * 0.95f, w * (0.5f + 0.40f * kotlin.math.cos(tt * 0.5f + 2f)), h * (0.5f + 0.40f * kotlin.math.sin(tt)))
+                blob(light.copy(alpha = 0.45f), r * 0.7f, w * (0.5f + 0.45f * kotlin.math.sin(tt)), h * (0.5f + 0.45f * kotlin.math.cos(tt * 2)))
+                blob(second.copy(alpha = 0.2f), r * 0.6f, w * (0.5f + 0.45f * kotlin.math.cos(tt + 1.4f)), h * (0.5f + 0.5f * kotlin.math.sin(tt * 3 + 0.5f)))
+                blob(Color.White.copy(alpha = 0.09f), r * 0.4f, w * (0.5f - 0.4f * kotlin.math.sin(tt * 2 + 2.2f)), h * (0.5f + 0.4f * kotlin.math.cos(tt + 3f)))
+                // Gatas: o desenho repetido escorrega uma célula inteira por volta, então emenda sem pulo.
+                val period = pattern.width.toFloat()
+                val d = if (still) 0f else slide.value * period
+                translate(d - period, d - period) {
+                    drawRect(patternBrush, size = androidx.compose.ui.geometry.Size(w + period * 2, h + period * 2), alpha = 0.07f)
+                }
+                // Véu embaixo, para o rótulo ficar sempre legível.
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f)))
+            }
+            .border(1.dp, Color.White.copy(alpha = 0.08f), Metro.shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f, fill = false)) { content() }
+        Text(label.lowercase(I18n.locale), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Bloco com só um número (ou um traço quando o dado não existe). */
+@Composable
+private fun MetroNumber(label: String, value: Int?, color: Color, animate: Boolean, modifier: Modifier = Modifier, order: Int = 0, size: Int = 56) {
+    MetroTile(label, color, modifier, order) {
+        if (value == null) Text("–", style = Metro.number(size), color = Color.White.copy(alpha = 0.7f))
+        else CountUp(value, animate, Metro.number(size), Color.White)
+    }
+}
+
+/** Altura proporcional à tela (usada no resumo, que rola). */
+@Composable
+private fun screenH(fraction: Float): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * fraction).dp
+
+/** Fileira de altura fixa (resumo). */
+@Composable
+private fun MetroRow(height: androidx.compose.ui.unit.Dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(Metro.gap), content = content)
+}
+
+/** Fileira dentro de um [MetroFill]: divide a altura com as outras pelo peso. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.MetroBand(weight: Float, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().weight(weight), horizontalArrangement = Arrangement.spacedBy(Metro.gap), content = content)
+}
+
+/**
+ * Mosaico que ocupa o resto da página: mede onde começa e estica até o fim da tela, deixando [reserve] para o
+ * que vem embaixo. Se a tela for baixa demais, fica com [minHeight] e a página rola.
+ */
+@Composable
+private fun MetroFill(minHeight: androidx.compose.ui.unit.Dp = 220.dp, reserve: androidx.compose.ui.unit.Dp = 0.dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val viewport = LocalPageViewport.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var top by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
+    val h = top?.let { (viewport - it - reserve - 16.dp).coerceAtLeast(minHeight) } ?: minHeight
+    Column(
+        Modifier.fillMaxWidth().height(h).onGloballyPositioned { top = with(density) { it.positionInParent().y.toDp() } },
+        verticalArrangement = Arrangement.spacedBy(Metro.gap), content = content,
+    )
+}
+
+@Composable
+private fun CountUp(target: Int, animate: Boolean, style: androidx.compose.ui.text.TextStyle = Mono.style(60, FontWeight.Bold), color: Color = AppTheme.palette.accent) {
     val v = remember(target) { Animatable(if (animate) 0f else target.toFloat()) }
     LaunchedEffect(target, animate) {
         if (animate) v.animateTo(target.toFloat(), tween(900, easing = FastOutSlowInEasing)) else v.snapTo(target.toFloat())
     }
-    Text(number(v.value.roundToInt()), style = style, color = AppTheme.palette.accent)
+    Text(number(v.value.roundToInt()), style = style, color = color, maxLines = 1)
 }
 
 /** Barra que cresce até [fraction] ao entrar na página. */
@@ -439,7 +621,7 @@ private fun GrowBar(fraction: Float, animate: Boolean, active: Boolean, highligh
     val p = AppTheme.palette
     val target = if (active || !animate) fraction else 0f
     val f by animateFloatAsState(target, if (animate) tween(700, easing = FastOutSlowInEasing) else tween(0), label = "barra")
-    Box(modifier.clip(RoundedCornerShape(4.dp)).background(p.surfaceAlt)) {
+    Box(modifier.background(p.surfaceAlt)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceIn(0f, 1f)).background(if (highlight) p.accent else p.textTertiary))
     }
 }
@@ -456,9 +638,9 @@ private fun Heading(title: String, subtitle: String? = null) {
 @Composable
 private fun Unavailable(reason: String) {
     val p = AppTheme.palette
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.40f)).padding(14.dp)) {
         Text(t("Indisponível"), style = MaterialTheme.typography.titleMedium)
-        Text(reason, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        Text(reason, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
     }
 }
 
@@ -467,7 +649,7 @@ private fun EstimateTag() {
     val p = AppTheme.palette
     Text(
         t("estimativa"), style = MaterialTheme.typography.labelMedium, color = p.accent,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.accent.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        modifier = Modifier.background(p.accent.copy(alpha = 0.2f)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -521,21 +703,30 @@ private fun Opening(data: RecapResult, open: Boolean) {
 
 @Composable
 private fun Completed(anime: KindRecap, manga: KindRecap, animate: Boolean, active: Boolean) {
+    val accent = AppTheme.palette.accent
     Heading(t("Obras concluídas"), t("Com data de término no ano"))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KindNumber(t("Animes"), anime.completed, animate, Modifier.weight(1f))
-        KindNumber(t("Mangás"), manga.completed, animate, Modifier.weight(1f))
+    MetroFill {
+        MetroBand(1.2f) { MetroNumber(t("No total"), anime.completed + manga.completed, accent, animate, Modifier.weight(1f).fillMaxHeight(), 0, 96) }
+        MetroBand(1f) {
+            MetroNumber(t("Animes"), anime.completed, Metro.cobalt, animate, Modifier.weight(1f).fillMaxHeight(), 1)
+            MetroNumber(t("Mangás"), manga.completed, Metro.crimson, animate, Modifier.weight(1f).fillMaxHeight(), 2)
+        }
     }
 }
 
 @Composable
 private fun Units(anime: KindRecap, manga: KindRecap, animate: Boolean, active: Boolean) {
     Heading(t("Episódios e capítulos"), t("Inclui obras que ainda estão em andamento"))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KindNumber(t("Episódios"), anime.unitsConsumed.value, animate, Modifier.weight(1f))
-        KindNumber(t("Capítulos"), manga.unitsConsumed.value, animate, Modifier.weight(1f))
+    val missing = !anime.unitsConsumed.isAvailable || !manga.unitsConsumed.isAvailable
+    MetroFill(reserve = if (missing) 120.dp else 0.dp) {
+        MetroBand(1.3f) { MetroNumber(t("Episódios"), anime.unitsConsumed.value, Metro.violet, animate, Modifier.weight(1f).fillMaxHeight(), 0, 96) }
+        MetroBand(1f) {
+            MetroNumber(t("Capítulos"), manga.unitsConsumed.value, Metro.orange, animate, Modifier.weight(1.3f).fillMaxHeight(), 1, 64)
+            val total = listOfNotNull(anime.unitsConsumed.value, manga.unitsConsumed.value).takeIf { it.isNotEmpty() }?.sum()
+            MetroNumber(t("No total"), total, Metro.teal, animate, Modifier.weight(1f).fillMaxHeight(), 2, 44)
+        }
     }
-    if (!anime.unitsConsumed.isAvailable || !manga.unitsConsumed.isAvailable) Unavailable(HISTORY_LIMITS())
+    if (missing) Unavailable(HISTORY_LIMITS())
 }
 
 @Composable
@@ -544,9 +735,13 @@ private fun TimeWatched(anime: KindRecap, animate: Boolean, active: Boolean) {
     Heading(t("Tempo assistido"))
     val w = anime.minutes.value
     if (w == null) { Unavailable(HISTORY_LIMITS()); return }
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CountUp((w.minutes / 60).toInt(), animate, Mono.style(56, FontWeight.SemiBold))
-        Text(t("horas"), style = MaterialTheme.typography.titleLarge, color = p.textSecondary, modifier = Modifier.padding(bottom = 10.dp))
+    val hours = (w.minutes / 60).toInt()
+    MetroFill(reserve = 110.dp) {
+        MetroBand(1.3f) { MetroNumber(t("Horas"), hours, Metro.cobalt, animate, Modifier.weight(1f).fillMaxHeight(), 0, 96) }
+        MetroBand(1f) {
+            MetroNumber(t("Dias"), hours / 24, Metro.teal, animate, Modifier.weight(1f).fillMaxHeight(), 1, 56)
+            MetroNumber(t("Episódios"), anime.unitsConsumed.value, Metro.violet, animate, Modifier.weight(1f).fillMaxHeight(), 2, 56)
+        }
     }
     if (anime.minutes.certainty == Certainty.ESTIMATE) EstimateTag()
     Text(t("Episódios do ano × duração média do episódio informada pelo AniList."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -558,28 +753,40 @@ private fun TimeWatched(anime: KindRecap, animate: Boolean, active: Boolean) {
 
 @Composable
 private fun Best(nav: Nav, anime: List<RecapTitle>, manga: List<RecapTitle>, media: Map<Int, Media>) {
+    val s = LocalSettings.current
     Heading(t("Melhores do ano"), t("Suas maiores notas entre as obras concluídas"))
     if (anime.isEmpty() && manga.isEmpty()) { Unavailable(t("Nenhuma obra concluída no ano tem nota.")); return }
-    if (anime.isNotEmpty()) TitleColumn(nav, t("Animes"), anime, media)
-    if (manga.isNotEmpty()) TitleColumn(nav, t("Mangás"), manga, media)
+    val groups = listOf(Triple(t("Animes"), anime, Metro.cobalt), Triple(t("Mangás"), manga, Metro.crimson)).filter { it.second.isNotEmpty() }
+    MetroFill(minHeight = (groups.sumOf { it.second.size } * 84).dp) {
+        var order = 0
+        groups.forEach { (label, titles, color) ->
+            Text(label, style = MaterialTheme.typography.titleMedium)
+            titles.forEachIndexed { i, rt ->
+                MetroBand(if (i == 0) 1.4f else 1f) {
+                    CoverTile(nav, rt, media, "$label · #${i + 1}", color, order++, Modifier.weight(1f).fillMaxHeight()) {
+                        Box(Modifier.padding(top = 4.dp)) { ScoreView(rt.scoreRaw, rt.special, s.primaryScore, null, ScoreSize.Normal) }
+                    }
+                }
+            }
+        }
+    }
 }
 
+/** Obra como bloco largo: a capa ocupa o lado esquerdo inteiro e o resto é um bloco vivo com título e nota. */
 @Composable
-private fun TitleColumn(nav: Nav, label: String, titles: List<RecapTitle>, media: Map<Int, Media>) {
+private fun CoverTile(nav: Nav, rt: RecapTitle, media: Map<Int, Media>, label: String, color: Color, order: Int, modifier: Modifier, trailing: @Composable () -> Unit = {}) {
     val s = LocalSettings.current
-    val p = AppTheme.palette
-    Text(label, style = MaterialTheme.typography.titleMedium)
-    titles.forEachIndexed { i, rt ->
-        val m = media[rt.mediaId]
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressable(onClick = { nav.detail(rt.mediaId) }).padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("${i + 1}", style = Mono.style(16, FontWeight.SemiBold), color = p.textTertiary, modifier = Modifier.width(24.dp))
-            Cover(m?.coverMedium ?: m?.coverLarge, 44.dp, adult = m?.isAdult == true)
-            Spacer(Modifier.width(12.dp))
-            Text(m?.title(s.titleLanguage) ?: "#${rt.mediaId}", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            ScoreView(rt.scoreRaw, rt.special, s.primaryScore, null, ScoreSize.Normal)
+    val m = media[rt.mediaId]
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Metro.gap)) {
+        Box(Modifier.fillMaxHeight().aspectRatio(0.7f).background(Color.Black.copy(alpha = 0.4f)).clickable { nav.detail(rt.mediaId) }) {
+            coil3.compose.AsyncImage(
+                m?.coverLarge ?: m?.coverMedium, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().then(with(dev.viko.listaanimes.ui.components.LocalSettings.current) { if (m?.isAdult == true && blurAdult) Modifier.blur(24.dp) else Modifier }),
+            )
+        }
+        MetroTile(label, color, Modifier.weight(1f).fillMaxHeight(), order, onClick = { nav.detail(rt.mediaId) }) {
+            Text(m?.title(s.titleLanguage) ?: "#${rt.mediaId}", style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            trailing()
         }
     }
 }
@@ -588,14 +795,29 @@ private fun TitleColumn(nav: Nav, label: String, titles: List<RecapTitle>, media
 private fun Genres(genres: List<Pair<String, Int>>, animate: Boolean, active: Boolean) {
     Heading(t("Gêneros favoritos"), t("Mais frequentes entre as obras concluídas"))
     if (genres.isEmpty()) { Unavailable(t("As obras concluídas no ano não têm gêneros informados.")); return }
-    val max = genres.maxOf { it.second }.coerceAtLeast(1)
-    genres.forEachIndexed { i, (g, n) ->
-        Column {
-            Row {
-                Text(g, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(t("{0} obras", n), style = Mono.style(13), color = AppTheme.palette.textSecondary)
+    val accent = AppTheme.palette.accent
+    // O primeiro gênero ganha o bloco largo; os seguintes vêm em pares e depois em trios, cada vez menores.
+    val rest = genres.drop(1)
+    val lines = buildList {
+        rest.take(2).takeIf { it.isNotEmpty() }?.let { add(it) }
+        rest.drop(2).chunked(3).forEach { add(it) }
+    }
+    MetroFill(minHeight = (130 + lines.size * 76).dp) {
+        val (g0, n0) = genres.first()
+        MetroBand(1.5f) {
+            MetroTile(t("{0} obras", n0), accent, Modifier.weight(1f).fillMaxHeight(), 0) {
+                Text(dev.viko.listaanimes.i18n.tc("genre", g0), style = Metro.number(44), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            GrowBar(n / max.toFloat(), animate, active, highlight = i == 0, modifier = Modifier.fillMaxWidth().height(10.dp).padding(top = 2.dp))
+        }
+        var order = 1
+        lines.forEachIndexed { row, line ->
+            MetroBand(if (row == 0) 1.1f else 0.85f) {
+                line.forEach { (g, n) ->
+                    MetroTile(t("{0} obras", n), Metro.cycle[order % Metro.cycle.size], Modifier.weight(1f).fillMaxHeight(), order++) {
+                        Text(dev.viko.listaanimes.i18n.tc("genre", g), style = if (row == 0) Metro.number(26) else MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
 }
@@ -605,27 +827,28 @@ private fun Months(byMonth: Map<Int, Int>, busiest: List<Int>, animate: Boolean,
     val p = AppTheme.palette
     Heading(t("Mês mais ativo"), t("Obras concluídas por mês"))
     if (busiest.isEmpty()) { Unavailable(t("Nenhuma obra concluída com data completa no ano.")); return }
-    Text(
-        if (busiest.size == 1) monthName(busiest[0]) else t("Empate: {0}", busiest.joinToString(", ") { monthName(it) }),
-        style = MaterialTheme.typography.titleLarge, color = p.accent,
-    )
     val max = byMonth.values.maxOrNull()?.coerceAtLeast(1) ?: 1
-    BoxWithConstraints(Modifier.fillMaxWidth().height(180.dp)) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-            (1..12).forEach { m ->
-                val n = byMonth[m] ?: 0
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = t("{0}: {1} obras", monthName(m), n) },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
-                ) {
-                    if (n > 0) Text("$n", style = Mono.style(11), color = p.textSecondary)
-                    val target = if (active || !animate) n / max.toFloat() else 0f
-                    val f by animateFloatAsState(target, if (animate) tween(700, delayMillis = m * 30) else tween(0), label = "mes")
-                    Box(
-                        Modifier.fillMaxWidth().fillMaxHeight(0.8f * f.coerceAtLeast(if (n > 0) 0.02f else 0f)).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(if (m in busiest) p.accent else p.textTertiary),
-                    )
-                    Text(monthName(m, short = true).take(3), style = MaterialTheme.typography.labelSmall, color = p.textTertiary, maxLines = 1)
+    // O mês mais ativo no bloco grande e os doze meses como um calendário de blocos; a luz de cada mês é mais
+    // forte quanto mais obras você terminou nele.
+    MetroFill(minHeight = 360.dp) {
+        MetroBand(1.4f) {
+            MetroTile(t("{0} obras", byMonth[busiest[0]] ?: 0), p.accent, Modifier.weight(1f).fillMaxHeight(), 0) {
+                Text(
+                    if (busiest.size == 1) monthName(busiest[0]) else t("Empate: {0}", busiest.joinToString(", ") { monthName(it, short = true) }),
+                    style = Metro.number(if (busiest.size == 1) 52 else 28), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        (1..12).chunked(4).forEach { quarter ->
+            MetroBand(1f) {
+                quarter.forEach { m ->
+                    val n = byMonth[m] ?: 0
+                    val color = if (m in busiest) p.accent else androidx.compose.ui.graphics.lerp(Color(0xFF1A1A1A), Metro.steel, n / max.toFloat())
+                    Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = t("{0}: {1} obras", monthName(m), n) }) {
+                        MetroTile(monthName(m, short = true).take(3), color, Modifier.fillMaxSize(), m) {
+                            Text(if (n > 0) "$n" else "", style = Metro.number(30), color = Color.White)
+                        }
+                    }
                 }
             }
         }
@@ -636,26 +859,16 @@ private fun Months(byMonth: Map<Int, Int>, busiest: List<Int>, animate: Boolean,
 private fun Longest(nav: Nav, anime: KindRecap, manga: KindRecap, media: Map<Int, Media>) {
     Heading(t("Obras mais longas"), t("Entre as concluídas com tamanho conhecido"))
     if (!anime.longest.isAvailable && !manga.longest.isAvailable) { Unavailable(t("Nenhuma obra concluída no ano tem tamanho conhecido.")); return }
-    anime.longest.value?.let { LongCard(nav, t("Anime"), it, media, t("{0} episódios", it.episodes ?: 0)) }
-    manga.longest.value?.let { LongCard(nav, t("Mangá"), it, media, t("{0} capítulos", it.chapters ?: 0)) }
+    MetroFill {
+        anime.longest.value?.let { MetroBand(1f) { LongCard(nav, t("Anime"), it, media, t("{0} episódios", it.episodes ?: 0), Metro.violet, 0) } }
+        manga.longest.value?.let { MetroBand(1f) { LongCard(nav, t("Mangá"), it, media, t("{0} capítulos", it.chapters ?: 0), Metro.orange, 1) } }
+    }
 }
 
 @Composable
-private fun LongCard(nav: Nav, label: String, rt: RecapTitle, media: Map<Int, Media>, size: String) {
-    val p = AppTheme.palette
-    val s = LocalSettings.current
-    val m = media[rt.mediaId]
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).pressable(onClick = { nav.detail(rt.mediaId) }).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Cover(m?.coverLarge ?: m?.coverMedium, 72.dp, adult = m?.isAdult == true)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
-            Text(m?.title(s.titleLanguage) ?: "#${rt.mediaId}", style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(size, style = Mono.style(14), color = p.accent)
-        }
+private fun androidx.compose.foundation.layout.RowScope.LongCard(nav: Nav, label: String, rt: RecapTitle, media: Map<Int, Media>, size: String, color: Color, order: Int) {
+    CoverTile(nav, rt, media, label, color, order, Modifier.weight(1f).fillMaxHeight()) {
+        Text(size, style = Metro.number(30), color = Color.White, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -666,22 +879,25 @@ private fun ScoresPage(anime: KindRecap, manga: KindRecap, animate: Boolean, act
     Heading(t("Notas"), t("Só obras concluídas no ano com nota"))
     val raws = anime.scores + manga.scores
     if (raws.isEmpty()) { Unavailable(t("Nenhuma obra concluída no ano tem nota.")); return }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        listOf(t("Média anime") to anime, t("Média mangá") to manga).forEach { (label, k) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(16.dp)) {
-                val avg = k.averageScore.value
-                if (avg == null) Text("–", style = Mono.style(22), color = p.textTertiary)
-                else ScoreView(avg.roundToInt(), null, s.primaryScore, s.secondaryScore, ScoreSize.Normal)
-                Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
+    val dist = remember(raws, s.primaryScore) { ScoreBuckets.distribution(raws, s.primaryScore) }
+    MetroFill(minHeight = 140.dp, reserve = (dist.size * 30).dp) {
+        MetroBand(1f) {
+            listOf(Triple(t("Média anime"), anime, Metro.cobalt), Triple(t("Média mangá"), manga, Metro.crimson)).forEachIndexed { i, (label, k, color) ->
+                MetroTile(label, color, Modifier.weight(1f).fillMaxHeight(), i) {
+                    val avg = k.averageScore.value
+                    if (avg == null) Text("–", style = Metro.number(40), color = Color.White.copy(alpha = 0.7f))
+                    else androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                        ScoreView(avg.roundToInt(), null, s.primaryScore, s.secondaryScore, ScoreSize.Large)
+                    }
+                }
             }
         }
     }
-    val dist = remember(raws, s.primaryScore) { ScoreBuckets.distribution(raws, s.primaryScore) }
     val max = dist.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
     dist.forEach { (b, n) ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(b.label, style = Mono.style(13), modifier = Modifier.width(56.dp), maxLines = 1)
-            GrowBar(n / max.toFloat(), animate, active, highlight = n == max, modifier = Modifier.weight(1f).height(10.dp))
+            GrowBar(n / max.toFloat(), animate, active, highlight = n == max, modifier = Modifier.weight(1f).height(14.dp))
             Text("$n", style = Mono.style(12), color = p.textSecondary, textAlign = TextAlign.End, modifier = Modifier.width(36.dp))
         }
     }
@@ -689,8 +905,80 @@ private fun ScoresPage(anime: KindRecap, manga: KindRecap, animate: Boolean, act
 
 @Composable
 private fun Summary(nav: Nav, year: Int, data: RecapResult) {
-    Heading(t("Resumo"), t("Escolha o que entra na imagem para compartilhar"))
+    Heading(t("Seu {0}", year))
+    SummaryWall(nav, data)
+    Spacer(Modifier.height(12.dp))
+    Text(t("Compartilhar"), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Display))
+    Text(t("Escolha o que entra na imagem."), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary)
     RecapShare(year, data)
+}
+
+/** Mural do ano: os números grandes em blocos coloridos, as capas das melhores e o gênero e o mês do ano. */
+@Composable
+private fun SummaryWall(nav: Nav, data: RecapResult) {
+    val r = data.recap
+    data class Tile(val label: String, val value: String, val color: Color)
+    val tiles = buildList {
+        val done = r.anime.completed + r.manga.completed
+        if (done > 0) add(Tile(t("Concluídas"), "$done", Metro.emerald))
+        r.anime.unitsConsumed.value?.takeIf { it > 0 }?.let { add(Tile(t("Episódios"), "$it", Metro.violet)) }
+        r.manga.unitsConsumed.value?.takeIf { it > 0 }?.let { add(Tile(t("Capítulos"), "$it", Metro.orange)) }
+        r.anime.minutes.value?.takeIf { it.minutes >= 60 }?.let { add(Tile(t("Horas"), "${it.minutes / 60}", Metro.cobalt)) }
+        r.genres.firstOrNull()?.let { add(Tile(t("Gênero do ano"), dev.viko.listaanimes.i18n.tc("genre", it.first), Metro.magenta)) }
+        r.busiestMonths.value?.singleOrNull()?.let { add(Tile(t("Mês mais ativo"), monthName(it).replaceFirstChar { c -> c.titlecase(I18n.locale) }, Metro.teal)) }
+    }
+    // Mosaico em vez de grade fixa: o primeiro número ocupa a largura toda e fica grande; os outros números
+    // vêm em pares de larguras alternadas; gênero e mês (texto) ficam lado a lado no fim. Um bloco que sobra
+    // sozinho estica até a borda, sem deixar buraco.
+    data class Cell(val tile: Tile, val weight: Float)
+    data class Line(val cells: List<Cell>, val height: androidx.compose.ui.unit.Dp, val hero: Boolean = false)
+    val numbers = tiles.filter { it.value.length <= 6 }
+    val words = tiles.filter { it.value.length > 6 }
+    val lines = buildList {
+        numbers.firstOrNull()?.let { add(Line(listOf(Cell(it, 1f)), screenH(0.26f), hero = true)) }
+        numbers.drop(1).chunked(2).forEachIndexed { i, pair ->
+            val w = if (i % 2 == 0) listOf(1.35f, 1f) else listOf(1f, 1.35f)
+            add(Line(pair.mapIndexed { j, tile -> Cell(tile, if (pair.size == 1) 1f else w[j]) }, screenH(0.17f)))
+        }
+        words.chunked(2).forEach { pair -> add(Line(pair.map { Cell(it, 1f) }, screenH(0.15f))) }
+    }
+    val accent = AppTheme.palette.accent
+    var k = 0
+    Column(verticalArrangement = Arrangement.spacedBy(Metro.gap)) {
+        lines.forEach { line ->
+            MetroRow(line.height) {
+                line.cells.forEach { (tile, weight) ->
+                    val numeric = tile.value.length <= 6
+                    MetroTile(tile.label, if (line.hero) accent else tile.color, Modifier.weight(weight).fillMaxHeight(), k++) {
+                        Text(
+                            tile.value, color = Color.White, maxLines = if (numeric) 1 else 2, overflow = TextOverflow.Ellipsis,
+                            style = when {
+                                line.hero -> Metro.number(80)
+                                numeric -> Metro.number(44)
+                                else -> Metro.number(26)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(Metro.gap))
+    val best = (r.anime.topRated + r.manga.topRated).sortedByDescending { it.scoreRaw }.mapNotNull { data.media[it.mediaId] }.filter { !it.isAdult }.take(3)
+    if (best.isNotEmpty()) {
+        Text(t("Melhores do ano"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(Metro.gap), modifier = Modifier.fillMaxWidth()) {
+            best.forEachIndexed { i, m ->
+                Box(Modifier.weight(1f).aspectRatio(0.7f).clickable { nav.detail(m.id) }) {
+                    coil3.compose.AsyncImage(m.coverLarge ?: m.coverMedium, m.titleRomaji, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Text(
+                        "${i + 1}", style = Metro.number(24), color = Color.White,
+                        modifier = Modifier.align(Alignment.BottomStart).background(accent).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Texto curto sobre os limites do histórico (detalhes em docs/RETROSPECTIVA.md). */

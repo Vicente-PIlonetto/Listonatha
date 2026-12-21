@@ -68,7 +68,11 @@ enum class RecapHighlight { COMPLETED, UNITS, TIME, BEST, GENRES, MONTH, SCORE }
 enum class RecapFormat(val w: Int, val h: Int) { STORIES(1080, 1920), FEED(1080, 1350) }
 
 /** Cores e textos já resolvidos (o desenho roda fora da composição). */
-private class CardStyle(val bg: Int, val surface: Int, val text: Int, val secondary: Int, val accent: Int, val sans: Typeface, val sansBold: Typeface, val mono: Typeface)
+private class CardStyle(
+    val bg: Int, val surface: Int, val text: Int, val secondary: Int, val accent: Int, val sans: Typeface, val sansBold: Typeface, val mono: Typeface,
+    /** Fundo da página, tons dos blocos (iguais aos da tela), fonte fina dos números, título e a gata do loader. */
+    val deep: Int, val tones: List<Int>, val light: Typeface, val display: Typeface, val cat: Bitmap?,
+)
 
 /** Escolha dos destaques, formato, prévia e compartilhamento da imagem da retrospectiva. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -89,6 +93,11 @@ fun RecapShare(year: Int, data: RecapResult) {
         ResourcesCompat.getFont(ctx, R.font.ibm_plex_sans_regular) ?: Typeface.DEFAULT,
         ResourcesCompat.getFont(ctx, R.font.ibm_plex_sans_semibold) ?: Typeface.DEFAULT_BOLD,
         ResourcesCompat.getFont(ctx, R.font.ibm_plex_mono_semibold) ?: Typeface.MONOSPACE,
+        deep = (LocalRecapLook.current?.bottom ?: p.surfaceAlt).toArgb(),
+        tones = (0 until 4).map { i -> (LocalRecapLook.current?.tone(Metro.cycle[i], i, p.accent) ?: p.surfaceAlt).toArgb() },
+        light = Typeface.create("sans-serif-light", Typeface.NORMAL),
+        display = ResourcesCompat.getFont(ctx, R.font.bricolage_grotesque_extrabold) ?: Typeface.DEFAULT_BOLD,
+        cat = remember { android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.loader_cat_open) },
     )
     val labels = mapOf(
         RecapHighlight.COMPLETED to t("Concluídas"), RecapHighlight.UNITS to t("Episódios e capítulos"),
@@ -118,7 +127,7 @@ fun RecapShare(year: Int, data: RecapResult) {
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.fillMaxWidth(0.75f).aspectRatio(format.w / format.h.toFloat()).clip(RoundedCornerShape(12.dp)),
+            Modifier.fillMaxWidth(0.75f).aspectRatio(format.w / format.h.toFloat()),
             contentAlignment = Alignment.Center,
         ) {
             image?.let { Image(it.bitmap.asImageBitmap(), t("Prévia da imagem da retrospectiva"), Modifier.fillMaxWidth()) }
@@ -205,99 +214,157 @@ private suspend fun loadCover(ctx: Context, url: String?): Bitmap? {
     }
 }
 
+/** Cor com outra opacidade (0–1). */
+private fun Int.alpha(a: Float): Int = android.graphics.Color.argb((a * 255).toInt().coerceIn(0, 255), android.graphics.Color.red(this), android.graphics.Color.green(this), android.graphics.Color.blue(this))
+
+private fun mix(a: Int, b: Int, f: Float): Int = android.graphics.Color.argb(
+    255,
+    (android.graphics.Color.red(a) + (android.graphics.Color.red(b) - android.graphics.Color.red(a)) * f).toInt(),
+    (android.graphics.Color.green(a) + (android.graphics.Color.green(b) - android.graphics.Color.green(a)) * f).toInt(),
+    (android.graphics.Color.blue(a) + (android.graphics.Color.blue(b) - android.graphics.Color.blue(a)) * f).toInt(),
+)
+
+/** Mancha de luz: gradiente radial que some na borda, como as do fundo da retrospectiva. */
+private fun Canvas.blob(color: Int, alpha: Float, cx: Float, cy: Float, r: Float) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.RadialGradient(cx, cy, r, intArrayOf(color.alpha(alpha), color.alpha(alpha * 0.4f), color.alpha(0f)), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    }
+    drawCircle(cx, cy, r, paint)
+}
+
+/** As silhuetas da gata do loader em diagonal, bem fracas, como no site e nos blocos. */
+private fun catPattern(cat: Bitmap, cell: Int): android.graphics.BitmapShader {
+    val side = cell * 2
+    val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val icon = (cell * 0.42f).toInt()
+    val p = Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(android.graphics.Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN) }
+    listOf(0 to 0, cell to 0, cell / 2 to cell, cell + cell / 2 to cell, cell / 2 - side to cell).forEach { (x, y) ->
+        c.drawBitmap(cat, null, android.graphics.Rect(x, y, x + icon, y + icon), p)
+    }
+    return android.graphics.BitmapShader(out, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+}
+
+/**
+ * A imagem no mesmo visual da retrospectiva: fundo escuro com manchas de luz e as gatas do loader, o ano grande,
+ * e os destaques num mosaico de blocos retos de vidro escuro (número fino grande, rótulo em minúsculas).
+ * O mosaico estica até o rodapé; o que não cabe com o tamanho mínimo fica de fora e é avisado.
+ */
 private suspend fun renderCard(
     ctx: Context, d: RecapResult, tx: CardTexts, format: RecapFormat, picked: List<RecapHighlight>, st: CardStyle,
     lang: dev.viko.listaanimes.domain.TitleLanguage,
 ): RenderedCard {
-    // Capas primeiro (com prazo): o desenho só começa com tudo carregado ou desistido.
     val best = if (RecapHighlight.BEST in picked) shareableBest(d) else emptyList()
     val covers = best.map { m -> m to loadCover(ctx, m.coverLarge ?: m.coverMedium) }
     return withContext(Dispatchers.Default) {
+        val W = format.w.toFloat(); val H = format.h.toFloat()
         val bmp = Bitmap.createBitmap(format.w, format.h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(st.bg)
-        val pad = 80f
-        val w = format.w - pad * 2
         fun paint(tf: Typeface, size: Float, color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = tf; textSize = size; this.color = color }
-        val accentBar = Paint().apply { color = st.accent }
-        c.drawRect(0f, 0f, format.w.toFloat(), 16f, accentBar)
 
-        var y = pad + 40f
-        // Título quebra em duas linhas se precisar.
-        val titleP = paint(st.sansBold, 76f, st.text)
-        for (line in wrap(tx.title, titleP, w, 2)) { y += 80f; c.drawText(line, pad, y, titleP) }
-        y += 56f
-        c.drawText(tx.period, pad, y, paint(st.sans, 34f, st.secondary))
-        y += 50f
+        // Fundo: quase preto no tom da página, manchas de luz e as gatas.
+        c.drawPaint(Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, 0f, H, mix(st.bg, android.graphics.Color.BLACK, 0.45f), mix(st.deep, android.graphics.Color.BLACK, 0.7f), android.graphics.Shader.TileMode.CLAMP)
+        })
+        c.blob(st.deep, 0.75f, W * 0.15f, H * 0.18f, W * 0.95f)
+        c.blob(st.tones[1], 0.55f, W * 0.95f, H * 0.5f, W * 0.9f)
+        c.blob(st.accent, 0.35f, W * 0.3f, H * 0.85f, W * 0.75f)
+        c.blob(android.graphics.Color.WHITE, 0.06f, W * 0.6f, H * 0.3f, W * 0.5f)
+        st.cat?.let { cat -> c.drawPaint(Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = catPattern(cat, 150); alpha = 14 }) }
 
-        val footerTop = format.h - pad - 40f
+        val pad = 64f
+        val w = W - pad * 2
+        // Cabeçalho: o ano enorme na cor de destaque, o título e o período.
+        var y = pad
+        val yearP = paint(st.display, if (format == RecapFormat.STORIES) 210f else 150f, st.accent)
+        y += yearP.textSize * 0.82f
+        c.drawText(tx.title.filter { it.isDigit() }.take(4).ifEmpty { tx.title }, pad - 6f, y, yearP)
+        val titleP = paint(st.sansBold, 50f, st.text)
+        for (line in wrap(tx.title, titleP, w, 2)) { y += 62f; c.drawText(line, pad, y, titleP) }
+        y += 44f
+        c.drawText(tx.period, pad, y, paint(st.sans, 30f, st.secondary))
+        y += 40f
+
+        val footer = H - pad
+        val gap = 12f
+        // Cada destaque vira uma fileira de blocos: (blocos, peso, altura mínima).
+        class Cell(val value: String, val label: String, val small: Boolean = false)
+        class Band(val h: RecapHighlight, val cells: List<Cell>, val weight: Float, val min: Float)
+        val bands = mutableListOf<Band>()
         val skipped = mutableListOf<RecapHighlight>()
-        val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = st.surface }
-
-        fun drawTiles(items: List<Pair<String, String>>, note: String?) {
-            val gap = 24f
-            val tw = (w - gap * (items.size - 1)) / items.size
-            items.forEachIndexed { i, (value, label) ->
+        val coverBand = if (covers.isEmpty()) 0f else (w - gap * 4) / 5f * 1.5f + 56f
+        for (h in picked) when (h) {
+            RecapHighlight.COMPLETED -> bands += Band(h, listOf(Cell(tx.completedAnime, tx.completedLabelA), Cell(tx.completedManga, tx.completedLabelM)), 1.3f, 190f)
+            RecapHighlight.UNITS -> listOfNotNull(tx.episodes?.let { Cell(it, tx.unitsLabelEp) }, tx.chapters?.let { Cell(it, tx.unitsLabelCh) }).takeIf { it.isNotEmpty() }?.let { bands += Band(h, it, 1f, 170f) }
+            RecapHighlight.TIME -> bands += Band(h, listOf(Cell(tx.hours!!, tx.hoursLabel + " · " + tx.estimate)), 1f, 170f)
+            RecapHighlight.GENRES -> bands += Band(h, listOf(Cell(tx.genres, tx.genresLabel, small = true)), 0.75f, 140f)
+            RecapHighlight.MONTH -> bands += Band(h, listOf(Cell(tx.month, tx.monthLabel, small = true)), 0.75f, 140f)
+            RecapHighlight.SCORE -> bands += Band(h, listOf(Cell(tx.score, tx.scoreLabel, small = true)), 0.75f, 140f)
+            RecapHighlight.BEST -> {}
+        }
+        // Mês e nota lado a lado quando os dois entram: aproveita a largura.
+        val m = bands.indexOfFirst { it.h == RecapHighlight.MONTH }; val sc = bands.indexOfFirst { it.h == RecapHighlight.SCORE }
+        if (m >= 0 && sc >= 0) { bands[m] = Band(RecapHighlight.MONTH, bands[m].cells + bands[sc].cells, 0.8f, 150f); bands.removeAt(sc) }
+        // Tira de baixo para cima o que não cabe no mínimo.
+        val room = footer - 70f - y - coverBand
+        while (bands.isNotEmpty() && bands.sumOf { it.min.toDouble() } + gap * (bands.size - 1) > room) { skipped += bands.removeAt(bands.lastIndex).h }
+        if (m >= 0 && sc >= 0 && RecapHighlight.MONTH in skipped) skipped += RecapHighlight.SCORE
+        val extra = room - (bands.sumOf { it.min.toDouble() }.toFloat() + gap * (bands.size - 1).coerceAtLeast(0))
+        val totalW = bands.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
+        var order = 0
+        for (band in bands) {
+            val bh = band.min + extra * band.weight / totalW
+            val tw = (w - gap * (band.cells.size - 1)) / band.cells.size
+            band.cells.forEachIndexed { i, cell ->
                 val x = pad + i * (tw + gap)
-                c.drawRoundRect(RectF(x, y, x + tw, y + 200f), 28f, 28f, box)
-                val vp = paint(st.mono, 84f, st.text)
-                while (vp.measureText(value) > tw - 48f && vp.textSize > 40f) vp.textSize -= 4f
-                c.drawText(value, x + 28f, y + 110f, vp)
-                c.drawText(ellipsize(label, paint(st.sans, 32f, st.secondary), tw - 48f), x + 28f, y + 168f, paint(st.sans, 32f, st.secondary))
+                val r = RectF(x, y, x + tw, y + bh)
+                val tone = st.tones[order++ % st.tones.size]
+                c.save(); c.clipRect(r)
+                c.drawRect(r, Paint().apply { color = android.graphics.Color.BLACK.alpha(0.42f) })
+                c.blob(tone, 0.6f, x + tw * (0.25f + 0.5f * (order % 2)), y + bh * 0.35f, maxOf(tw, bh) * 0.9f)
+                c.blob(st.accent, 0.16f, x + tw * 0.8f, y + bh * 0.9f, maxOf(tw, bh) * 0.6f)
+                c.restore()
+                c.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = android.graphics.Color.WHITE.alpha(0.09f) })
+                val vp = if (cell.small) paint(st.sansBold, 46f, st.text) else paint(st.light, minOf(bh * 0.55f, 150f), st.text)
+                while (vp.measureText(cell.value) > tw - 48f && vp.textSize > 34f) vp.textSize -= 4f
+                c.drawText(ellipsize(cell.value, vp, tw - 48f), x + 24f, y + 22f + vp.textSize * 0.9f, vp)
+                val lp = paint(st.sans, 30f, st.text)
+                c.drawText(ellipsize(cell.label.lowercase(I18n.locale), lp, tw - 48f), x + 24f, y + bh - 24f, lp)
             }
-            if (note != null) c.drawText(note, pad, y + 200f + 40f, paint(st.sans, 28f, st.accent))
+            y += bh + gap
         }
-
-        for (h in picked) {
-            val height = when (h) {
-                RecapHighlight.BEST -> if (covers.isEmpty()) 0f else 60f + w / 5f * 1.5f + 30f
-                RecapHighlight.TIME -> 260f
-                RecapHighlight.GENRES, RecapHighlight.MONTH, RecapHighlight.SCORE -> 130f
-                else -> 230f
-            }
-            if (height == 0f) continue
-            if (y + height > footerTop) { skipped += h; continue }
-            when (h) {
-                RecapHighlight.COMPLETED -> drawTiles(listOf(tx.completedAnime to tx.completedLabelA, tx.completedManga to tx.completedLabelM), null)
-                RecapHighlight.UNITS -> drawTiles(listOfNotNull(tx.episodes?.let { it to tx.unitsLabelEp }, tx.chapters?.let { it to tx.unitsLabelCh }), null)
-                RecapHighlight.TIME -> drawTiles(listOf(tx.hours!! to tx.hoursLabel), tx.estimate)
-                RecapHighlight.BEST -> {
-                    c.drawText(tx.bestLabel, pad, y + 40f, paint(st.sansBold, 38f, st.text))
-                    val gap = 18f
-                    val cw = (w - gap * 4) / 5f
-                    val ch = cw * 1.5f
-                    covers.forEachIndexed { i, (m, b) ->
-                        val x = pad + i * (cw + gap)
-                        val r = RectF(x, y + 64f, x + cw, y + 64f + ch)
-                        val clip = android.graphics.Path().apply { addRoundRect(r, 16f, 16f, android.graphics.Path.Direction.CW) }
-                        c.save(); c.clipPath(clip)
-                        if (b != null) {
-                            // Recorte central, como ContentScale.Crop.
-                            val scale = maxOf(r.width() / b.width, r.height() / b.height)
-                            val sw = r.width() / scale; val sh = r.height() / scale
-                            val src = android.graphics.Rect(((b.width - sw) / 2).toInt(), ((b.height - sh) / 2).toInt(), ((b.width + sw) / 2).toInt(), ((b.height + sh) / 2).toInt())
-                            c.drawBitmap(b, src, r, Paint(Paint.FILTER_BITMAP_FLAG))
-                        } else {
-                            // Capa que falhou: bloco na cor da obra com a inicial do título.
-                            val col = m.coverColor?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() } ?: st.surface
-                            c.drawRect(r, Paint().apply { color = col })
-                            val ip = paint(st.sansBold, cw * 0.5f, st.text).apply { textAlign = Paint.Align.CENTER }
-                            c.drawText(m.title(lang).take(1).uppercase(), r.centerX(), r.centerY() + ip.textSize / 3, ip)
-                        }
-                        c.restore()
-                        val badge = paint(st.mono, 30f, st.bg)
-                        c.drawRoundRect(RectF(x + 8f, y + 72f, x + 56f, y + 116f), 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = st.accent })
-                        c.drawText("${i + 1}", x + 22f, y + 105f, badge)
-                    }
+        if (covers.isNotEmpty()) {
+            c.drawText(tx.bestLabel.lowercase(I18n.locale), pad, y + 36f, paint(st.sans, 30f, st.secondary))
+            val cw = (w - gap * 4) / 5f
+            val ch = cw * 1.5f
+            covers.forEachIndexed { i, (md, b) ->
+                val x = pad + i * (cw + gap)
+                val r = RectF(x, y + 52f, x + cw, y + 52f + ch)
+                if (b != null) {
+                    val scale = maxOf(r.width() / b.width, r.height() / b.height)
+                    val sw = r.width() / scale; val sh = r.height() / scale
+                    val src = android.graphics.Rect(((b.width - sw) / 2).toInt(), ((b.height - sh) / 2).toInt(), ((b.width + sw) / 2).toInt(), ((b.height + sh) / 2).toInt())
+                    c.drawBitmap(b, src, r, Paint(Paint.FILTER_BITMAP_FLAG))
+                } else {
+                    val col = md.coverColor?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() } ?: st.tones[i % st.tones.size]
+                    c.drawRect(r, Paint().apply { color = col })
+                    val ip = paint(st.sansBold, cw * 0.5f, st.text).apply { textAlign = Paint.Align.CENTER }
+                    c.drawText(md.title(lang).take(1).uppercase(), r.centerX(), r.centerY() + ip.textSize / 3, ip)
                 }
-                RecapHighlight.GENRES -> line(c, pad, y, w, tx.genresLabel, tx.genres, st)
-                RecapHighlight.MONTH -> line(c, pad, y, w, tx.monthLabel, tx.month, st)
-                RecapHighlight.SCORE -> line(c, pad, y, w, tx.scoreLabel, tx.score, st)
+                // Número num quadradinho reto na cor de destaque, no canto de baixo.
+                val badge = RectF(x, r.bottom - 50f, x + 50f, r.bottom)
+                c.drawRect(badge, Paint().apply { color = st.accent })
+                c.drawText("${i + 1}", badge.centerX(), badge.bottom - 13f, paint(st.sansBold, 32f, st.bg).apply { textAlign = Paint.Align.CENTER })
             }
-            y += height
         }
-        val fp = paint(st.sansBold, 40f, st.accent)
-        c.drawText(tx.footer, pad, format.h - pad, fp)
+        // Rodapé: o nome do app e a gata.
+        val fp = paint(st.display, 44f, st.accent)
+        c.drawText(tx.footer, pad, footer, fp)
+        st.cat?.let { cat ->
+            val s = 44
+            val x = (pad + fp.measureText(tx.footer) + 14f).toInt()
+            c.drawBitmap(cat, null, android.graphics.Rect(x, (footer - s + 4).toInt(), x + s, (footer + 4).toInt()), Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(st.accent, android.graphics.PorterDuff.Mode.SRC_IN) })
+        }
         RenderedCard(bmp, skipped, covers.count { it.second == null })
     }
 }
