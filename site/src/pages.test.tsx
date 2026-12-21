@@ -29,6 +29,9 @@ describe('pages', () => {
     await userEvent.click(screen.getAllByRole('link', { name: 'Sobre nós' })[0])
     expect(window.location.pathname).toBe('/sobre')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sobre nós')
+    const photo = screen.getByRole('img', { name: 'Foto de Vicente Pilonetto' })
+    expect(photo).toHaveAttribute('src', 'https://github.com/Vicente-PIlonetto.png?size=192')
+    expect(photo.closest('a')).toHaveAttribute('href', 'https://github.com/Vicente-PIlonetto')
   })
 
   it('has cookie and terms pages', () => {
