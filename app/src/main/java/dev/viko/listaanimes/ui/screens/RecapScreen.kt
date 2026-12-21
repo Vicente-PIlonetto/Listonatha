@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -58,6 +59,7 @@ import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.RecapResult
 import dev.viko.listaanimes.domain.Media
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
@@ -223,8 +225,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
     fun go(i: Int) = scope.launch { if (still) pager.scrollToPage(i) else pager.animateScrollToPage(i) }
     BackHandler(enabled = pager.currentPage > 0) { go(pager.currentPage - 1) }
     // Fundo: gradiente da página, misturado com a vizinha enquanto arrasta, e formas grandes que andam com o arrasto.
+    // Fundo fluido: as formas andam sozinhas o tempo todo (o tempo é lido só no desenho, sem recompor a tela).
+    val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "recap-fluid")
+    val time = clock.animateFloat(
+        0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "recap-time",
+    )
     androidx.compose.runtime.DisposableEffect(pager, pages) {
-        onBackdrop { drawRecapBackdrop(pages.map { lookOf(it) }, pager.currentPage + pager.currentPageOffsetFraction) }
+        onBackdrop { drawRecapBackdrop(pages.map { lookOf(it) }, pager.currentPage + pager.currentPageOffsetFraction, if (still) 0f else time.value) }
         onDispose { onBackdrop(null) }
     }
     RecapColors(lookOf(pages[pager.currentPage])) {
@@ -238,7 +247,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
     if (st.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), color = p.accent)
     st.refreshError?.let { dev.viko.listaanimes.ui.components.MessageBar(it, t("Tentar de novo")) { vm.load(refresh = true) } }
 
-    HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { pages[it].name }) { i ->
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+    // As capas do seu ano passando atrás, em colunas inclinadas.
+    CoverDrift(data.covers, still, Modifier.fillMaxSize())
+    HorizontalPager(pager, Modifier.fillMaxSize(), key = { pages[it].name }) { i ->
         val page = pages[i]
         // Anima só na primeira vez que a página aparece, e só se o sistema não pediu menos movimento.
         val animate = !still && i !in vm.played
@@ -269,6 +281,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
             }
         }
         }
+    }
     }
     if (pages.size > 1) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { go(pager.currentPage - 1) }, enabled = pager.currentPage > 0) {
@@ -321,7 +334,7 @@ private fun RecapColors(look: RecapLook, content: @Composable () -> Unit) {
     ) { MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content) }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(looks: List<RecapLook>, pos: Float) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(looks: List<RecapLook>, pos: Float, time: Float) {
     val i = pos.toInt().coerceIn(0, looks.lastIndex)
     val f = (pos - i).coerceIn(0f, 1f)
     val a = looks[i]
@@ -333,8 +346,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(l
     // Formas grandes e chapadas: mudam de lugar a cada página e escorregam junto com o dedo.
     val w = size.width; val h = size.height
     val phase = pos * 1.7f
-    drawCircle(pop.copy(alpha = 0.16f), radius = w * 0.55f, center = androidx.compose.ui.geometry.Offset(w * (1.05f - 0.35f * kotlin.math.sin(phase)), h * (0.12f + 0.05f * kotlin.math.cos(phase))))
-    drawCircle(Color.White.copy(alpha = 0.06f), radius = w * 0.42f, center = androidx.compose.ui.geometry.Offset(w * (-0.1f + 0.3f * kotlin.math.cos(phase * 0.8f)), h * 0.88f))
+    // Manchas grandes e suaves (gradiente radial) que giram devagar: o "líquido" atrás das páginas.
+    fun blob(color: Color, r: Float, cx: Float, cy: Float) = drawCircle(
+        androidx.compose.ui.graphics.Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = androidx.compose.ui.geometry.Offset(cx, cy), radius = r),
+        radius = r, center = androidx.compose.ui.geometry.Offset(cx, cy),
+    )
+    blob(pop.copy(alpha = 0.38f), w * 0.85f, w * (0.9f - 0.3f * kotlin.math.sin(phase + time)), h * (0.18f + 0.08f * kotlin.math.cos(time * 2)))
+    blob(bottom.copy(alpha = 0.9f), w * 0.9f, w * (0.1f + 0.25f * kotlin.math.cos(phase * 0.8f + time)), h * (0.75f + 0.08f * kotlin.math.sin(time)))
+    blob(Color.White.copy(alpha = 0.10f), w * 0.5f, w * (0.5f + 0.35f * kotlin.math.sin(time * 3 + 1f)), h * (0.5f + 0.2f * kotlin.math.cos(time * 2 + phase)))
     drawCircle(
         pop.copy(alpha = 0.35f), radius = w * 0.22f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6.dp.toPx()),
         center = androidx.compose.ui.geometry.Offset(w * (0.15f + 0.6f * ((pos * 0.37f) % 1f)), h * 0.62f),
@@ -342,6 +361,48 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(l
 }
 
 private val Display = dev.viko.listaanimes.ui.components.Wordmark
+
+/**
+ * Fundo de capas: três colunas inclinadas que sobem e descem devagar, em sentidos alternados, bem apagadas
+ * para o texto continuar legível. Sem capas (ou com menos movimento), as colunas ficam paradas.
+ */
+@Composable
+private fun CoverDrift(covers: List<String>, still: Boolean, modifier: Modifier = Modifier) {
+    if (covers.size < 3) return
+    val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "drift")
+    val t = clock.animateFloat(
+        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(40000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "drift-t",
+    )
+    val columns = remember(covers) { (0 until 3).map { c -> List(10) { i -> covers[(c * 7 + i * 3) % covers.size] } } }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.clipToBounds()) {
+        val colW = maxWidth / 2.6f
+        val cardH = colW * 1.45f
+        val strip = with(density) { ((cardH + 10.dp) * 5).toPx() }
+        Row(
+            Modifier.fillMaxSize().graphicsLayer { rotationZ = -14f; scaleX = 1.5f; scaleY = 1.5f; alpha = 0.22f },
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        ) {
+            columns.forEachIndexed { c, list ->
+                Column(
+                    Modifier.width(colW).graphicsLayer {
+                        val dir = if (c % 2 == 0) -1f else 1f
+                        translationY = if (still) 0f else dir * strip * ((t.value + c * 0.33f) % 1f) - strip / 2f
+                    },
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    list.forEach { u ->
+                        coil3.compose.AsyncImage(
+                            u, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(cardH).clip(RoundedCornerShape(10.dp)),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ProgressSegments(count: Int, current: Int, offset: Float) {

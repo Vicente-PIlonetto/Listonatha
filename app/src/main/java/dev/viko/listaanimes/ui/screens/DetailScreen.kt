@@ -192,6 +192,14 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     }
     val entry = entryRow?.entry
     val special = entryRow?.special?.position
+    // Link ou tela guardada de uma obra 18+ com o 18+ desligado (e fora da sua lista): não abre.
+    if (media.isAdult && !LocalSettings.current.showAdult && entry == null) {
+        Column(Modifier.fillMaxSize().background(p.background)) {
+            dev.viko.listaanimes.ui.components.TopBar("", onBack = nav::back)
+            dev.viko.listaanimes.ui.components.EmptyState(t("Esta obra é 18+. Ligue \"Mostrar conteúdo 18+\" nas configurações para ver."))
+        }
+        return
+    }
     val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(media.coverColor)
     val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(media.coverColor) { reveal.animateTo(1f, androidx.compose.animation.core.tween(700)) }
@@ -270,7 +278,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                 }
             }
             if (d.characters.isNotEmpty()) item {
-                SectionHeader(t("Personagens"))
+                SectionHeader(t("Personagens"), action = t("ver todos"), onAction = { nav.cast(media.id, media.title(s.titleLanguage)) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(d.characters) { ch ->
                         Column(Modifier.width(72.dp).clip(RoundedCornerShape(6.dp)).pressable(onClick = { if (ch.id > 0) nav.character(ch.id) })) {
@@ -278,6 +286,20 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                                 modifier = Modifier.size(72.dp, 96.dp).clip(RoundedCornerShape(4.dp)).background(p.surfaceAlt))
                             Text(ch.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                             ch.role?.let { Text(if (it == "MAIN") dev.viko.listaanimes.i18n.tc("role", "Principal") else if (it == "SUPPORTING") t("Secundário") else t("Figurante"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary) }
+                        }
+                    }
+                }
+            }
+            // Staff (#64): quem fez a obra; tocar abre a página da pessoa.
+            if (d.staff.any { it.id > 0 }) item {
+                SectionHeader(t("Staff"))
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(d.staff.filter { it.id > 0 }.distinctBy { it.id }) { st ->
+                        Column(Modifier.width(76.dp).clip(RoundedCornerShape(6.dp)).pressable(onClick = { nav.staff(st.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(st.image, null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
+                            Text(st.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                            Text(d.staff.filter { it.id == st.id }.joinToString(", ") { dev.viko.listaanimes.domain.StaffRoles.baseRole(it.role) }, style = MaterialTheme.typography.labelSmall, color = p.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
                 }
@@ -651,7 +673,7 @@ private fun Synopsis(text: String) {
  */
 @Composable
 private fun ExternalAppRow(
-    icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: String?, letter: String,
+    icon: androidx.compose.ui.graphics.ImageBitmap?, iconUrl: Any?, letter: String,
     name: String, detail: String?, action: String, bold: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null,
 ) {
     val p = AppTheme.palette
@@ -723,7 +745,15 @@ private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (Stre
 private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes.domain.Connector>) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val mine = connectors.filter { it.appliesTo(media.kind) }
+    val st = LocalSettings.current
+    val mine = connectors.filter { it.appliesTo(media, dev.viko.listaanimes.domain.AdultMode.tabOn(st.showAdult, st.hentaiTab)) }
+    val cc = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val curation by cc.curation.curation.collectAsStateWithLifecycle(null)
+    val account by cc.settings.viewerId.collectAsStateWithLifecycle(null)
+    fun imageOf(name: String): java.io.File? {
+        val f = curation?.customListCovers?.get(dev.viko.listaanimes.domain.CurationRules.connectorKey(name))?.galleryFile ?: return null
+        return account?.let { cc.curation.coverFile(it, f) }?.takeIf { it.exists() }
+    }
     if (mine.isEmpty()) return
     val names = remember(media.id) { dev.viko.listaanimes.domain.Connectors.candidates(media.titleRomaji, media.titleEnglish, media.synonyms) }
     if (names.isEmpty()) return
@@ -739,7 +769,7 @@ private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes
     RowsCard(mine) { k ->
         Box {
             ExternalAppRow(
-                icon = null, iconUrl = null, letter = k.name.take(1).uppercase(),
+                icon = null, iconUrl = imageOf(k.name), letter = k.name.take(1).uppercase(),
                 name = t("Abrir em {0}", k.name),
                 detail = if (busy == k.name) t("Procurando o nome que o site usa…") else t("Busca por \"{0}\"", hits[k.name] ?: names.first()),
                 action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,

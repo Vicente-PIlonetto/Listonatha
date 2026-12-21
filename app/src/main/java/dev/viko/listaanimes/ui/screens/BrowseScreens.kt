@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -502,6 +503,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
             when (kind) {
                 SearchKind.CHARACTER -> nav.character(h.id)
                 SearchKind.STUDIO -> nav.studio(h.id)
+                SearchKind.STAFF -> nav.staff(h.id)
                 else -> h.url?.let { u -> runCatching { uri.openUri(u) } }
             }
         }
@@ -544,7 +546,10 @@ private fun SearchFilterSheet(
             }
             FilterLabel(t("Ordenar por"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                dev.viko.listaanimes.domain.SearchSort.entries.forEach { o -> Pill(o.label, filters.sort == o, { onChange(filters.copy(sort = o)) }) }
+                // Seta para baixo: decrescente (mais popular, maior nota, mais recente primeiro). Relevância não tem sentido.
+                dev.viko.listaanimes.domain.SearchSort.entries.forEach { o ->
+                    Pill(o.label, filters.sort == o, { onChange(filters.copy(sort = o)) }, icon = if (o.key != null) androidx.compose.material.icons.Icons.Filled.ArrowDownward else null)
+                }
             }
             FilterLabel(t("Formato"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -76,6 +76,7 @@
                 <data android:pathPrefix="/anime/" />
                 <data android:pathPrefix="/manga/" />
                 <data android:pathPrefix="/character/" />
+                <data android:pathPrefix="/staff/" />
                 <data android:pathPrefix="/studio/" />
                 <data android:pathPrefix="/user/" />
                 <data android:pathPrefix="/activity/" />

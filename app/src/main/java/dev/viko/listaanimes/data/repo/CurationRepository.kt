@@ -75,6 +75,30 @@ class CurationRepository(
         dropFile(old, cover)
     }
 
+    suspend fun setConnectorImage(name: String, cover: ListCover?) = setCover(CurationRules.connectorKey(name), cover)
+
+    /** Conector renomeado ou apagado: a imagem segue o nome novo ou sai junto. */
+    suspend fun moveConnectorImage(old: String, new: String?) {
+        if (new != null && old.equals(new, true)) return
+        val from = CurationRules.connectorKey(old)
+        var dropped: ListCover? = null
+        settings.editCuration { c ->
+            val cover = c.customListCovers[from] ?: return@editCuration c
+            if (new == null) dropped = cover
+            c.copy(customListCovers = (c.customListCovers - from) + (new?.let { mapOf(CurationRules.connectorKey(it) to cover) } ?: emptyMap()))
+        }
+        dropFile(dropped, null)
+    }
+
+    private suspend fun setCover(key: String, cover: ListCover?) {
+        var old: ListCover? = null
+        settings.editCuration { c ->
+            old = c.customListCovers[key]
+            c.copy(customListCovers = if (cover == null) c.customListCovers - key else c.customListCovers + (key to cover))
+        }
+        dropFile(old, cover)
+    }
+
     /** Lista personalizada renomeada ou apagada no app: a capa segue o nome novo ou sai junto. */
     suspend fun moveCustomListCover(kind: MediaKind, old: String, new: String?) {
         val from = CurationRules.customListKey(kind, old)

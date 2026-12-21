@@ -63,6 +63,9 @@ object CurationRules {
 
     fun customListKey(kind: MediaKind, name: String) = "${kind.name}:$name"
 
+    /** Imagem de um conector personalizado (#151): fica no mesmo mapa das capas, por conta, e vai no backup. */
+    fun connectorKey(name: String) = "CONNECTOR:${name.lowercase()}"
+
     fun create(c: Curation, id: String, title: String, description: String, now: Long): Curation =
         c.copy(lists = c.lists + CuratedList(id, title.trim().take(TITLE_MAX), description.trim().take(DESCRIPTION_MAX), createdAt = now, updatedAt = now))
 

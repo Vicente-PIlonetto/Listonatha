@@ -149,6 +149,18 @@ fun ContentSection() {
     Group(t("Conteúdo adulto")) {
         ToggleRow(t("Mostrar conteúdo 18+"), t("Em buscas, Descobrir e recomendações."), s.showAdult) { v -> scope.launch { c.settings.setShowAdult(v) } }
         ToggleRow(t("Desfocar capas 18+"), t("Capas e banners de obras adultas ficam desfocados."), s.blurAdult) { v -> scope.launch { c.settings.setBlurAdult(v) } }
+        if (s.showAdult) {
+            ToggleRow(t("Aba Hentai"), t("As obras adultas saem do Início, do Descobrir e das buscas e ficam numa aba própria. Desligar não apaga nada da lista."), s.hentaiTab) { v -> scope.launch { c.settings.setHentaiTab(v) } }
+            ToggleRow(t("18+ nas listas de outras pessoas"), t("Mostra as obras adultas quando você abre a lista de alguém no app."), s.othersAdult) { v -> scope.launch { c.settings.setOthersAdult(v) } }
+        }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        ToggleRow(t("Meus títulos 18+ privados"), t("Marca suas obras adultas como privadas no AniList: somem do seu perfil para todo mundo, no site e em outros apps. As novas já entram privadas."), s.adultPrivate) { v ->
+            scope.launch {
+                c.settings.setAdultPrivate(v)
+                val n = c.lists.setAdultPrivate(v)
+                android.widget.Toast.makeText(ctx, if (v) t("{0} obras marcadas como privadas", n) else t("{0} obras voltaram a ser públicas", n), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     Group(t("Gêneros e tags bloqueados")) {
         val blocked = (s.blockedGenres.map { it to true } + s.blockedTags.map { it to false }).sortedBy { it.first }

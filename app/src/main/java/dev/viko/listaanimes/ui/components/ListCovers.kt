@@ -72,7 +72,10 @@ fun ListCoverImage(cover: ListCover?, modifier: Modifier = Modifier, fallback: @
  * obra da lista. [onPick] recebe null para remover. A foto recortada vai para a pasta da conta ativa.
  */
 @Composable
-fun ListCoverPicker(title: String, choices: List<CoverChoice>, hasCover: Boolean, onPick: (ListCover?) -> Unit, onDismiss: () -> Unit) {
+fun ListCoverPicker(
+    title: String, choices: List<CoverChoice>, hasCover: Boolean, onPick: (ListCover?) -> Unit, onDismiss: () -> Unit,
+    aspect: Float = 1.6f, outWidth: Int = 1200, hint: String? = null,
+) {
     val c = LocalContainer.current
     val p = AppTheme.palette
     val scope = rememberCoroutineScope()
@@ -83,7 +86,7 @@ fun ListCoverPicker(title: String, choices: List<CoverChoice>, hasCover: Boolean
     }
     crop?.let { u ->
         val f = target!!
-        ImageCropDialog(u, aspect = 1.6f, outWidth = 1200, target = f) { ok ->
+        ImageCropDialog(u, aspect = aspect, outWidth = outWidth, target = f) { ok ->
             crop = null
             if (ok) { onPick(ListCover(galleryFile = f.name)); onDismiss() } else f.delete()
         }
@@ -99,7 +102,8 @@ fun ListCoverPicker(title: String, choices: List<CoverChoice>, hasCover: Boolean
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                     if (hasCover) LinkRow(t("Remover capa"), icon = Icons.Outlined.Delete) { onPick(null); onDismiss() }
-                    Text(
+                    if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 8.dp))
+                    else Text(
                         if (choices.isEmpty()) t("Adicione obras à lista para usar a capa ou o banner de uma delas.")
                         else t("Ou use a capa ou o banner de uma obra da lista:"),
                         style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 8.dp),

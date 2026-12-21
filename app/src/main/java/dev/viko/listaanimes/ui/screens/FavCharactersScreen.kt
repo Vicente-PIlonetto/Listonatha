@@ -98,7 +98,7 @@ fun FavMediaScreen(nav: Nav, userId: Int, anime: Boolean) {
     val error by vm.error.collectAsStateWithLifecycle()
     val st = dev.viko.listaanimes.ui.components.LocalSettings.current
     // Respeita 18+ e gêneros bloqueados, como nas fileiras.
-    val shown = items.filter { m -> (st.showAdult || !m.isAdult) && m.genres.none { it in st.blockedGenres } }
+    val shown = items.filter { m -> dev.viko.listaanimes.domain.AdultMode.inRegular(m, st.showAdult, st.hentaiTab) && m.genres.none { it in st.blockedGenres } }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val grid = rememberLazyGridState()
     val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 } }

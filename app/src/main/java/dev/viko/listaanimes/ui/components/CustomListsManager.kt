@@ -372,8 +372,11 @@ fun CustomListMembers(kind: MediaKind, name: String, onDismiss: () -> Unit) {
  * Tocar abre a escolha de obras; "Nova lista" e "gerenciar" abrem o gerenciador.
  */
 @Composable
-fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia>, profile: dev.viko.listaanimes.data.repo.Profile?) {
+fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia>, profile: dev.viko.listaanimes.data.repo.Profile?, nav: dev.viko.listaanimes.ui.nav.Nav? = null) {
     val p = AppTheme.palette
+    val c = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    var creating by remember { mutableStateOf(false) }
     val lists = profile?.animeCustomLists.orEmpty().map { MediaKind.ANIME to it } + profile?.mangaCustomLists.orEmpty().map { MediaKind.MANGA to it }
     var manage by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Pair<MediaKind, String>?>(null) }
@@ -382,7 +385,9 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
         entries.flatMap { e -> e.entry.customLists.orEmpty().map { (e.entry.kind to it) to e } }.groupBy({ it.first }, { it.second })
     }
 
-    SectionHeader(t("Listas personalizadas"), lists.size.takeIf { it > 0 }, action = t("gerenciar"), onAction = { manage = true })
+    // Listas do AniList e de curadoria juntas (a curadoria é só uma marcação na hora de criar).
+    val curated = if (nav == null) emptyList() else curation?.lists.orEmpty()
+    SectionHeader(t("Listas"), (lists.size + curated.size).takeIf { it > 0 }, action = t("gerenciar"), onAction = { manage = true })
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
@@ -411,10 +416,23 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
                 )
             }
         }
+        items(curated.size, key = { "cur-" + curated[it].id }) { i ->
+            val l = curated[i]
+            Column(
+                Modifier.width(150.dp).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                    .pressable({ nav?.curated(l.id) }).padding(12.dp),
+            ) {
+                ListCoverImage(l.cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))) {
+                    CoverMosaic(l.items.map { it.cover }, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)))
+                }
+                Text(l.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                Text(t("Curadoria · {0} obras", l.items.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+            }
+        }
         item(key = "new") {
             Column(
-                Modifier.width(150.dp).height(if (lists.isEmpty()) 96.dp else 128.dp).clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, p.divider, RoundedCornerShape(16.dp)).pressable({ manage = true }).padding(12.dp),
+                Modifier.width(150.dp).height(if (lists.isEmpty() && curated.isEmpty()) 96.dp else 128.dp).clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, p.divider, RoundedCornerShape(16.dp)).pressable({ if (nav != null) creating = true else manage = true }).padding(12.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -423,10 +441,76 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
             }
         }
     }
-    if (lists.isEmpty()) Text(
-        t("Agrupe obras do seu jeito: \"Rever\", \"Favoritos da infância\"... Elas ficam no seu AniList."),
+    if (lists.isEmpty() && curated.isEmpty()) Text(
+        t("Agrupe obras do seu jeito, como \"Rever\". Listas do AniList aparecem lá também; as de curadoria ficam só neste aparelho."),
         style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
     )
     if (manage) CustomListsManager(MediaKind.ANIME, switchKind = true, onDismiss = { manage = false })
+    if (creating) NewListDialog(
+        onDismiss = { creating = false },
+        onAniList = { kind, name ->
+            scope.launch {
+                val names = (if (kind == MediaKind.ANIME) profile?.animeCustomLists else profile?.mangaCustomLists).orEmpty()
+                runCatching { c.lists.setCustomListNames(kind, (names + name).distinct()) }
+            }
+        },
+        onCurated = { title, desc, ranked ->
+            scope.launch {
+                val id = c.curation.create(title, desc)
+                if (ranked) c.curation.edit(id) { it.copy(ranked = true) }
+                nav?.curated(id)
+            }
+        },
+    )
     open?.let { (k, n) -> CustomListMembers(k, n, onDismiss = { open = null }) }
+}
+
+
+/**
+ * "Nova lista" da aba Você: o mesmo diálogo para os dois tipos. Com "Lista de curadoria" desligado, cria a lista
+ * no AniList (anime ou mangá); ligado, cria a de curadoria (descrição e ranking), que fica no aparelho.
+ */
+@Composable
+fun NewListDialog(onDismiss: () -> Unit, onAniList: (MediaKind, String) -> Unit, onCurated: (String, String, Boolean) -> Unit) {
+    val p = AppTheme.palette
+    var name by remember { mutableStateOf("") }
+    var curated by remember { mutableStateOf(false) }
+    var kind by remember { mutableStateOf(MediaKind.ANIME) }
+    var desc by remember { mutableStateOf("") }
+    var ranked by remember { mutableStateOf(false) }
+    val max = if (curated) dev.viko.listaanimes.domain.CurationRules.TITLE_MAX else CustomLists.MAX_NAME
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Nova lista")) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(name, { name = it.take(max) }, singleLine = true, label = { Text(t("Nome da lista")) }, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().clickable { curated = !curated }, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("Lista de curadoria"), style = MaterialTheme.typography.bodyLarge)
+                        Text(t("Fica só neste aparelho. Tem descrição, ordem e nota em cada obra."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    }
+                    androidx.compose.material3.Switch(curated, { curated = it })
+                }
+                if (curated) {
+                    OutlinedTextField(
+                        desc, { desc = it.take(dev.viko.listaanimes.domain.CurationRules.DESCRIPTION_MAX) }, label = { Text(t("Descrição")) },
+                        minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.fillMaxWidth().clickable { ranked = !ranked }, verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Ranking"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(ranked, { ranked = it })
+                    }
+                } else Segmented(listOf(t("Anime"), t("Mangá")), kind.ordinal, { kind = MediaKind.entries[it] })
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                if (curated) onCurated(name.trim(), desc, ranked) else onAniList(kind, name.trim())
+                onDismiss()
+            }) { Text(t("Criar")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
+        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+    )
 }

@@ -145,6 +145,8 @@ class Nav(private val c: NavHostController) {
     fun genres(kind: MediaKind, genre: String? = null, tag: String? = null) =
         c.navigate("genres/${kind.name}?genre=${Uri.encode(genre.orEmpty())}&tag=${Uri.encode(tag.orEmpty())}")
     fun character(id: Int) = c.navigate("character/$id")
+    fun staff(id: Int) = c.navigate("staff/$id")
+    fun cast(mediaId: Int, title: String) = c.navigate("cast/$mediaId?t=${Uri.encode(title)}")
     fun favCharacters(userId: Int) = c.navigate("favChars/$userId")
     fun favMedia(userId: Int, anime: Boolean) = c.navigate("favMedia/$userId/$anime")
     fun studio(id: Int) = c.navigate("studio/$id")
@@ -283,6 +285,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
             null -> return@LaunchedEffect
             is dev.viko.listaanimes.domain.AppLink.Media -> nav.detail(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Character -> nav.character(openLink.id)
+            is dev.viko.listaanimes.domain.AppLink.Staff -> nav.staff(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Studio -> nav.studio(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Activity -> nav.activity(openLink.id)
             is dev.viko.listaanimes.domain.AppLink.Thread -> nav.thread(openLink.id)
@@ -571,6 +574,12 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     }
     screen("favChars/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.FavCharactersScreen(nav, it.arguments!!.getInt("userId"))
+    }
+    screen("staff/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+        dev.viko.listaanimes.ui.screens.StaffScreen(nav, it.arguments!!.getInt("id"))
+    }
+    screen("cast/{id}?t={t}", listOf(navArgument("id") { type = NavType.IntType }, navArgument("t") { type = NavType.StringType; defaultValue = "" })) {
+        dev.viko.listaanimes.ui.screens.CastScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("t").orEmpty())
     }
     screen("character/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.CharacterScreen(nav, it.arguments!!.getInt("id"))

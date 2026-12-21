@@ -23,6 +23,8 @@ data class RecapResult(
     val dataUntil: LocalDate,
     /** O histórico cobre o ano inteiro (senão episódios e tempo ficam indisponíveis). */
     val historyComplete: Boolean,
+    /** Capas das obras que você terminou ou acompanhou no ano (sem 18+), para o fundo da Retrospectiva. */
+    val covers: List<String> = emptyList(),
 )
 
 /**
@@ -64,6 +66,9 @@ class RecapRepository(
 
         val updatedAt = listOfNotNull(lastListSync().takeIf { it > 0 }, history.lastUpdated()).minOrNull()
         val updated = updatedAt?.let { Instant.ofEpochSecond(it).atZone(z).toLocalDate() } ?: today()
-        return RecapResult(account, recap, media, RecapPeriod.dataUntil(year, updated), coverage.complete)
+        val touched = activities.map { it.mediaId }.toSet()
+        val covers = rows.filter { r -> r.entry.completedAt.year == year || r.entry.mediaId in touched }
+            .mapNotNull { r -> r.media?.takeIf { !it.isAdult }?.let { it.coverLarge ?: it.coverMedium } }.distinct()
+        return RecapResult(account, recap, media, RecapPeriod.dataUntil(year, updated), coverage.complete, covers)
     }
 }

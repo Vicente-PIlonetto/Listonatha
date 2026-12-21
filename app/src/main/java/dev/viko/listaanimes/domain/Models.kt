@@ -99,6 +99,8 @@ data class Media(
     /** Epoch em segundos. */
     val nextAiringAt: Long? = null,
     val startYear: Int? = null,
+    /** Estreia (anime) ou primeira publicação (mangá) como aaaammdd; partes desconhecidas ficam 0. Null até a próxima sincronização. */
+    val startDate: Int? = null,
     val updatedLocally: Long = 0,
     /** Marcada como adulta (18+) no AniList. */
     @androidx.room.ColumnInfo(defaultValue = "0") val isAdult: Boolean = false,

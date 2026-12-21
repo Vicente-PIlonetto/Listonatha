@@ -71,6 +71,8 @@ data class BrowseParams(
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val hideOnList: Boolean = false,
+    /** Só obras adultas (aba Hentai). Sem a aba ligada, não traz nada adulto. */
+    val adultOnly: Boolean = false,
 )
 
 data class BrowsePage(val items: List<Media>, val hasNext: Boolean)
@@ -97,11 +99,16 @@ class MediaRepository(
     /** Filtros de conteúdo das configurações: 18+ e gêneros/tags bloqueados. */
     private data class ContentFilter(val adult: Optional<Boolean?>, val genreNotIn: Optional<List<String?>?>, val tagNotIn: Optional<List<String?>?>)
 
-    private suspend fun contentFilter(): ContentFilter {
+    private suspend fun contentFilter(adultOnly: Boolean = false): ContentFilter {
         val s = settings.current()
+        val regular = dev.viko.listaanimes.domain.AdultMode.regularFilter(s.showAdult, s.hentaiTab)
         return ContentFilter(
-            // Sem filtro de 18+ quando a pessoa permite; senão só obras não adultas.
-            adult = if (s.showAdult) Optional.Absent else Optional.present(false),
+            // Aba Hentai: só adultas (e só com ela ligada). Fora dela: sem filtro com o 18+ ligado e a aba desligada; senão só não adultas.
+            adult = when {
+                adultOnly -> Optional.present(dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab))
+                regular == null -> Optional.Absent
+                else -> Optional.present(regular)
+            },
             genreNotIn = if (s.blockedGenres.isEmpty()) Optional.Absent else Optional.present(s.blockedGenres.toList()),
             tagNotIn = if (s.blockedTags.isEmpty()) Optional.Absent else Optional.present(s.blockedTags.toList()),
         )
@@ -110,7 +117,7 @@ class MediaRepository(
     /** Aplica os bloqueios a listas que não passam pelo filtro do servidor (recomendações, relações). */
     suspend fun allowed(items: List<Media>): List<Media> {
         val s = settings.current()
-        return items.filter { m -> (s.showAdult || !m.isAdult) && m.genres.none { it in s.blockedGenres } }
+        return items.filter { m -> dev.viko.listaanimes.domain.AdultMode.inRegular(m, s.showAdult, s.hentaiTab) && m.genres.none { it in s.blockedGenres } }
     }
 
     // ---------- Detalhe ----------
@@ -131,7 +138,7 @@ class MediaRepository(
             studioRefs = m.studios?.edges.orEmpty().filterNotNull().filter { it.isMain }.mapNotNull { e -> e.node?.let { StudioRef(it.id, it.name) } },
             staff = m.staff?.edges.orEmpty().filterNotNull().mapNotNull { e ->
                 val n = e.node?.name?.full ?: return@mapNotNull null
-                StaffCredit(n, e.role.orEmpty())
+                StaffCredit(n, e.role.orEmpty(), e.node.id, e.node.image?.medium)
             },
             tags = m.tags.orEmpty().filterNotNull().map {
                 TagRef(it.name, it.rank ?: 0, it.isMediaSpoiler == true || it.isGeneralSpoiler == true)
@@ -218,7 +225,7 @@ class MediaRepository(
 
     suspend fun browse(p: BrowseParams, page: Int): BrowsePage {
         val st = settings.current()
-        val key = "$p|$page|${st.showAdult}|${st.blockedGenres}|${st.blockedTags}"
+        val key = "$p|$page|${st.showAdult}|${st.hentaiTab}|${st.blockedGenres}|${st.blockedTags}"
         synchronized(browseCache) { browseCache[key] }?.let { (at, cached) -> if (now() - at < 600) return cached }
         val fresh = browseRemote(p, page)
         synchronized(browseCache) { browseCache[key] = now() to fresh }
@@ -226,7 +233,9 @@ class MediaRepository(
     }
 
     private suspend fun browseRemote(p: BrowseParams, page: Int): BrowsePage {
-        val f = contentFilter()
+        val f = contentFilter(p.adultOnly)
+        // Aba Hentai pedida com ela desligada (tela em cache, link): não busca nada.
+        if (p.adultOnly && (f.adult as? Optional.Present)?.value != true) return BrowsePage(emptyList(), false)
         val d = api.run(api.apollo.query(BrowseQuery(
             adult = f.adult, genreNotIn = f.genreNotIn, tagNotIn = f.tagNotIn,
             page = page,
@@ -279,10 +288,63 @@ class MediaRepository(
             appearances = c.media?.edges.orEmpty().mapNotNull { e ->
                 val m = e?.node?.mediaCore?.toMedia() ?: return@mapNotNull null
                 val va = e.voiceActors.orEmpty().firstOrNull()
-                CharacterAppearance(m, e.characterRole?.rawValue, va?.name?.full, va?.image?.medium)
+                CharacterAppearance(m, e.characterRole?.rawValue, va?.name?.full, va?.image?.medium, va?.id ?: 0)
             }.distinctBy { it.media.id },
             isFavourite = c.isFavourite,
         )
+    }
+
+    private fun dateText(y: Int?, m: Int?, d: Int?): String? = when {
+        d != null && m != null -> t("{0} de {1}", d, java.time.Month.of(m.coerceIn(1, 12)).getDisplayName(java.time.format.TextStyle.SHORT, dev.viko.listaanimes.i18n.I18n.locale)) + (y?.let { t(" de {0}", it) } ?: "")
+        y != null -> "$y"
+        else -> null
+    }
+
+    suspend fun staff(id: Int): StaffInfo {
+        val s = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StaffDetailQuery(id))).Staff
+            ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Pessoa não encontrada"))
+        val years = s.yearsActive.orEmpty().filterNotNull()
+        return StaffInfo(
+            id = s.id, name = s.name?.full.orEmpty(), native = s.name?.native, alternative = s.name?.alternative.orEmpty().filterNotNull().filter { it.isNotBlank() },
+            image = s.image?.large, description = s.description.orEmpty(), occupations = s.primaryOccupations.orEmpty().filterNotNull(),
+            gender = s.gender, age = s.age,
+            birthday = s.dateOfBirth?.let { dateText(it.year, it.month, it.day) }, death = s.dateOfDeath?.let { dateText(it.year, it.month, it.day) },
+            yearsActive = when (years.size) { 0 -> null; 1 -> t("{0} até hoje", years[0]); else -> "${years[0]}–${years[1]}" },
+            homeTown = s.homeTown, favourites = s.favourites ?: 0, siteUrl = s.siteUrl,
+        )
+    }
+
+    /** Créditos de produção, mais recentes primeiro. Obras adultas seguem a configuração de 18+. */
+    suspend fun staffWorks(id: Int, page: Int): StaffWorksPage {
+        val m = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StaffWorksQuery(id, page))).Staff?.staffMedia
+        val rows = m?.edges.orEmpty().filterNotNull().mapNotNull { e -> e.node?.mediaCore?.toMedia()?.let { it to e.staffRole } }
+        val ok = allowed(rows.map { it.first }).map { it.id }.toSet()
+        return StaffWorksPage(rows.filter { it.first.id in ok }, m?.pageInfo?.hasNextPage == true)
+    }
+
+    suspend fun staffVoices(id: Int, page: Int): StaffVoicesPage {
+        val m = api.run(api.apollo.query(dev.viko.listaanimes.graphql.StaffVoicesQuery(id, page))).Staff?.characterMedia
+        val rows = m?.edges.orEmpty().filterNotNull().mapNotNull { e ->
+            val media = e.node?.mediaCore?.toMedia() ?: return@mapNotNull null
+            media to e.characters.orEmpty().filterNotNull().map { CharacterRef(it.name?.full.orEmpty(), it.image?.medium, e.characterRole?.rawValue, it.id) }
+        }
+        val ok = allowed(rows.map { it.first }).map { it.id }.toSet()
+        return StaffVoicesPage(rows.filter { it.first.id in ok }, m?.pageInfo?.hasNextPage == true)
+    }
+
+    /** Elenco completo (#148), página a página; [language] é o nome do StaffLanguage do AniList (JAPANESE, ENGLISH...). */
+    suspend fun cast(mediaId: Int, page: Int, language: String): CastPage {
+        val lang = dev.viko.listaanimes.graphql.type.StaffLanguage.safeValueOf(language)
+        val c = api.run(api.apollo.query(dev.viko.listaanimes.graphql.MediaCharactersQuery(mediaId, page, com.apollographql.apollo.api.Optional.present(lang)))).Media?.characters
+        val rows = c?.edges.orEmpty().filterNotNull().mapNotNull { e ->
+            val n = e.node ?: return@mapNotNull null
+            val va = e.voiceActors.orEmpty().filterNotNull().firstOrNull()
+            CastRow(
+                CharacterRef(n.name?.full.orEmpty(), n.image?.medium, e.role?.rawValue, n.id),
+                va?.let { PersonHit(it.id, it.name?.full.orEmpty(), it.image?.medium, null, null) },
+            )
+        }
+        return CastPage(rows, c?.pageInfo?.hasNextPage == true)
     }
 
     /** Uma obra aleatória entre as populares com esses filtros, de preferência fora de [exclude]. */

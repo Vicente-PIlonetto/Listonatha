@@ -14,7 +14,7 @@ import dev.viko.listaanimes.domain.Media
         ReviewEntity::class, AiringEntity::class, CacheBlob::class, NotifiedEpisode::class,
         AccountStash::class, ProgressEvent::class, ListActivityEntity::class, ActivitySyncState::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
 
         /** v2: coluna isAdult (obras 18+). */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -56,6 +56,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `list_entry` ADD COLUMN `customListsJson` TEXT")
+            }
+        }
+
+        /** v6: data completa de lançamento da obra (ordenar por lançamento, #150). Null até a próxima sincronização. */
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `media` ADD COLUMN `startDate` INTEGER")
             }
         }
 

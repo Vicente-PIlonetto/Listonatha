@@ -238,12 +238,12 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 }
             }
             // Dubladores (japonês), sem repetir.
-            val vas = ch.appearances.mapNotNull { a -> a.voiceActor?.let { it to a.voiceActorImage } }.distinctBy { it.first }
+            val vas = ch.appearances.mapNotNull { a -> a.voiceActor?.let { Triple(it, a.voiceActorImage, a.voiceActorId) } }.distinctBy { it.first }
             if (vas.isNotEmpty()) {
                 SectionHeader(t("Voz japonesa"))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(vas, key = { it.first }) { (name, img) ->
-                        Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    items(vas, key = { it.first }) { (name, img, vaId) ->
+                        Column(Modifier.width(72.dp).pressable(onClick = { if (vaId > 0) nav.staff(vaId) }), horizontalAlignment = Alignment.CenterHorizontally) {
                             AsyncImage(img, null, contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(p.surfaceAlt))
                             Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

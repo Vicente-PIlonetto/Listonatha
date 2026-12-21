@@ -40,7 +40,7 @@ query MediaDetail($id: Int!) {
     siteUrl
     endDate { year month day }
     studios { edges { isMain node { id name } } }
-    staff(perPage: 8, sort: [RELEVANCE, ID]) { edges { role node { id name { full } } } }
+    staff(perPage: 12, sort: [RELEVANCE, ID]) { edges { role node { id name { full } image { medium } } } }
     tags { name rank isMediaSpoiler isGeneralSpoiler }
     externalLinks { id url site type language color icon isDisabled }
     relations { edges { relationType(version: 2) node { ...MediaCore } } }
@@ -197,6 +197,55 @@ query StudioDetail($id: Int!, $page: Int!) {
     media(page: $page, perPage: 30, sort: [START_DATE_DESC], isMain: true) {
       pageInfo { hasNextPage }
       nodes { ...MediaCore }
+    }
+  }
+}
+
+query StaffDetail($id: Int!) {
+  Staff(id: $id) {
+    id
+    name { full native alternative }
+    image { large }
+    description(asHtml: false)
+    primaryOccupations
+    gender
+    age
+    dateOfBirth { year month day }
+    dateOfDeath { year month day }
+    yearsActive
+    homeTown
+    favourites
+    siteUrl
+  }
+}
+
+query StaffWorks($id: Int!, $page: Int!) {
+  Staff(id: $id) {
+    staffMedia(page: $page, perPage: 25, sort: [START_DATE_DESC]) {
+      pageInfo { hasNextPage }
+      edges { staffRole node { ...MediaCore } }
+    }
+  }
+}
+
+query StaffVoices($id: Int!, $page: Int!) {
+  Staff(id: $id) {
+    characterMedia(page: $page, perPage: 25, sort: [START_DATE_DESC]) {
+      pageInfo { hasNextPage }
+      edges { characterRole characters { id name { full } image { medium } } node { ...MediaCore } }
+    }
+  }
+}
+
+query MediaCharacters($id: Int!, $page: Int!, $language: StaffLanguage) {
+  Media(id: $id) {
+    characters(page: $page, perPage: 25, sort: [ROLE, RELEVANCE, ID]) {
+      pageInfo { hasNextPage }
+      edges {
+        role
+        node { id name { full } image { medium } }
+        voiceActors(language: $language, sort: [RELEVANCE, ID]) { id name { full } image { medium } }
+      }
     }
   }
 }

@@ -132,14 +132,18 @@ fun HomeScreen(nav: Nav) {
     val unread by vm.hasUnread.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
     val s = LocalSettings.current
-    val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
+    // Aba Hentai (#152): terceira página só com o 18+ e a aba ligados; as obras adultas saem de Anime e Mangá.
+    val hentai = dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab)
+    val pager = androidx.compose.foundation.pager.rememberPagerState { if (hentai) 3 else 2 }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val kind = MediaKind.entries[pager.currentPage]
+    val kind = MediaKind.entries.getOrElse(pager.currentPage) { MediaKind.ANIME }
+    val regular = { l: List<EntryWithMedia>? -> l?.filter { r -> r.media?.let { dev.viko.listaanimes.domain.AdultMode.inRegular(it, s.showAdult, s.hentaiTab) } != false } }
+    val adultRows = remember(anime, manga, hentai) { if (!hentai) null else listOfNotNull(anime, manga).takeIf { it.size == 2 }?.flatten()?.filter { it.media?.isAdult == true } }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(dev.viko.listaanimes.i18n.tc("tab", "Início")) {
             dev.viko.listaanimes.ui.components.StreakFlame()
-            IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
+            if (pager.currentPage < 2) IconButton(onClick = { nav.search(kind) }) { Icon(Icons.Outlined.Search, t("Buscar")) }
             IconButton(onClick = { nav.notifications() }) {
                 Box {
                     Icon(Icons.Outlined.Notifications, t("Notificações"))
@@ -178,18 +182,21 @@ fun HomeScreen(nav: Nav) {
                 else -> MessageBar(if (pending == 1) t("1 alteração aguardando conexão.") else t("{0} alterações aguardando conexão.", pending))
             }
         }
-        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Anime"), t("Mangá")), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai }), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
             androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
-                val k = MediaKind.entries[page]
-                HomeList(nav, vm, k, if (k == MediaKind.ANIME) anime else manga, s)
+                if (page == 2) HomeList(nav, vm, MediaKind.ANIME, adultRows, s, hentaiPage = true)
+                else {
+                    val k = MediaKind.entries[page]
+                    HomeList(nav, vm, k, regular(if (k == MediaKind.ANIME) anime else manga), s)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<EntryWithMedia>?, s: dev.viko.listaanimes.data.settings.Settings) {
+private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<EntryWithMedia>?, s: dev.viko.listaanimes.data.settings.Settings, hentaiPage: Boolean = false) {
     // Abas por status, na ordem escolhida nas Configurações (Listas e títulos).
     val tabs = s.homeTabs
     var chosen by androidx.compose.runtime.saveable.rememberSaveable(kind) { androidx.compose.runtime.mutableStateOf<ListStatus?>(null) }
@@ -211,7 +218,7 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
     }
     val cols = dev.viko.listaanimes.ui.components.gridColumns()
     LazyColumn(Modifier.fillMaxSize()) {
-        item {
+        if (!hentaiPage) item {
             LinkRow(if (kind == MediaKind.ANIME) t("Lista completa de anime") else t("Lista completa de mangá"), list?.size?.toString()) { nav.list(kind) }
             ThinDivider()
         }

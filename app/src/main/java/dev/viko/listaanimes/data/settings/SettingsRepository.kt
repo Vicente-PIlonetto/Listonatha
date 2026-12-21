@@ -104,6 +104,12 @@ data class Settings(
     val devTools: Boolean = false,
     /** Mostrar obras 18+ nas buscas e no Descobrir. */
     val showAdult: Boolean = false,
+    /** Aba Hentai (#152), por conta: com o 18+ ligado, as obras adultas saem do resto do app e ficam só nela. */
+    val hentaiTab: Boolean = false,
+    /** Obras 18+ nas listas de outras pessoas abertas no app (só com o 18+ ligado). */
+    val othersAdult: Boolean = false,
+    /** Minhas entradas 18+ ficam privadas no AniList (por conta). */
+    val adultPrivate: Boolean = false,
     /** Desfocar capas de obras 18+ (vem ligado). */
     val blurAdult: Boolean = true,
     /** Gêneros e tags que nunca aparecem em buscas e no Descobrir. */
@@ -185,6 +191,10 @@ class SettingsRepository(private val context: Context) {
         val achievementsSeen = stringSetPreferencesKey("achievements_seen")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
+        // Texto ("1"/"0") porque as chaves por conta são guardadas como texto ao trocar de conta.
+        val hentaiTab = stringPreferencesKey("hentai_tab")
+        val othersAdult = booleanPreferencesKey("others_adult")
+        val adultPrivate = stringPreferencesKey("adult_private")
         val blurAdult = booleanPreferencesKey("blur_adult")
         val blockedGenres = stringSetPreferencesKey("blocked_genres")
         val blockedTags = stringSetPreferencesKey("blocked_tags")
@@ -248,6 +258,9 @@ class SettingsRepository(private val context: Context) {
             mascotPoke = p[K.mascotPoke] ?: false,
             devTools = p[K.devTools] ?: false,
             showAdult = p[K.showAdult] ?: false,
+            hentaiTab = p[K.hentaiTab] == "1",
+            othersAdult = p[K.othersAdult] ?: false,
+            adultPrivate = p[K.adultPrivate] == "1",
             blurAdult = p[K.blurAdult] ?: true,
             blockedGenres = p[K.blockedGenres] ?: emptySet(),
             blockedTags = p[K.blockedTags] ?: emptySet(),
@@ -376,6 +389,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconDark(v: Boolean) = context.dataStore.edit { it[K.iconDark] = v }
     suspend fun setIconCcl(v: Boolean) = context.dataStore.edit { it[K.iconCcl] = v; if (v) it[K.iconPoke] = false }
     suspend fun setShowAdult(v: Boolean) = context.dataStore.edit { it[K.showAdult] = v }
+    suspend fun setOthersAdult(v: Boolean) = context.dataStore.edit { it[K.othersAdult] = v }
+    suspend fun setAdultPrivate(v: Boolean) = context.dataStore.edit { it[K.adultPrivate] = if (v) "1" else "0" }
+    suspend fun setHentaiTab(v: Boolean) = context.dataStore.edit { it[K.hentaiTab] = if (v) "1" else "0" }
     suspend fun setBlurAdult(v: Boolean) = context.dataStore.edit { it[K.blurAdult] = v }
     suspend fun setBlockedGenres(v: Set<String>) = context.dataStore.edit { it[K.blockedGenres] = v }
     suspend fun setBlockedTags(v: Set<String>) = context.dataStore.edit { it[K.blockedTags] = v }
@@ -442,7 +458,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
-    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation)
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation, K.hentaiTab, K.adultPrivate)
 
     /** Tira as configurações da conta ativa (devolve o que havia). */
     suspend fun takeAccountScoped(): Map<String, String> {

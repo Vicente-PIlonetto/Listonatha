@@ -1,5 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.drawBehind
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -216,8 +219,7 @@ fun YouScreen(nav: Nav) {
                 }
             }
             item(key = "bio") { BioCard(profile) }
-            item(key = "cl") { dev.viko.listaanimes.ui.components.CustomListsSection(entries, profile) }
-            item(key = "curated") { CuratedListsSection(nav) }
+            item(key = "cl") { dev.viko.listaanimes.ui.components.CustomListsSection(entries, profile, nav) }
             val chars = profile?.favCharacters.orEmpty()
             if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -546,6 +548,8 @@ private fun FavCharactersDialog(
     var hidden by remember { androidx.compose.runtime.mutableStateOf(style.hiddenCharacters) }
     val changed = show != style.showFavCharacters || hidden != style.hiddenCharacters
     val visible = chars.count { it.id !in hidden }
+    val ctxS = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctxS) }
     dev.viko.listaanimes.ui.components.FullScreenPanel(
         t("Personagens favoritos"),
         onBack = onDismiss,
@@ -582,12 +586,24 @@ private fun FavCharactersDialog(
                 val ch = chars[i]
                 val on = ch.id !in hidden
                 val shape = RoundedCornerShape(12.dp)
+                // #147: ao marcar, a foto dá um pulinho e o check aparece; ao desmarcar, o contrário. Menos movimento = troca direta.
+                val dur = if (still) 0 else 220
+                val fade by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.35f, androidx.compose.animation.core.tween(dur), label = "fc-alpha")
+                val border by androidx.compose.animation.animateColorAsState(if (on) p.accent else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.animation.core.tween(dur), label = "fc-border")
+                val bump = remember { androidx.compose.animation.core.Animatable(1f) }
+                var first by remember { androidx.compose.runtime.mutableStateOf(true) }
+                androidx.compose.runtime.LaunchedEffect(on) {
+                    if (first) { first = false; return@LaunchedEffect }
+                    if (!still) { bump.animateTo(if (on) 1.06f else 0.94f, androidx.compose.animation.core.tween(110)); bump.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f)) }
+                }
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(0.72f).clip(shape).background(p.surfaceAlt)
-                        .then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)
+                    Modifier.then(if (still) Modifier else Modifier.animateItem()).fillMaxWidth().aspectRatio(0.72f)
+                        .graphicsLayer { scaleX = bump.value; scaleY = bump.value }
+                        .clip(shape).background(p.surfaceAlt)
+                        .border(2.dp, border, shape)
                         .clickable(enabled = show) { hidden = if (on) hidden + ch.id else hidden - ch.id },
                 ) {
-                    AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (on) 1f else 0.35f })
+                    AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade })
                     Box(
                         Modifier.fillMaxWidth().align(Alignment.BottomCenter)
                             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f))))
@@ -600,12 +616,14 @@ private fun FavCharactersDialog(
                             .background(if (on) p.accent else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)),
                         contentAlignment = Alignment.Center,
                     ) {
+                        androidx.compose.animation.Crossfade(on, animationSpec = androidx.compose.animation.core.tween(dur), label = "fc-check") { on ->
                         androidx.compose.material3.Icon(
                             if (on) androidx.compose.material.icons.Icons.Filled.Check else androidx.compose.material.icons.Icons.Outlined.VisibilityOff,
                             if (on) t("Aparece") else t("Escondido"),
                             tint = if (on) MaterialTheme.colorScheme.onPrimary else androidx.compose.ui.graphics.Color.White,
                             modifier = Modifier.size(16.dp),
                         )
+                        }
                     }
                 }
             }
@@ -636,16 +654,40 @@ fun AchievementsScreen(nav: Nav) {
 /** Atalho para a Retrospectiva do ano (em Você e nas Estatísticas da própria conta). */
 @Composable
 fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
-    val p = AppTheme.palette
     val year = remember { dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now()) }
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.accent.copy(alpha = 0.15f))
-            .clickable { nav.recap(year) }.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctx) }
+    // Cartão vivo: gradiente que escorre devagar, como as retrospectivas de fim de ano. Parado com menos movimento.
+    val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "recap-card")
+    val t = clock.animateFloat(
+        0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "recap-card-t",
+    )
+    val a = androidx.compose.ui.graphics.Color(0xFF4B1F78)
+    val b = androidx.compose.ui.graphics.Color(0xFFB02349)
+    val pop = androidx.compose.ui.graphics.Color(0xFFFFC85A)
+    Box(
+        modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(20.dp))
+            .drawBehind {
+                val tt = if (still) 0.8f else t.value
+                drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width, size.height)))
+                fun blob(col: androidx.compose.ui.graphics.Color, r: Float, x: Float, y: Float) = drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(col, col.copy(alpha = 0f)), center = androidx.compose.ui.geometry.Offset(x, y), radius = r), r, androidx.compose.ui.geometry.Offset(x, y),
+                )
+                blob(pop.copy(alpha = 0.55f), size.height * 1.3f, size.width * (0.75f + 0.2f * kotlin.math.sin(tt)), size.height * (0.3f + 0.4f * kotlin.math.cos(tt * 2)))
+                blob(androidx.compose.ui.graphics.Color(0xFF1D57A6).copy(alpha = 0.6f), size.height * 1.4f, size.width * (0.2f + 0.15f * kotlin.math.cos(tt)), size.height * (0.8f + 0.3f * kotlin.math.sin(tt)))
+            }
+            .clickable { nav.recap(year) }.padding(horizontal = 18.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CalendarMonth, null, tint = p.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(t("Retrospectiva {0}", year), style = MaterialTheme.typography.bodyLarge, color = p.accent, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.accent)
+        Column {
+            Text("$year", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = dev.viko.listaanimes.ui.components.Wordmark, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = pop)
+            Text(t("Sua retrospectiva"), style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
+        }
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = androidx.compose.ui.graphics.Color.White,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
