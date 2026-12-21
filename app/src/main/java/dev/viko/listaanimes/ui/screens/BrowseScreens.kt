@@ -189,10 +189,13 @@ private fun presetSort(preset: String) = when (preset) {
 
 @Composable
 fun BrowseScreen(nav: Nav, preset: String, kind: MediaKind, country: String?, formats: List<String>) {
-    val vm = appViewModel(key = "browse-$preset-$kind-$country-$formats") { PagedBrowseViewModel(it, if (preset == "top") 100 else null) }
-    LaunchedEffect(Unit) { vm.load(BrowseParams(kind, presetSort(preset), country = country, formats = formats)) }
+    // "h-..." = "ver tudo" da aba Hentai do Descobrir: mesma listagem, só com obras adultas.
+    val adult = preset.startsWith("h-")
+    val base = preset.removePrefix("h-")
+    val vm = appViewModel(key = "browse-$preset-$kind-$country-$formats") { PagedBrowseViewModel(it, if (base == "top") 100 else null) }
+    LaunchedEffect(Unit) { vm.load(BrowseParams(kind, presetSort(base), country = country, formats = formats, adultOnly = adult)) }
     Column(Modifier.fillMaxSize()) {
-        TopBar(presetTitle(preset), onBack = nav::back) { GridButton() }
+        TopBar(if (adult) "${presetTitle(base)} · ${t("Hentai")}" else presetTitle(base), onBack = nav::back) { GridButton() }
         PagedList(vm, nav)
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +45,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.DiscoverSection
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import dev.viko.listaanimes.domain.Labels
 import dev.viko.listaanimes.domain.MediaKind
 import dev.viko.listaanimes.ui.components.EmptyState
@@ -223,7 +228,7 @@ private fun seeAll(nav: Nav, sec: DiscoverSection, kind: MediaKind, country: Str
 
 /** Carrossel grande no topo: banner da obra, avança sozinho, o fundo pega a cor da capa. */
 @Composable
-private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: MediaKind, onClick: (dev.viko.listaanimes.domain.Media, String) -> Unit) {
+private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: MediaKind, prefix: String = "hero", onClick: (dev.viko.listaanimes.domain.Media, String) -> Unit) {
     val s = LocalSettings.current
     val p = AppTheme.palette
     val pager = androidx.compose.foundation.pager.rememberPagerState { items.size }
@@ -240,7 +245,7 @@ private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: M
             val m = items[page]
             val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(m.coverColor)
             val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction)
-            val k = dev.viko.listaanimes.ui.components.coverKey("hero${kind.name}", m.id)
+            val k = dev.viko.listaanimes.ui.components.coverKey("$prefix${kind.name}", m.id)
             Box(
                 Modifier.fillMaxWidth().height(220.dp)
                     .graphicsLayer {
@@ -287,6 +292,8 @@ private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: M
 /** Aba Hentai do Descobrir (#152): busca e populares só de obras adultas. Some se o 18+ ou a aba forem desligados. */
 class HentaiViewModel(private val c: dev.viko.listaanimes.AppContainer) : androidx.lifecycle.ViewModel() {
     val query = kotlinx.coroutines.flow.MutableStateFlow("")
+    /** Animes ou mangás adultos: a aba separa os dois, como o resto do Descobrir. */
+    val kind = kotlinx.coroutines.flow.MutableStateFlow(MediaKind.ANIME)
     val items = kotlinx.coroutines.flow.MutableStateFlow<List<dev.viko.listaanimes.domain.Media>>(emptyList())
     val loading = kotlinx.coroutines.flow.MutableStateFlow(false)
     val error = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -294,9 +301,38 @@ class HentaiViewModel(private val c: dev.viko.listaanimes.AppContainer) : androi
     private var hasNext = true
     private var job: kotlinx.coroutines.Job? = null
 
-    init { reload() }
+    /** Fileiras do topo (sem busca), no mesmo formato do Descobrir de anime e mangá: em alta vira o carrossel. */
+    val sections = kotlinx.coroutines.flow.MutableStateFlow<List<DiscoverSection>?>(null)
+    val sectionsLoading = kotlinx.coroutines.flow.MutableStateFlow(false)
 
-    fun setQuery(q: String) { query.value = q; reload() }
+    init { loadSections() }
+
+    fun loadSections() = viewModelScope.launch {
+        sectionsLoading.value = true
+        try {
+            val presets = listOf(
+                "trending" to t("Em alta"), "popular" to t("Mais populares"), "top" to t("Mais bem avaliados"), "recent" to t("Recém-adicionados"),
+            )
+            sections.value = kotlinx.coroutines.coroutineScope {
+                presets.map { (key, title) ->
+                    async {
+                        val r = c.media.browse(dev.viko.listaanimes.data.repo.BrowseParams(kind.value, hentaiPresetSort(key), adultOnly = true), 1)
+                        DiscoverSection(key, title, r.items)
+                    }
+                }.awaitAll()
+            }
+            error.value = null
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error.value = e.toUserMessage() }
+        finally { sectionsLoading.value = false }
+    }
+
+    fun setKind(k: MediaKind) {
+        if (kind.value == k) return
+        kind.value = k; sections.value = null; loadSections()
+        if (query.value.isNotBlank()) reload()
+    }
+
+    fun setQuery(q: String) { query.value = q; if (q.isBlank()) { job?.cancel(); items.value = emptyList(); loading.value = false } else reload() }
 
     fun reload() {
         job?.cancel(); page = 0; hasNext = true; items.value = emptyList(); more()
@@ -310,7 +346,7 @@ class HentaiViewModel(private val c: dev.viko.listaanimes.AppContainer) : androi
             loading.value = true
             try {
                 val params = dev.viko.listaanimes.data.repo.BrowseParams(
-                    MediaKind.ANIME, if (q.isEmpty()) listOf("POPULARITY_DESC") else listOf("SEARCH_MATCH"), search = q.ifEmpty { null }, adultOnly = true,
+                    kind.value, if (q.isEmpty()) listOf("POPULARITY_DESC") else listOf("SEARCH_MATCH"), search = q.ifEmpty { null }, adultOnly = true,
                 )
                 val r = c.media.browse(params, page + 1)
                 page += 1; hasNext = r.hasNext
@@ -322,25 +358,87 @@ class HentaiViewModel(private val c: dev.viko.listaanimes.AppContainer) : androi
     }
 }
 
+internal fun hentaiPresetSort(preset: String) = when (preset) {
+    "trending" -> listOf("TRENDING_DESC", "POPULARITY_DESC")
+    "recent" -> listOf("ID_DESC")
+    "top" -> listOf("SCORE_DESC")
+    else -> listOf("POPULARITY_DESC")
+}
+
 @Composable
 private fun HentaiPage(nav: Nav) {
     val vm = appViewModel(key = "hentai") { HentaiViewModel(it) }
     val q by vm.query.collectAsStateWithLifecycle()
     val items by vm.items.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
+    val sections by vm.sections.collectAsStateWithLifecycle()
+    val sectionsLoading by vm.sectionsLoading.collectAsStateWithLifecycle()
+    val kind by vm.kind.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val p = AppTheme.palette
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val nearEnd by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= grid.layoutInfo.totalItemsCount - 6 } == true } }
-    androidx.compose.runtime.LaunchedEffect(nearEnd) { if (nearEnd && items.isNotEmpty()) vm.more() }
+    androidx.compose.runtime.LaunchedEffect(nearEnd) { if (nearEnd && items.isNotEmpty() && q.isNotBlank()) vm.more() }
     Column(Modifier.fillMaxSize()) {
-        androidx.compose.material3.OutlinedTextField(
-            q, vm::setQuery, singleLine = true, placeholder = { Text(t("Buscar hentai")) },
-            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), shape = RoundedCornerShape(19.dp),
-        )
-        error?.let { dev.viko.listaanimes.ui.components.MessageBar(it, t("Tentar de novo")) { vm.reload() } }
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        // Uma linha só: Anime/Mangá e a lupa; tocar na lupa vira um campo compacto no mesmo lugar.
+        val searchingState = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(q.isNotBlank()) }
+        var searching by searchingState
+        val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!searching) {
+                Pill(t("Anime"), kind == MediaKind.ANIME, { vm.setKind(MediaKind.ANIME) })
+                Spacer(Modifier.width(6.dp))
+                Pill(t("Mangá"), kind == MediaKind.MANGA, { vm.setKind(MediaKind.MANGA) })
+                Spacer(Modifier.weight(1f))
+                androidx.compose.material3.IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, t("Buscar hentai")) }
+            } else {
+                Row(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Search, null, tint = p.textSecondary, modifier = Modifier.size(18.dp))
+                    Box(Modifier.weight(1f).padding(start = 8.dp)) {
+                        if (q.isEmpty()) Text(if (kind == MediaKind.ANIME) t("Buscar hentai") else t("Buscar mangá adulto"), style = MaterialTheme.typography.bodyMedium, color = p.textTertiary)
+                        androidx.compose.foundation.text.BasicTextField(
+                            q, vm::setQuery, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = p.text),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(p.accent), modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                        )
+                    }
+                }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                androidx.compose.material3.IconButton(onClick = { vm.setQuery(""); searching = false }) { Icon(Icons.Outlined.Close, t("Fechar busca")) }
+            }
+        }
+        error?.let { dev.viko.listaanimes.ui.components.MessageBar(it, t("Tentar de novo")) { if (q.isBlank()) vm.loadSections() else vm.reload() } }
+        if (q.isBlank()) {
+            // Mesmo formato do Descobrir: carrossel com as em alta e fileiras com "ver tudo".
+            dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = sectionsLoading && sections != null, onRefresh = { vm.loadSections() }, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    val trending = sections?.firstOrNull { it.key == "trending" }?.items.orEmpty()
+                    if (trending.isNotEmpty()) item(key = "hero") { Box(Modifier.enterAnimation(0, distance = 40.dp)) { HeroCarousel(trending.take(8), kind, "hentai") { m, k -> nav.detail(m.id, k) } } }
+                    if (sections == null) item {
+                        Column {
+                            dev.viko.listaanimes.ui.components.SkeletonBox(null, 220.dp, Modifier.padding(20.dp), radius = 20.dp)
+                            repeat(2) {
+                                dev.viko.listaanimes.ui.components.SkeletonBox(140.dp, 16.dp, Modifier.padding(start = 20.dp, top = 12.dp, bottom = 12.dp))
+                                dev.viko.listaanimes.ui.components.SkeletonPosterRow()
+                            }
+                        }
+                    }
+                    sections.orEmpty().forEachIndexed { si, sec ->
+                        if (sec.items.isEmpty() || sec.key == "trending") return@forEachIndexed
+                        item(key = "hsec-${kind.name}-${sec.key}") {
+                            Column(Modifier.enterAnimation(si)) {
+                                SectionHeader(sec.title, action = t("ver tudo"), onAction = { nav.browse("h-${sec.key}", kind) })
+                                // filter = false: aqui só entram obras adultas, o filtro comum esconderia todas.
+                                PosterRow(sec.items, "dh${kind.name}${sec.key}", filter = false) { m, k -> nav.detail(m.id, k) }
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(24.dp)) }
+                }
+            }
+        } else androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             androidx.compose.foundation.lazy.grid.GridCells.Adaptive(108.dp), Modifier.fillMaxSize(), state = grid,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp),

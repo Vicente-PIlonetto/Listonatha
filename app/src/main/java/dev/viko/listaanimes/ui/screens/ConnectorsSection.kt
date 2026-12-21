@@ -117,18 +117,23 @@ fun ConnectorsSection() {
                         t("Use {título} onde vai o nome da obra. Ex.: https://site.com/?s={título}"),
                         style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                        Checkbox(k.anime, { editing = from to k.copy(anime = it) })
-                        Text(t("Anime"))
-                        Spacer(Modifier.width(12.dp))
-                        Checkbox(k.manga, { editing = from to k.copy(manga = it) })
-                        Text(t("Mangá"))
-                        // Só com a aba Hentai ligada; obras do gênero Hentai só usam conectores marcados aqui.
-                        if (hentaiOn) {
-                            Spacer(Modifier.width(12.dp))
-                            Checkbox(k.hentai, { editing = from to k.copy(hentai = it) })
-                            Text(t("Hentai"))
+                    // Quebra de linha quando não cabe (diálogo estreito, idiomas com palavras longas).
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp).fillMaxWidth()) {
+                        @Composable
+                        fun Option(label: String, on: Boolean, set: (Boolean) -> Unit) {
+                            Row(
+                                Modifier.padding(end = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { set(!on) }.padding(end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(on, set)
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
                         }
+                        Option(t("Anime"), k.anime) { editing = from to k.copy(anime = it) }
+                        Option(t("Mangá"), k.manga) { editing = from to k.copy(manga = it) }
+                        // Só com a aba Hentai ligada; obras do gênero Hentai só usam conectores marcados aqui.
+                        if (hentaiOn) Option(t("Hentai"), k.hentai) { editing = from to k.copy(hentai = it) }
                     }
                     val msg = when (problem) {
                         Connectors.Problem.NOT_HTTP -> t("A URL precisa começar com https://")

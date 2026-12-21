@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.KindStats
+import dev.viko.listaanimes.data.repo.LocalStats
 import dev.viko.listaanimes.data.repo.UserStats
 import dev.viko.listaanimes.domain.Labels
 import dev.viko.listaanimes.domain.MediaKind
@@ -65,6 +66,11 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
     val stats = MutableStateFlow<UserStats?>(null)
     /** Notas (0–100) de cada tipo, para o gráfico no sistema de nota do app. */
     val scores = MutableStateFlow<Map<MediaKind, List<Int>>>(emptyMap())
+    /**
+     * Com a aba Hentai ligada: as obras adultas tiradas de Anime e Mangá, com as notas delas. Anime e Mangá passam
+     * a ser contados a partir da lista (o AniList não sabe somar sem as adultas).
+     */
+    val hentai = MutableStateFlow<List<Triple<MediaKind, KindStats, List<Int>>>?>(null)
     val error = MutableStateFlow<String?>(null)
 
     init { load() }
@@ -74,13 +80,26 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
         try {
             val mine = c.settings.viewerIdNow() == userId
             // A minha lista já está no aparelho; a de outra pessoa vem do AniList.
-            suspend fun raws(kind: MediaKind): List<Int> =
-                if (mine) c.lists.observe(kind).first().map { it.entry.scoreRaw }
-                else runCatching { c.social.userList(userId, kind).map { it.entry.scoreRaw } }.getOrDefault(emptyList())
-            val a = async { raws(MediaKind.ANIME) }
-            val m = async { raws(MediaKind.MANGA) }
-            stats.value = c.social.stats(userId)
-            scores.value = mapOf(MediaKind.ANIME to a.await(), MediaKind.MANGA to m.await())
+            suspend fun list(kind: MediaKind): List<Pair<dev.viko.listaanimes.domain.ListEntry, dev.viko.listaanimes.domain.Media>> =
+                (if (mine) c.lists.observe(kind).first() else runCatching { c.social.userList(userId, kind) }.getOrDefault(emptyList()))
+                    .mapNotNull { e -> e.media?.let { e.entry to it } }
+            val a = async { list(MediaKind.ANIME) }
+            val m = async { list(MediaKind.MANGA) }
+            val remote = c.social.stats(userId)
+            val anime = a.await(); val manga = m.await()
+            val s = c.settings.current()
+            if (dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab) && (anime + manga).any { it.second.isAdult }) {
+                val (ha, ra) = anime.partition { it.second.isAdult }
+                val (hm, rm) = manga.partition { it.second.isAdult }
+                stats.value = remote.copy(anime = LocalStats.build(MediaKind.ANIME, ra), manga = LocalStats.build(MediaKind.MANGA, rm))
+                scores.value = mapOf(MediaKind.ANIME to ra.map { it.first.scoreRaw }, MediaKind.MANGA to rm.map { it.first.scoreRaw })
+                hentai.value = listOf(MediaKind.ANIME to ha, MediaKind.MANGA to hm).filter { it.second.isNotEmpty() }
+                    .map { (k, items) -> Triple(k, LocalStats.build(k, items), items.map { it.first.scoreRaw }) }
+            } else {
+                stats.value = remote
+                scores.value = mapOf(MediaKind.ANIME to anime.map { it.first.scoreRaw }, MediaKind.MANGA to manga.map { it.first.scoreRaw })
+                hentai.value = null
+            }
         } catch (e: Exception) {
             error.value = e.toUserMessage()
         }
@@ -93,18 +112,36 @@ fun StatsScreen(nav: Nav, userId: Int) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val scores by vm.scores.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val hentai by vm.hentai.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
-    val kind = MediaKind.entries[tab]
+    if (hentai == null && tab > 1) tab = 0
+    val kind = MediaKind.entries[tab.coerceAtMost(1)]
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stats?.name?.let { t("Estatísticas de {0}", it) } ?: t("Estatísticas"), onBack = nav::back)
         error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
         val mineId by dev.viko.listaanimes.ui.nav.LocalContainer.current.settings.viewerId.collectAsStateWithLifecycle(null)
         if (mineId == userId) RecapEntry(nav, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        Segmented(listOf(t("Anime"), t("Mangá")), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        Segmented(listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai != null }), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         val st = stats
         if (st == null) {
             if (error == null) dev.viko.listaanimes.ui.components.SkeletonRows(6)
+            return@Column
+        }
+        // Aba Hentai: as mesmas seções, uma vez para os animes adultos e outra para os mangás, se houver.
+        val h = hentai
+        if (tab == 2 && h != null) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+                h.forEach { (k, ks, raws) ->
+                    if (h.size > 1) Text(if (k == MediaKind.ANIME) t("Animes") else t("Mangás"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+                    Overview(k, ks, raws)
+                    ScoreChart(raws)
+                    LengthChart(k, ks)
+                    StatusBars(k, ks)
+                    HBars(t("Formatos"), ks.formats.map { Labels.format(it.first) to it.second })
+                    if (ks.genres.isNotEmpty()) HBars(t("Gêneros mais vistos"), ks.genres.map { it.first to it.second })
+                }
+            }
             return@Column
         }
         val k = if (kind == MediaKind.ANIME) st.anime else st.manga
