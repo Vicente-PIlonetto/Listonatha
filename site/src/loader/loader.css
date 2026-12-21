@@ -1,0 +1,3 @@
+.cat-loader { display: inline-flex; align-items: center; gap: 12px; color: var(--text-2); }
+/* Pixel art stays sharp when scaled. */
+.cat-blink { image-rendering: pixelated; flex: none; }
