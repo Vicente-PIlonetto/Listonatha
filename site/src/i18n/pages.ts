@@ -37,7 +37,7 @@ export interface PageStrings {
   footer: { product: string; project: string; legal: string; appTerms: string; issues: string; feedback: string }
   notice: { text: string; short: string; more: string; ok: string }
   updated: string
-  about: { title: string; lead: string; sections: LegalSection[] }
+  about: { title: string; lead: string; sections: LegalSection[]; author: { role: string; photoAlt: string; github: string } }
   cookies: { title: string; lead: string; table: { key: string; where: string; what: string; until: string }; rows: StorageRow[]; sections: LegalSection[] }
   terms: { title: string; lead: string; sections: LegalSection[] }
   notFound: { title: string; text: string; home: string; guide: string }
@@ -128,6 +128,7 @@ const pt: PageStrings = {
         paragraphs: ['Achou um problema ou tem uma ideia? Conte pelo formulário de sugestões e erros, ou abra uma issue no GitHub. Se quiser apoiar o projeto, qualquer valor pelo Pix ajuda.'],
       },
     ],
+    author: { role: 'Quem faz o Listonatha', photoAlt: 'Foto de Vicente Pilonetto', github: 'Ver perfil no GitHub' },
   },
   cookies: {
     title: 'Cookies e armazenamento',
@@ -327,6 +328,7 @@ const en: PageStrings = {
         paragraphs: ['Found a problem or have an idea? Tell us through the suggestions and bugs form, or open an issue on GitHub. If you want to support the project, any amount via Pix helps.'],
       },
     ],
+    author: { role: 'The person behind Listonatha', photoAlt: 'Photo of Vicente Pilonetto', github: 'View GitHub profile' },
   },
   cookies: {
     title: 'Cookies and storage',
