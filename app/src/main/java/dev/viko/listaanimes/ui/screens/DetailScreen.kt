@@ -362,7 +362,7 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoChip(Labels.format(media.format))
                     InfoChip(Labels.releaseStatus(media.status), accent = media.isReleasing)
-                    media.averageScore?.let { InfoChip("$it%") }
+                    media.averageScore?.let { avg -> dev.viko.listaanimes.ui.components.SixSevenTarget(avg) { InfoChip("$avg%") } }
                 }
             }
         }
@@ -497,8 +497,12 @@ private fun ScoreLine(entry: ListEntry?, special: Int?, media: Media, detail: Me
             if (avg != null) Text("  ·  ", style = Mono.style(12), color = p.textTertiary)
         }
         if (avg != null) {
-            Text("AniList ", style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
-            Text("$avg", style = Mono.style(15, FontWeight.Medium), color = p.text)
+            dev.viko.listaanimes.ui.components.SixSevenTarget(avg) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("AniList ", style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    Text("$avg", style = Mono.style(15, FontWeight.Medium), color = p.text)
+                }
+            }
         }
     }
 }
