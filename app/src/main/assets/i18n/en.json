@@ -971,5 +971,8 @@
  "Buscar como": "Search as",
  "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "Tap to let the app find the name the site uses; hold to pick the name.",
  "Virar o perfil": "Flip the profile",
- "Desvirar o perfil": "Turn the profile back"
+ "Desvirar o perfil": "Turn the profile back",
+ "Celular Samsung?": "Samsung phone?",
+ "Se a instalação não começar ou falhar, o Bloqueador automático pode estar ligado. Desligue em Configurações → Segurança e privacidade → Bloqueador automático, atualize e ligue de novo se quiser.": "If the install doesn't start or fails, Auto Blocker may be on. Turn it off in Settings → Security and privacy → Auto Blocker, update, then turn it back on if you like.",
+ "Abrir configurações de segurança": "Open security settings"
 }

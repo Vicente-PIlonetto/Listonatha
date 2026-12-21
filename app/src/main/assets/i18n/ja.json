@@ -971,5 +971,8 @@
  "Buscar como": "この名前で検索",
  "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "タップでサイトでの名前を自動で探します。長押しで名前を選べます。",
  "Virar o perfil": "プロフィールを反転",
- "Desvirar o perfil": "プロフィールを元に戻す"
+ "Desvirar o perfil": "プロフィールを元に戻す",
+ "Celular Samsung?": "Samsungのスマホですか？",
+ "Se a instalação não começar ou falhar, o Bloqueador automático pode estar ligado. Desligue em Configurações → Segurança e privacidade → Bloqueador automático, atualize e ligue de novo se quiser.": "インストールが始まらない・失敗する場合は、自動ブロッカーがオンになっている可能性があります。設定 → セキュリティとプライバシー → 自動ブロッカー でオフにしてから更新し、必要なら再びオンにしてください。",
+ "Abrir configurações de segurança": "セキュリティ設定を開く"
 }

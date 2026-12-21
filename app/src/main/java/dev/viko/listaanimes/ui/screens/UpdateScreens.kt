@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -188,14 +189,42 @@ private fun InstallStatus(state: InstallView) {
             if (state.percent != null) LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
             else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = AppTheme.palette.accent)
         }
-        InstallView.Ready -> Text(t("Baixada e conferida. Toque em Instalar."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+        InstallView.Ready -> Column(Modifier.padding(top = 12.dp)) {
+            Text(t("Baixada e conferida. Toque em Instalar."), style = MaterialTheme.typography.bodySmall)
+            AutoBlockerNotice()
+        }
         is InstallView.Failed -> Column(Modifier.padding(top = 12.dp)) {
             Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            AutoBlockerNotice()
             // Saída que sempre funciona: baixar pela página de versões no navegador.
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
             TextButton(onClick = { runCatching { uri.openUri(RELEASES_PAGE) } }) { Text(t("Abrir página de versões")) }
         }
         InstallView.Idle -> {}
+    }
+}
+
+/** Samsung com One UI 6+: o Bloqueador automático pode recusar a instalação sem explicar nada. */
+@Composable
+private fun AutoBlockerNotice() {
+    if (!dev.viko.listaanimes.domain.AutoBlocker.mayBlock(android.os.Build.MANUFACTURER, android.os.Build.VERSION.SDK_INT)) return
+    val ctx = LocalContext.current
+    Column(
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(AppTheme.palette.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(t("Celular Samsung?"), style = MaterialTheme.typography.labelLarge)
+        Text(
+            t("Se a instalação não começar ou falhar, o Bloqueador automático pode estar ligado. Desligue em Configurações → Segurança e privacidade → Bloqueador automático, atualize e ligue de novo se quiser."),
+            style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary,
+        )
+        TextButton(
+            onClick = {
+                runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    .recoverCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+        ) { Text(t("Abrir configurações de segurança")) }
     }
 }
 

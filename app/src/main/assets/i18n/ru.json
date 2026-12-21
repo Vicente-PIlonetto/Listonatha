@@ -971,5 +971,8 @@
  "Buscar como": "Искать как",
  "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "Нажмите, чтобы приложение нашло название на сайте; удерживайте, чтобы выбрать его.",
  "Virar o perfil": "Перевернуть профиль",
- "Desvirar o perfil": "Вернуть профиль"
+ "Desvirar o perfil": "Вернуть профиль",
+ "Celular Samsung?": "Телефон Samsung?",
+ "Se a instalação não começar ou falhar, o Bloqueador automático pode estar ligado. Desligue em Configurações → Segurança e privacidade → Bloqueador automático, atualize e ligue de novo se quiser.": "Если установка не начинается или завершается ошибкой, возможно, включена Автоблокировка. Отключите её в Настройки → Безопасность и конфиденциальность → Автоблокировка, обновите приложение и при желании включите снова.",
+ "Abrir configurações de segurança": "Открыть настройки безопасности"
 }

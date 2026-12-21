@@ -971,5 +971,8 @@
  "Buscar como": "Rechercher comme",
  "Toque para o app achar o nome que o site usa; segure para escolher o nome.": "Touchez pour que l'app trouve le nom utilisé par le site ; maintenez pour le choisir.",
  "Virar o perfil": "Retourner le profil",
- "Desvirar o perfil": "Remettre le profil à l'endroit"
+ "Desvirar o perfil": "Remettre le profil à l'endroit",
+ "Celular Samsung?": "Téléphone Samsung ?",
+ "Se a instalação não começar ou falhar, o Bloqueador automático pode estar ligado. Desligue em Configurações → Segurança e privacidade → Bloqueador automático, atualize e ligue de novo se quiser.": "Si l'installation ne démarre pas ou échoue, le Bloqueur automatique est peut-être activé. Désactivez-le dans Paramètres → Sécurité et confidentialité → Bloqueur automatique, mettez à jour, puis réactivez-le si vous voulez.",
+ "Abrir configurações de segurança": "Ouvrir les paramètres de sécurité"
 }
