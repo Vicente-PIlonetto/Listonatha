@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.drawBehind
 
@@ -219,7 +220,6 @@ fun YouScreen(nav: Nav) {
                 }
             }
             item(key = "bio") { BioCard(profile) }
-            item(key = "cl") { dev.viko.listaanimes.ui.components.CustomListsSection(entries, profile, nav) }
             val chars = profile?.favCharacters.orEmpty()
             if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -241,6 +241,17 @@ fun YouScreen(nav: Nav) {
                     profile?.let { pr ->
                         LinkRow(t("Meu perfil público"), icon = androidx.compose.material.icons.Icons.Outlined.AccountCircle) { nav.profile(pr.id) }
                     }
+                    // Listas numa linha, como reviews e histórico: abre o gerenciador com Anime, Mangá e Curadoria.
+                    var listsOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
+                    val curationNow by c.curation.curation.collectAsStateWithLifecycle(null)
+                    val listCount = profile?.animeCustomLists.orEmpty().size + profile?.mangaCustomLists.orEmpty().size + curationNow?.lists.orEmpty().size
+                    LinkRow(
+                        t("Minhas listas"), sub = if (listCount > 0) t("{0} listas", listCount) else null,
+                        icon = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.List,
+                    ) { listsOpen = true }
+                    if (listsOpen) dev.viko.listaanimes.ui.components.CustomListsManager(
+                        MediaKind.ANIME, switchKind = true, onOpenCurated = { id -> nav.curated(id) }, onDismiss = { listsOpen = false },
+                    )
                     LinkRow(t("Minhas reviews"), icon = androidx.compose.material.icons.Icons.Outlined.RateReview) { nav.myReviews() }
                     LinkRow(t("Histórico"), icon = androidx.compose.material.icons.Icons.Outlined.History) { nav.history() }
                     LinkRow(t("Notificações"), icon = androidx.compose.material.icons.Icons.Outlined.Notifications) { nav.notifications() }
@@ -657,26 +668,37 @@ fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
     val year = remember { dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now()) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctx) }
-    // Cartão vivo: gradiente que escorre devagar, como as retrospectivas de fim de ano. Parado com menos movimento.
+    // Cartão vivo: fundo preto com manchas de cor que nadam pelo cartão o tempo todo. Parado com menos movimento.
     val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "recap-card")
     val t = clock.animateFloat(
         0f, (2 * Math.PI).toFloat(),
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing)),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(5200, easing = androidx.compose.animation.core.LinearEasing)),
         label = "recap-card-t",
     )
-    val a = androidx.compose.ui.graphics.Color(0xFF4B1F78)
-    val b = androidx.compose.ui.graphics.Color(0xFFB02349)
     val pop = androidx.compose.ui.graphics.Color(0xFFFFC85A)
+    val colors = listOf(
+        androidx.compose.ui.graphics.Color(0xFF8A3FFC), androidx.compose.ui.graphics.Color(0xFFE0245E),
+        androidx.compose.ui.graphics.Color(0xFF1D7BFF), pop,
+    )
     Box(
-        modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(20.dp))
             .drawBehind {
                 val tt = if (still) 0.8f else t.value
-                drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width, size.height)))
+                drawRect(androidx.compose.ui.graphics.Color(0xFF07060B))
+                val w = size.width; val h = size.height
                 fun blob(col: androidx.compose.ui.graphics.Color, r: Float, x: Float, y: Float) = drawCircle(
-                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(col, col.copy(alpha = 0f)), center = androidx.compose.ui.geometry.Offset(x, y), radius = r), r, androidx.compose.ui.geometry.Offset(x, y),
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to col, 0.5f to col.copy(alpha = col.alpha * 0.4f), 1f to col.copy(alpha = 0f),
+                        center = androidx.compose.ui.geometry.Offset(x, y), radius = r,
+                    ), r, androidx.compose.ui.geometry.Offset(x, y),
                 )
-                blob(pop.copy(alpha = 0.55f), size.height * 1.3f, size.width * (0.75f + 0.2f * kotlin.math.sin(tt)), size.height * (0.3f + 0.4f * kotlin.math.cos(tt * 2)))
-                blob(androidx.compose.ui.graphics.Color(0xFF1D57A6).copy(alpha = 0.6f), size.height * 1.4f, size.width * (0.2f + 0.15f * kotlin.math.cos(tt)), size.height * (0.8f + 0.3f * kotlin.math.sin(tt)))
+                // Cada cor anda numa curva própria (frequências diferentes), cruzando o cartão de ponta a ponta.
+                blob(colors[0].copy(alpha = 0.75f), h * 1.1f, w * (0.5f + 0.42f * kotlin.math.sin(tt)), h * (0.5f + 0.45f * kotlin.math.cos(tt * 2)))
+                blob(colors[1].copy(alpha = 0.65f), h * 0.95f, w * (0.5f + 0.45f * kotlin.math.cos(tt + 1.4f)), h * (0.5f + 0.5f * kotlin.math.sin(tt * 3 + 0.5f)))
+                blob(colors[2].copy(alpha = 0.6f), h * 0.9f, w * (0.5f - 0.4f * kotlin.math.sin(tt * 2 + 2.2f)), h * (0.5f + 0.4f * kotlin.math.cos(tt + 3f)))
+                blob(colors[3].copy(alpha = 0.45f), h * 0.6f, w * (0.5f + 0.35f * kotlin.math.sin(tt * 3 + 4f)), h * (0.5f + 0.35f * kotlin.math.sin(tt * 2)))
+                // Véu preto à esquerda, para o texto ficar sempre legível.
+                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), 0.55f to androidx.compose.ui.graphics.Color.Transparent))
             }
             .clickable { nav.recap(year) }.padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,

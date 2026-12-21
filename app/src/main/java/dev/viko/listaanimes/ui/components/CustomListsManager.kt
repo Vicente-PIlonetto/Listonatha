@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,17 +73,32 @@ fun FullScreenPanel(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val p = AppTheme.palette
+    // Entra e sai como uma tela do app (desliza da direita com fade); com "Menos movimento", só o fade.
+    val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+    val calm = dev.viko.listaanimes.ui.theme.A11y.reduceMotion
+    val close = { visible.targetState = false }
+    LaunchedEffect(visible.currentState, visible.isIdle) { if (visible.isIdle && !visible.currentState && !visible.targetState) onBack() }
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = onBack,
+        onDismissRequest = close,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Column(Modifier.fillMaxSize().background(p.background).imePadding()) {
-            TopBar(title, onBack = onBack, actions = actions)
-            Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-            if (bottom != null) Column(Modifier.fillMaxWidth().background(p.background).navigationBarsPadding()) {
-                ThinDivider()
-                bottom()
-            } else Spacer(Modifier.navigationBarsPadding())
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
+        val ease = androidx.compose.animation.core.FastOutSlowInEasing
+        androidx.compose.animation.AnimatedVisibility(
+            visible,
+            enter = if (calm) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150))
+                else androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(280, easing = ease)) { it / 3 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
+            exit = if (calm) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                else androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(240, easing = ease)) { it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+        ) {
+            Column(Modifier.fillMaxSize().background(p.background).imePadding()) {
+                TopBar(title, onBack = close, actions = actions)
+                Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+                if (bottom != null) Column(Modifier.fillMaxWidth().background(p.background).navigationBarsPadding()) {
+                    ThinDivider()
+                    bottom()
+                } else Spacer(Modifier.navigationBarsPadding())
+            }
         }
     }
 }
@@ -127,8 +143,16 @@ internal fun CoverStack(covers: List<dev.viko.listaanimes.data.db.EntryWithMedia
  * então criar/renomear/apagar precisa de internet. [counts] = obras em cada lista. Tocar numa lista escolhe as obras dela.
  */
 @Composable
-fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null, switchKind: Boolean = false, onDismiss: () -> Unit) {
+fun CustomListsManager(
+    initialKind: MediaKind, counts: Map<String, Int>? = null, switchKind: Boolean = false,
+    /** Abre uma lista de curadoria (a tela dela). Sem isso, a aba Curadoria só lista e apaga. */
+    onOpenCurated: ((String) -> Unit)? = null, initialCurated: Boolean = false, onDismiss: () -> Unit,
+) {
     var kind by remember { mutableStateOf(initialKind) }
+    // Terceira aba: as listas de curadoria, que ficam no aparelho e não no AniList.
+    var curatedTab by remember { mutableStateOf(initialCurated) }
+    var newCurated by remember { mutableStateOf(false) }
+    var deletingCurated by remember { mutableStateOf<dev.viko.listaanimes.domain.CuratedList?>(null) }
     var members by remember { mutableStateOf<String?>(null) }
     val c = LocalContainer.current
     val entries by remember(kind) { c.lists.observe(kind) }.collectAsStateWithLifecycle(emptyList())
@@ -159,15 +183,66 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
     FullScreenPanel(
         t("Listas personalizadas"),
         onBack = { if (!busy) onDismiss() },
-        bottom = { PanelButton(t("Nova lista"), enabled = !busy, icon = Icons.Outlined.Add) { edit = NameEdit(null, "") } },
+        bottom = { PanelButton(t("Nova lista"), enabled = !busy, icon = Icons.Outlined.Add) { if (curatedTab) newCurated = true else edit = NameEdit(null, "") } },
     ) {
         if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent, trackColor = p.surfaceAlt)
         error?.let { MessageBar(it, t("OK")) { error = null } }
-        if (switchKind) Segmented(
-            listOf(t("Anime"), t("Mangá")), if (kind == MediaKind.ANIME) 0 else 1,
-            { kind = if (it == 0) MediaKind.ANIME else MediaKind.MANGA },
+        // Todas as abas sempre, venha de onde vier: Anime, Mangá e Curadoria.
+        Segmented(
+            listOf(t("Anime"), t("Mangá"), t("Curadoria")), if (curatedTab) 2 else if (kind == MediaKind.ANIME) 0 else 1,
+            { when (it) { 0 -> { kind = MediaKind.ANIME; curatedTab = false }; 1 -> { kind = MediaKind.MANGA; curatedTab = false }; else -> curatedTab = true } },
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+        if (curatedTab) {
+            val lists = curation?.lists.orEmpty()
+            if (lists.isEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary, modifier = Modifier.size(40.dp))
+                    Text(t("Nenhuma lista ainda."), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+                    Text(
+                        t("Listas com título, descrição, ordem e nota para cada obra. Ficam só neste aparelho."),
+                        style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                return@FullScreenPanel
+            }
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+                items(lists.size, key = { "cur-" + lists[it].id }) { i ->
+                    val l = lists[i]
+                    var menu by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().clickable(enabled = onOpenCurated != null) { onDismiss(); onOpenCurated?.invoke(l.id) }
+                            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ListCoverImage(l.cover, Modifier.size(70.dp, 44.dp).clip(RoundedCornerShape(8.dp))) {
+                            CoverMosaic(l.items.map { it.cover }, Modifier.size(70.dp, 44.dp).clip(RoundedCornerShape(8.dp)))
+                        }
+                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                            Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(t("{0} obras", l.items.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 2.dp))
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, t("Mais opções")) }
+                            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                                if (onOpenCurated != null) androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(t("Abrir")) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                    onClick = { menu = false; onDismiss(); onOpenCurated(l.id) },
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                    onClick = { menu = false; deletingCurated = l },
+                                )
+                            }
+                        }
+                    }
+                    if (i < lists.lastIndex) ThinDivider(Modifier.padding(start = 20.dp))
+                }
+            }
+            return@FullScreenPanel
+        }
         if (names.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary, modifier = Modifier.size(40.dp))
@@ -225,6 +300,24 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                 if (i < names.lastIndex) ThinDivider(Modifier.padding(start = 20.dp))
             }
         }
+    }
+
+    if (newCurated) dev.viko.listaanimes.ui.screens.ListDetailsDialog("", "", false, new = true, onDismiss = { newCurated = false }) { title, desc, ranked ->
+        scope.launch {
+            val id = c.curation.create(title, desc)
+            if (ranked) c.curation.edit(id) { it.copy(ranked = true) }
+            if (onOpenCurated != null) { onDismiss(); onOpenCurated(id) }
+        }
+    }
+    deletingCurated?.let { l ->
+        AlertDialog(
+            onDismissRequest = { deletingCurated = null },
+            title = { Text(t("Apagar \"{0}\"?", l.title)) },
+            text = { Text(t("A lista e as notas saem do aparelho. As obras continuam na sua lista do AniList.")) },
+            confirmButton = { TextButton(onClick = { deletingCurated = null; scope.launch { c.curation.delete(l.id) } }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { deletingCurated = null }) { Text(t("Cancelar")) } },
+            containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        )
     }
 
     edit?.let { e ->
@@ -445,7 +538,7 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
         t("Agrupe obras do seu jeito, como \"Rever\". Listas do AniList aparecem lá também; as de curadoria ficam só neste aparelho."),
         style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
     )
-    if (manage) CustomListsManager(MediaKind.ANIME, switchKind = true, onDismiss = { manage = false })
+    if (manage) CustomListsManager(MediaKind.ANIME, switchKind = true, onOpenCurated = nav?.let { n -> { id: String -> n.curated(id) } }, onDismiss = { manage = false })
     if (creating) NewListDialog(
         onDismiss = { creating = false },
         onAniList = { kind, name ->

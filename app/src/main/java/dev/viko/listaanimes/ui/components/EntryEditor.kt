@@ -268,7 +268,11 @@ private fun Stepper(value: Int, max: Int?, onChange: (Int) -> Unit) {
  * [current] null = ainda não sincronizado com esta versão: mostra tudo desmarcado e só grava se a pessoa mexer.
  */
 @Composable
-fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit, media: dev.viko.listaanimes.domain.Media? = null, inList: Boolean = true) {
+fun CustomListsPicker(
+    kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit, media: dev.viko.listaanimes.domain.Media? = null, inList: Boolean = true,
+    /** Desenho próprio do botão (quantas listas marcadas, abrir a folha); sem ele, o cartão grande. */
+    trigger: (@Composable (count: Int, open: () -> Unit) -> Unit)? = null,
+) {
     val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val p = AppTheme.palette
     val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }
@@ -284,6 +288,11 @@ fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<S
     val shown = (if (inList) on else emptyList()) + curatedOn
     val total = (if (inList) names.size else 0) + curated.size
 
+    if (trigger != null) {
+        trigger(shown.size) { open = true }
+        if (open) CustomListsSheet(kind, if (inList) names else emptyList(), on, media, inList, onCreated = { created = created + it }, onChange = onChange, onDismiss = { open = false })
+        return
+    }
     Spacer(Modifier.height(18.dp))
     Text(t("Listas personalizadas"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
     Spacer(Modifier.height(8.dp))

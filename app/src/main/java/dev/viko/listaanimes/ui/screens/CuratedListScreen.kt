@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -135,29 +137,53 @@ fun CuratedListScreen(nav: Nav, id: String) {
                 }
             }
         })
-        val header: @Composable () -> Unit = { CuratedHeader(list, CurationRules.progress(list, completed)) }
+        // Abas como nas listas do Letterboxd: as obras e, quando há, as notas escritas para cada uma.
+        var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+        val noted = list.items.filter { it.note.isNotBlank() }
+        if (noted.isEmpty() && tab == 1) tab = 0
+        val header: @Composable () -> Unit = {
+            CuratedHeader(list, CurationRules.progress(list, completed))
+            if (noted.isNotEmpty() && !editing) CuratedTabs(tab, listOf(t("Obras"), t("Notas ({0})", noted.size))) { tab = it }
+        }
         when {
+            tab == 1 && !editing -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                item(key = "header") { header() }
+                itemsIndexed(noted, key = { _, it -> it.mediaId }) { _, it ->
+                    ItemRow(it, CurationRules.rank(list, list.items.indexOf(it)), it.mediaId in completed, Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
+                }
+            }
             list.items.isEmpty() -> Column(Modifier.fillMaxSize()) {
                 header()
                 EmptyState(t("Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\"."))
             }
             editing -> EditableItems(list, header, onCommit = { items -> change { it.copy(items = items) } }, onNote = { noteFor = it }, onRemove = { m -> change { CurationRules.remove(it, m) } })
-            list.grid -> LazyVerticalGrid(
-                GridCells.Adaptive(110.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }) { header() }
-                itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
-                    Column(Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) })) {
-                        Box {
-                            Cover(it.cover, 110.dp, placeholder = it.coverColor, adult = it.isAdult)
-                            CurationRules.rank(list, i)?.let { n -> RankBadge(n, Modifier.align(Alignment.TopStart).padding(6.dp)) }
-                            if (it.mediaId in completed) Icon(
-                                Icons.Outlined.Check, t("Concluída"), tint = p.background,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(RoundedCornerShape(11.dp)).background(p.accent).padding(3.dp),
-                            )
+            list.grid -> {
+                // Grade de pôsteres, quatro por linha (cinco em telas largas), só as capas; o número do ranking
+                // fica num selo embaixo de cada capa e a obra concluída ganha um visto.
+                val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+                val cols = if (screen >= 600) 6 else if (screen >= 420) 5 else 4
+                val cell = ((screen - 32 - 8 * (cols - 1)) / cols).dp
+                LazyVerticalGrid(
+                    GridCells.Fixed(cols), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { header() }
+                    itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
+                        Column(Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.border(1.dp, p.divider, RoundedCornerShape(6.dp))) {
+                                Cover(it.cover, cell, placeholder = it.coverColor, adult = it.isAdult)
+                                if (it.mediaId in completed) Icon(
+                                    Icons.Outlined.Check, t("Concluída"), tint = p.background,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(p.accent).padding(2.dp),
+                                )
+                            }
+                            CurationRules.rank(list, i)?.let { n ->
+                                Text(
+                                    "$n", style = Mono.style(11, FontWeight.SemiBold), color = p.textSecondary,
+                                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp),
+                                )
+                            }
                         }
-                        Text(CurationRules.title(it, s.titleLanguage), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -199,24 +225,54 @@ fun coverChoices(items: List<CuratedItem>, banners: Map<Int, String>): List<Cove
 private fun CuratedHeader(list: CuratedList, progress: Pair<Int, Int>) {
     val p = AppTheme.palette
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        ListCoverImage(list.cover, Modifier.fillMaxWidth().aspectRatio(2.2f)) {
-            CoverMosaic(list.items.map { it.cover }, Modifier.fillMaxWidth().aspectRatio(2.2f))
-        }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(list.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t("{0} de {1} concluídas", progress.first, progress.second), style = Mono.style(13), color = p.textSecondary)
-                if (list.ranked) Text(
-                    t("Ranking"), style = MaterialTheme.typography.labelMedium, color = p.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.accent.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-            if (progress.second > 0) androidx.compose.material3.LinearProgressIndicator(
-                progress = { progress.first / progress.second.toFloat() }, color = p.accent, trackColor = p.surfaceAlt,
-                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+        // A capa só aparece quando foi escolhida; sem ela a página abre direto no título, como uma lista de verdade.
+        if (list.cover != null) ListCoverImage(list.cover, Modifier.fillMaxWidth().aspectRatio(2.6f)) {}
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val anime = list.items.count { it.kind == MediaKind.ANIME }
+            val manga = list.items.size - anime
+            Text(
+                listOfNotNull(
+                    t("{0} obras", list.items.size),
+                    t("{0} animes", anime).takeIf { anime > 0 && manga > 0 }, t("{0} mangás", manga).takeIf { anime > 0 && manga > 0 },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium, color = p.textTertiary,
             )
-            if (list.description.isNotBlank()) Box(Modifier.padding(top = 6.dp)) { MarkdownView(list.description) }
+            Text(list.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+            if (list.description.isNotBlank()) MarkdownView(list.description)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                if (list.ranked) Text(
+                    t("Ranking"), style = MaterialTheme.typography.labelMedium, color = p.textSecondary,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                // Quanto da lista você já concluiu, como o "visto" das listas de filmes.
+                if (progress.second > 0) {
+                    Icon(Icons.Outlined.Visibility, t("Concluídas"), tint = p.accent, modifier = Modifier.size(16.dp))
+                    Text(
+                        "${progress.first * 100 / progress.second}%", style = Mono.style(13, FontWeight.SemiBold), color = p.accent,
+                        modifier = Modifier.semantics { contentDescription = t("{0} de {1} concluídas", progress.first, progress.second) },
+                    )
+                }
+            }
         }
+    }
+}
+
+/** Abas de texto com a linha da cor de destaque embaixo da escolhida. */
+@Composable
+private fun CuratedTabs(selected: Int, labels: List<String>, onSelect: (Int) -> Unit) {
+    val p = AppTheme.palette
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            labels.forEachIndexed { i, label ->
+                val on = i == selected
+                Column(Modifier.weight(1f).pressable(onClick = { onSelect(i) }), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, style = MaterialTheme.typography.titleSmall, color = if (on) p.text else p.textSecondary, modifier = Modifier.padding(vertical = 10.dp))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (on) p.accent else androidx.compose.ui.graphics.Color.Transparent))
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 

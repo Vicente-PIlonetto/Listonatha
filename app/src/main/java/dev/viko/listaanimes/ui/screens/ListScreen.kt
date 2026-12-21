@@ -365,7 +365,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
 
     if (manageLists) {
         val counts = entries.orEmpty().flatMap { it.entry.customLists.orEmpty() }.groupingBy { it }.eachCount()
-        dev.viko.listaanimes.ui.components.CustomListsManager(kind, counts, onDismiss = { manageLists = false })
+        dev.viko.listaanimes.ui.components.CustomListsManager(kind, counts, onOpenCurated = { nav.curated(it) }, onDismiss = { manageLists = false })
     }
 
     if (filterSheet) {

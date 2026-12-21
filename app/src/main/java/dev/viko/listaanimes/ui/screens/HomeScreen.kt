@@ -172,7 +172,7 @@ fun HomeScreen(nav: Nav) {
                 }
             }
             if (manageLists) {
-                dev.viko.listaanimes.ui.components.CustomListsManager(kind, onDismiss = { manageLists = false })
+                dev.viko.listaanimes.ui.components.CustomListsManager(kind, onOpenCurated = { nav.curated(it) }, onDismiss = { manageLists = false })
             }
         }
         androidx.compose.animation.AnimatedVisibility(session == SessionState.EXPIRED || error != null || pending > 0) {
