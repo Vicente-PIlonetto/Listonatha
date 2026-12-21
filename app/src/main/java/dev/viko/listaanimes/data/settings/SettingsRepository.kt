@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.data.settings
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import dev.viko.listaanimes.i18n.t
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -202,6 +204,7 @@ class SettingsRepository(private val context: Context) {
         val connectors = stringPreferencesKey("connectors")
         val coverColors = booleanPreferencesKey("cover_colors")
         val detailTint = booleanPreferencesKey("detail_tint")
+        val newYearSeen = intPreferencesKey("new_year_seen")
         val plusBleed = booleanPreferencesKey("plus_bleed")
         val spoilerGuard = booleanPreferencesKey("spoiler_guard")
         val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
@@ -308,7 +311,7 @@ class SettingsRepository(private val context: Context) {
             statusOrder = parseStatusOrder(p[K.statusOrder]),
             homeHidden = p[K.homeHidden]?.mapNotNull { ListStatus.parse(it) }?.toSet() ?: DEFAULT_HOME_HIDDEN,
         )
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).distinctUntilChanged() // decodifica fora do processo principal; repassa só mudanças
 
     suspend fun current(): Settings = settings.first()
 
@@ -316,12 +319,13 @@ class SettingsRepository(private val context: Context) {
 
     val profileStyle: Flow<ProfileStyle> = context.dataStore.data.map { p ->
         p[K.profileStyle]?.let { runCatching { styleJson.decodeFromString(ProfileStyle.serializer(), it) }.getOrNull() } ?: ProfileStyle()
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).distinctUntilChanged()
 
     suspend fun setProfileStyle(s: ProfileStyle) = context.dataStore.edit { it[K.profileStyle] = styleJson.encodeToString(ProfileStyle.serializer(), s) }
 
     /** Listas de curadoria e capas de listas da conta ativa (#111, #145). */
-    val curation: Flow<dev.viko.listaanimes.domain.Curation> = context.dataStore.data.map { dev.viko.listaanimes.domain.CurationRules.decode(it[K.curation]) }
+    val curation: Flow<dev.viko.listaanimes.domain.Curation> = context.dataStore.data.map { it[K.curation] }.distinctUntilChanged()
+        .map { dev.viko.listaanimes.domain.CurationRules.decode(it) }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     /** Muda a coleção numa transação só: duas edições seguidas nunca se perdem. */
     suspend fun editCuration(change: (dev.viko.listaanimes.domain.Curation) -> dev.viko.listaanimes.domain.Curation) = context.dataStore.edit {
@@ -414,6 +418,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setIconPoke(v: Boolean) = context.dataStore.edit { it[K.iconPoke] = v; if (v) it[K.iconCcl] = false }
     suspend fun setCoverColors(v: Boolean) = context.dataStore.edit { it[K.coverColors] = v }
     suspend fun setDetailTint(v: Boolean) = context.dataStore.edit { it[K.detailTint] = v }
+
+    /** Último ano em que a animação de ano novo já apareceu. */
+    suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
+    suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
     suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
     suspend fun setSpoilerGuard(v: Boolean) = context.dataStore.edit { it[K.spoilerGuard] = v }
     suspend fun setReduceMotion(v: Boolean) = context.dataStore.edit { it[K.reduceMotion] = v }

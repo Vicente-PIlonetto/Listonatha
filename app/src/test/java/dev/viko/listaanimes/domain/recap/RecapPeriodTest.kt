@@ -20,4 +20,13 @@ class RecapPeriodTest {
         assertEquals(LocalDate.of(2026, 12, 21), RecapPeriod.dataUntil(2026, LocalDate.of(2026, 12, 21)))
         assertEquals(LocalDate.of(2026, 12, 31), RecapPeriod.dataUntil(2026, LocalDate.of(2027, 1, 5)))
     }
+
+    @Test fun `atalho aparece de dezembro a 10 de janeiro`() {
+        assertTrue(RecapPeriod.inSeason(LocalDate.of(2026, 12, 1)))
+        assertTrue(RecapPeriod.inSeason(LocalDate.of(2026, 12, 31)))
+        assertTrue(RecapPeriod.inSeason(LocalDate.of(2027, 1, 10)))
+        assertFalse(RecapPeriod.inSeason(LocalDate.of(2027, 1, 11)))
+        assertFalse(RecapPeriod.inSeason(LocalDate.of(2027, 6, 15)))
+        assertFalse(RecapPeriod.inSeason(LocalDate.of(2027, 11, 30)))
+    }
 }

@@ -140,6 +140,8 @@ fun YouScreen(nav: Nav) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val style by c.settings.profileStyle.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.data.settings.ProfileStyle())
     val pt = dev.viko.listaanimes.i18n.I18n.locale
+    // Cabeçalho e números no primeiro quadro; bio, favoritos e atalhos nos seguintes (abrir a aba sem tranco).
+    val stage = dev.viko.listaanimes.ui.components.rememberStage(2)
 
     dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize()) {
@@ -219,24 +221,24 @@ fun YouScreen(nav: Nav) {
                     if (pr != null) RecapEntry(nav)
                 }
             }
-            item(key = "bio") { BioCard(profile) }
+            if (stage >= 1) item(key = "bio") { BioCard(profile) }
             val chars = profile?.favCharacters.orEmpty()
-            if (chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
+            if (stage >= 2 && chars.isNotEmpty() && style.showFavCharacters) item(key = "fc") {
                 var edit by remember { androidx.compose.runtime.mutableStateOf(false) }
                 val shown = chars.filter { it.id !in style.hiddenCharacters }
                 SectionHeader(t("Personagens favoritos"), shown.size, action = t("editar"), onAction = { edit = true }, action2 = profile?.id?.let { t("Ver todos") }, onAction2 = profile?.id?.let { id -> { nav.favCharacters(id) } })
                 if (shown.isNotEmpty()) dev.viko.listaanimes.ui.components.FavCharacterRow(shown) { nav.character(it) }
                 if (edit) FavCharactersDialog(chars, style, onDismiss = { edit = false }) { c.settings.setProfileStyle(it) }
             }
-            if (favAnime.isNotEmpty()) item(key = "fa") {
+            if (stage >= 2 && favAnime.isNotEmpty()) item(key = "fa") {
                 SectionHeader(t("Animes favoritos"), favAnime.size)
                 PosterRow(favAnime, "fa", filter = false) { m, k -> nav.detail(m.id, k) }
             }
-            if (favManga.isNotEmpty()) item(key = "fm") {
+            if (stage >= 2 && favManga.isNotEmpty()) item(key = "fm") {
                 SectionHeader(t("Mangás favoritos"), favManga.size)
                 PosterRow(favManga, "fm", filter = false) { m, k -> nav.detail(m.id, k) }
             }
-            item(key = "links") {
+            if (stage >= 2) item(key = "links") {
                 Column(Modifier.padding(top = 12.dp).enterAnimation(2)) {
                     profile?.let { pr ->
                         LinkRow(t("Meu perfil público"), icon = androidx.compose.material.icons.Icons.Outlined.AccountCircle) { nav.profile(pr.id) }
@@ -665,6 +667,7 @@ fun AchievementsScreen(nav: Nav) {
 /** Atalho para a Retrospectiva do ano (em Você e nas Estatísticas da própria conta). */
 @Composable
 fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
+    if (!remember { dev.viko.listaanimes.domain.recap.RecapPeriod.inSeason(java.time.LocalDate.now()) }) return
     val year = remember { dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now()) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctx) }

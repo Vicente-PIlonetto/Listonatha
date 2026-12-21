@@ -440,6 +440,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 },
             )
         }
+        dev.viko.listaanimes.ui.components.NewYearWatcher()
     }
 }
 

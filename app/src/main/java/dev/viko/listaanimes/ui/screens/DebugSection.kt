@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Egg
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
@@ -56,6 +57,7 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     var shikaiIntro by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
     var sixSeven by remember { mutableStateOf(false) }
+    var newYear by remember { mutableStateOf(false) }
     var blocker by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -129,6 +131,7 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     Group(t("Ovos de Páscoa")) {
         LinkRow(t("Perfil do Shinji Hirako (Sakanade)"), icon = Icons.Outlined.Egg) { nav.character(dev.viko.listaanimes.domain.Sakanade.HIRAKO) }
         LinkRow(t("Ver o 6 7"), sub = t("Nas obras com nota média 67%, toque 6 vezes na nota."), icon = Icons.Outlined.Egg) { sixSeven = true }
+        LinkRow(t("Ver o ano novo"), sub = t("Aparece sozinho na primeira abertura de 1º a 7 de janeiro, ou na virada com o app aberto."), icon = Icons.Outlined.Celebration) { newYear = true }
         LinkRow(t("Obra com nota 67% (Tokyo Ghoul √A)"), icon = Icons.Outlined.Egg) { nav.detail(20850) }
     }
 
@@ -167,6 +170,7 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     }
 
     if (sixSeven) dev.viko.listaanimes.ui.components.SixSevenGag { sixSeven = false }
+    if (newYear) dev.viko.listaanimes.ui.components.NewYearShow(java.time.LocalDate.now().year + 1) { newYear = false }
     if (blocker) androidx.compose.material3.AlertDialog(
         onDismissRequest = { blocker = false },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { blocker = false }) { Text(t("OK")) } },
