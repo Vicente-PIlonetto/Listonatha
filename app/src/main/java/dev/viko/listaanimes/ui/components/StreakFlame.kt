@@ -60,18 +60,38 @@ fun StreakFlame() {
     val tier = FlameTier.of(current)
     var open by remember { mutableStateOf(false) }
 
-    // Dois pulsos quando aparece ou quando a sequência muda, e depois para. Animar para sempre
-    // fazia o Início redesenhar 60 vezes por segundo parado, e o resto das animações travava.
+    // Dois pulsos quando aparece ou quando a sequência muda. Depois a chama tremula em rajadas curtas
+    // com pausas: animar sem parar fazia o Início redesenhar 60 vezes por segundo e travava o resto.
+    // Entre as rajadas não há quadro nenhum, e os valores só são lidos no graphicsLayer (sem recompor).
     val pulse = remember { androidx.compose.animation.core.Animatable(1f) }
+    val flick = remember { androidx.compose.animation.core.Animatable(0f) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { reducedMotion(ctx) }
     LaunchedEffect(current) {
-        if (current <= 0) return@LaunchedEffect
+        if (current <= 0 || still) return@LaunchedEffect
         repeat(2) { pulse.animateTo(1.12f, tween(260)); pulse.animateTo(1f, tween(320)) }
+        val rnd = kotlin.random.Random(current)
+        while (true) {
+            kotlinx.coroutines.delay(2200L + rnd.nextLong(1800))
+            // Uma rajada: a chama estica e balança para os lados algumas vezes e volta ao lugar.
+            repeat(3) { i ->
+                flick.animateTo(if (i % 2 == 0) 1f else -1f, tween(110))
+            }
+            flick.animateTo(0f, tween(160))
+        }
     }
     Row(
         Modifier.clip(RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Flame(tier, 22.dp, Modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value })
+        Flame(tier, 22.dp, Modifier.graphicsLayer {
+            val f = flick.value
+            // Presa pela base, como chama de verdade: estica para cima e inclina um pouco.
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.95f)
+            scaleX = pulse.value * (1f - kotlin.math.abs(f) * 0.04f)
+            scaleY = pulse.value * (1f + kotlin.math.abs(f) * 0.10f)
+            rotationZ = f * 5f
+        })
         Spacer(Modifier.width(3.dp))
         Text("$current", style = Mono.style(15, androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (current > 0) Color(tier.color) else p.textTertiary)
     }
