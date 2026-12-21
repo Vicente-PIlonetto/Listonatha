@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.data.repo
 
+import kotlinx.coroutines.flow.flowOn
 import dev.viko.listaanimes.i18n.t
 import com.apollographql.apollo.api.Optional
 import dev.viko.listaanimes.data.api.AniListApi
@@ -91,8 +92,11 @@ class MediaRepository(
     private suspend fun <T> getCache(key: String, ser: KSerializer<T>): T? =
         db.cache().get(key)?.let { runCatching { json.decodeFromString(ser, it.json) }.getOrNull() }
 
+    // O JSON vira objeto fora do processo principal: a página de uma obra (personagens, staff, relações...)
+    // levava dezenas de ms para decodificar e atrasava o primeiro quadro da tela.
     fun <T> observeCache(key: String, ser: KSerializer<T>): Flow<T?> =
         db.cache().observe(key).map { b -> b?.let { runCatching { json.decodeFromString(ser, it.json) }.getOrNull() } }
+            .flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     fun observeMedia(id: Int): Flow<Media?> = db.media().observe(id)
 

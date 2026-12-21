@@ -266,6 +266,13 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         }
         ready = true
     }
+    // Depois da transição, a página entra em etapas, um bloco por quadro (ações, depois abas e informações,
+    // depois o resto): montar tudo de uma vez custava ~50 ms num quadro só e dava um tranco no fim do deslize.
+    var stage by remember { androidx.compose.runtime.mutableIntStateOf(if (ready) 3 else 0) }
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        while (stage < 3) { androidx.compose.runtime.withFrameNanos { }; stage++ }
+    }
 
     CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted, dev.viko.listaanimes.ui.components.LocalQuickEnter provides true) {
     LazyColumn(
@@ -279,7 +286,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
         error?.let { item { MessageBar(it) } }
         message?.let { item { MessageBar(it) } }
         if (ready) {
-        item {
+        if (stage >= 1) item {
             Actions(
                 media = media, entry = entry, special = special,
                 onAdd = { vm.add(media, it) },
@@ -300,10 +307,12 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             NextEpisode(media)
             Spacer(Modifier.height(8.dp))
         }
-        item(key = "tabs") {
+        if (stage >= 2) item(key = "tabs") {
             DetailTabs(tab, listOf(t("Visão geral"), if (friends.isEmpty()) t("Social") else t("Social · {0}", friends.size), t("Estatísticas"))) { tab = it }
         }
-        if (tab == 1) {
+        if (stage < 2) {
+            item(key = "wait") { Spacer(Modifier.height(320.dp)) }
+        } else if (tab == 1) {
             if (friends.isNotEmpty()) item(key = "friends") { FriendsPanel(friends, media, entry) { nav.profile(it) } }
             item(key = "reviews-head") {
                 SectionHeader(t("Reviews"), action = if (myReview == null && entry != null) t("escrever") else null, onAction = { nav.reviewEditor(id) })
@@ -320,6 +329,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             item { Spacer(Modifier.height(32.dp)) }
         } else {
         item { InfoBlock(media, detail, onGenre = { nav.genres(media.kind, genre = it) }, onTag = { nav.genres(media.kind, tag = it) }, onStudio = { nav.studio(it) }) }
+        if (stage >= 3) {
         // Dados completos ainda vindo do AniList: o gatinho na cor da obra e o esqueleto do que vem.
         if (detail == null && error == null) item(key = "loading") { DetailLoading(tint) }
         detail?.let { d ->
@@ -375,6 +385,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             }
         }
         if (history.isNotEmpty()) item { ProgressHistory(history, media.kind) }
+        }
         item { Spacer(Modifier.height(32.dp)) }
         }
         } else item { DetailLoading(tint); Spacer(Modifier.height(320.dp)) }

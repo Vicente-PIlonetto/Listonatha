@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.data.repo
 
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import dev.viko.listaanimes.i18n.t
@@ -146,6 +147,7 @@ class NotificationRepository(
 
     fun observe(): Flow<List<AppNotification>> =
         db.cache().observe("notifications").map { b -> b?.let { runCatching { json.decodeFromString(ser, it.json) }.getOrNull() }.orEmpty() }
+            .flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     val seenAt: Flow<Long> = settings.notificationsSeenAt
 

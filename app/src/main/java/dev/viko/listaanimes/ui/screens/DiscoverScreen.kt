@@ -142,7 +142,7 @@ fun DiscoverScreen(nav: Nav) {
                 Text(t("Buscar"), color = p.textTertiary, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
+        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = dev.viko.listaanimes.ui.components.warmPages(pager)) { page ->
             if (page == 2) HentaiPage(nav) else DiscoverPage(nav, MediaKind.entries[page])
         }
     }
