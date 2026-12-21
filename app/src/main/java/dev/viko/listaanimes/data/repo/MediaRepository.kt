@@ -122,6 +122,41 @@ class MediaRepository(
 
     // ---------- Detalhe ----------
 
+    /**
+     * Ordem da franquia: busca as relações camada por camada (até 50 obras por consulta), seguindo
+     * prequel/sequel/história paralela, e monta a sequência em [dev.viko.listaanimes.domain.Franchise].
+     */
+    suspend fun franchise(start: Media): List<dev.viko.listaanimes.domain.Franchise.Item> {
+        val edges = mutableMapOf<Int, List<Pair<String, Media>>>()
+        val seen = mutableSetOf(start.id)
+        var frontier = listOf(start.id)
+        var layers = 0
+        while (frontier.isNotEmpty() && layers < 12 && seen.size < 120) {
+            layers++
+            val next = mutableListOf<Int>()
+            frontier.chunked(50).forEach { ids ->
+                api.run(api.apollo.query(dev.viko.listaanimes.graphql.FranchiseLayerQuery(com.apollographql.apollo.api.Optional.present(ids))))
+                    .Page?.media.orEmpty().filterNotNull().forEach { node ->
+                        val rel = node.relations?.edges.orEmpty().filterNotNull().mapNotNull { e ->
+                            val type = e.relationType?.rawValue ?: return@mapNotNull null
+                            val m = e.node?.mediaCore?.toMedia() ?: return@mapNotNull null
+                            if (type in dev.viko.listaanimes.domain.Franchise.FOLLOW && m.kind == start.kind) type to m else null
+                        }
+                        edges[node.id] = rel
+                        rel.forEach { (_, m) -> if (seen.add(m.id)) next.add(m.id) }
+                    }
+            }
+            frontier = next
+        }
+        return dev.viko.listaanimes.domain.Franchise.build(start, edges)
+    }
+
+    /** Nome do serviço (minúsculo) → (logo, cor) no AniList. Guardado na memória enquanto o app está aberto. */
+    private var sourceIcons: Map<String, Pair<String?, String?>>? = null
+    suspend fun streamingIcons(): Map<String, Pair<String?, String?>> = sourceIcons ?: api.run(api.apollo.query(dev.viko.listaanimes.graphql.StreamingSourcesQuery()))
+        .ExternalLinkSourceCollection.orEmpty().filterNotNull()
+        .associate { it.site.lowercase() to (it.icon to it.color) }.also { sourceIcons = it }
+
     fun observeDetail(id: Int): Flow<MediaDetail?> = observeCache("detail:$id", MediaDetail.serializer())
 
     suspend fun refreshDetail(id: Int, viewerId: Int?): MediaDetail {
@@ -287,8 +322,9 @@ class MediaRepository(
             gender = c.gender, age = c.age, birthday = birthday, bloodType = c.bloodType, favourites = c.favourites ?: 0, siteUrl = c.siteUrl,
             appearances = c.media?.edges.orEmpty().mapNotNull { e ->
                 val m = e?.node?.mediaCore?.toMedia() ?: return@mapNotNull null
-                val va = e.voiceActors.orEmpty().firstOrNull()
-                CharacterAppearance(m, e.characterRole?.rawValue, va?.name?.full, va?.image?.medium, va?.id ?: 0)
+                val all = e.voiceActors.orEmpty().filterNotNull().map { VoiceCredit(it.id, it.name?.full.orEmpty(), it.image?.medium, it.languageV2 ?: "") }
+                val va = all.firstOrNull { it.language == "Japanese" }
+                CharacterAppearance(m, e.characterRole?.rawValue, va?.name, va?.image, va?.id ?: 0, all)
             }.distinctBy { it.media.id },
             isFavourite = c.isFavourite,
         )
@@ -345,6 +381,16 @@ class MediaRepository(
             )
         }
         return CastPage(rows, c?.pageInfo?.hasNextPage == true)
+    }
+
+    /** Equipe completa da obra ("ver todos" na Staff), página a página: uma linha por crédito. */
+    suspend fun crew(mediaId: Int, page: Int): CrewPage {
+        val st = api.run(api.apollo.query(dev.viko.listaanimes.graphql.MediaStaffQuery(mediaId, page))).Media?.staff
+        val rows = st?.edges.orEmpty().filterNotNull().mapNotNull { e ->
+            val n = e.node ?: return@mapNotNull null
+            StaffCredit(n.name?.full.orEmpty(), e.role.orEmpty(), n.id, n.image?.medium)
+        }
+        return CrewPage(rows, st?.pageInfo?.hasNextPage == true)
     }
 
     /** Uma obra aleatória entre as populares com esses filtros, de preferência fora de [exclude]. */

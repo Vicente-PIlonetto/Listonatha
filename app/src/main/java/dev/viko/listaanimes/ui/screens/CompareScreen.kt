@@ -87,7 +87,12 @@ fun CompareScreen(nav: Nav, userId: Int, name: String) {
         if (r == null) { if (error == null) SkeletonRows(); return@Column }
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Text(t("{0} em comum", r.common), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                Text(t("{0} em comum", r.common), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp))
+                Text(
+                    r.affinity?.let { t("Compatibilidade de {0}% em {1} obras com nota dos dois", it, r.scoredTogether) } ?: t("Poucas obras com nota dos dois para calcular."),
+                    style = MaterialTheme.typography.bodySmall, color = if (r.affinity != null) p.accent else p.textSecondary,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp),
+                )
                 ThinDivider()
             }
             item { SectionHeader(t("Onde vocês mais discordam"), r.disagreements.size) }

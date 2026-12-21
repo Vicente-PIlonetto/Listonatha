@@ -89,7 +89,7 @@ query SearchUsers($search: String!, $page: Int!) {
 query FollowingOnMedia($mediaId: Int!) {
   Page(perPage: 30) {
     mediaList(mediaId: $mediaId, isFollowing: true, sort: [UPDATED_TIME_DESC]) {
-      status score(format: POINT_100) progress
+      status score(format: POINT_100) progress repeat notes
       user { ...UserRef mediaListOptions { scoreFormat } }
     }
   }

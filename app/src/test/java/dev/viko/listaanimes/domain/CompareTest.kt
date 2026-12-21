@@ -22,4 +22,26 @@ class CompareTest {
         assertEquals(3, r.common)
         assertEquals(listOf(5, 6), r.theirPicks.map { it.media!!.id })
     }
+
+    @org.junit.Test
+    fun affinityNeedsFiveSharedScores() {
+        org.junit.Assert.assertNull(Compare.affinity(List(4) { 80 to 80 }))
+        org.junit.Assert.assertNull(Compare.affinity(List(9) { 80 to 0 }))
+        org.junit.Assert.assertEquals(100, Compare.affinity(List(5) { 80 to 80 }))
+    }
+
+    @org.junit.Test
+    fun affinityDropsTwoPercentPerPointOfDifference() {
+        // Diferença média de 9 pontos: 100 - 18 = 82.
+        org.junit.Assert.assertEquals(82, Compare.affinity(listOf(80 to 89, 70 to 61, 90 to 99, 60 to 51, 85 to 94)))
+        org.junit.Assert.assertEquals(0, Compare.affinity(List(5) { 10 to 90 }))
+    }
+
+    @org.junit.Test
+    fun agreementBands() {
+        org.junit.Assert.assertEquals(Compare.Agreement.AGREE, Compare.agreement(80, 90))
+        org.junit.Assert.assertEquals(Compare.Agreement.NEUTRAL, Compare.agreement(80, 60))
+        org.junit.Assert.assertEquals(Compare.Agreement.DISAGREE, Compare.agreement(80, 55))
+        org.junit.Assert.assertNull(Compare.agreement(0, 55))
+    }
 }

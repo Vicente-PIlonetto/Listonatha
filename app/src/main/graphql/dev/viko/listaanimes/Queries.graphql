@@ -163,7 +163,7 @@ query CharacterDetail($id: Int!) {
     media(perPage: 25, sort: [POPULARITY_DESC]) {
       edges {
         characterRole
-        voiceActors(language: JAPANESE, sort: [RELEVANCE, ID]) { id name { full } image { medium } }
+        voiceActors(sort: [RELEVANCE, ID]) { id name { full } image { medium } languageV2 }
         node { ...MediaCore }
       }
     }
@@ -246,6 +246,41 @@ query MediaCharacters($id: Int!, $page: Int!, $language: StaffLanguage) {
         node { id name { full } image { medium } }
         voiceActors(language: $language, sort: [RELEVANCE, ID]) { id name { full } image { medium } }
       }
+    }
+  }
+}
+
+query MediaStaff($id: Int!, $page: Int!) {
+  Media(id: $id) {
+    staff(page: $page, perPage: 25, sort: [RELEVANCE, ID]) {
+      pageInfo { hasNextPage }
+      edges { role node { id name { full } image { medium } } }
+    }
+  }
+}
+
+# Números gerais do AniList para a aba Estatísticas da obra: quantas pessoas em cada status e em cada nota.
+query MediaStats($id: Int!) {
+  Media(id: $id) {
+    id
+    stats {
+      statusDistribution { status amount }
+      scoreDistribution { score amount }
+    }
+  }
+}
+
+# Logos e cores dos serviços de streaming (para a tela "Meus serviços", mesmo sem o app instalado).
+query StreamingSources {
+  ExternalLinkSourceCollection(type: STREAMING) { site icon color }
+}
+
+# Ordem da franquia: relações de várias obras de uma vez (uma camada da busca por vez).
+query FranchiseLayer($ids: [Int]) {
+  Page(perPage: 50) {
+    media(id_in: $ids) {
+      id
+      relations { edges { relationType(version: 2) node { ...MediaCore } } }
     }
   }
 }

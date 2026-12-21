@@ -52,7 +52,14 @@ data class UserProfileData(
 )
 
 /** [system] = formato de nota que a pessoa usa no AniList (a nota aparece nele). */
-data class FriendEntry(val user: UserRef, val status: ListStatus?, val scoreRaw: Int, val progress: Int, val system: dev.viko.listaanimes.domain.score.ScoreSystem? = null)
+data class FriendEntry(
+    val user: UserRef, val status: ListStatus?, val scoreRaw: Int, val progress: Int, val system: dev.viko.listaanimes.domain.score.ScoreSystem? = null,
+    /** Quantas vezes reviu/releu e a anotação pública da pessoa sobre a obra. */
+    val repeat: Int = 0, val notes: String? = null,
+)
+
+/** Números gerais da obra no AniList: pessoas por status e por nota (10, 20… 100). */
+data class MediaStats(val statuses: List<Pair<ListStatus, Int>>, val scores: List<Pair<Int, Int>>)
 
 data class ThreadItem(
     val id: Int,
