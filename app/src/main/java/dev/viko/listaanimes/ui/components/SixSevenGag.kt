@@ -66,7 +66,7 @@ fun SixSevenTarget(averageScore: Int?, content: @Composable () -> Unit) {
 
 /** As duas mãos sobem e descem alternadas embaixo de um 6 e um 7 grandes. Some sozinho ou com um toque. */
 @Composable
-private fun SixSevenGag(onDone: () -> Unit) {
+internal fun SixSevenGag(onDone: () -> Unit) {
     val p = AppTheme.palette
     val ctx = LocalContext.current
     val still = remember { reducedMotion(ctx) }

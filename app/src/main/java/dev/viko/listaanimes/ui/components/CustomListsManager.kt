@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.automirrored.filled.List
@@ -141,6 +142,8 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
     val names = (if (kind == MediaKind.ANIME) profile?.animeCustomLists else profile?.mangaCustomLists).orEmpty()
     var edit by remember { mutableStateOf<NameEdit?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    var coverFor by remember { mutableStateOf<String?>(null) }
+    val curation by c.curation.curation.collectAsStateWithLifecycle(null)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val offline = t("Não foi possível falar com o AniList agora. Precisa de internet.")
@@ -189,7 +192,9 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                     Modifier.fillMaxWidth().clickable(enabled = !busy) { members = n }.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CoverStack(byList[n].orEmpty())
+                    val cover = curation?.customListCovers?.get(dev.viko.listaanimes.domain.CurationRules.customListKey(kind, n))
+                    if (cover != null) ListCoverImage(cover, Modifier.size(70.dp, 44.dp).clip(RoundedCornerShape(8.dp))) { CoverStack(byList[n].orEmpty()) }
+                    else CoverStack(byList[n].orEmpty())
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(n, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(t("{0} obras", counts[n] ?: 0), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 2.dp))
@@ -200,6 +205,10 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(t("Escolher obras")) }, leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
                                 onClick = { menu = false; members = n },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(t("Capa")) }, leadingIcon = { Icon(Icons.Outlined.Image, null) },
+                                onClick = { menu = false; coverFor = n },
                             )
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(t("Renomear")) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) },
@@ -234,7 +243,7 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
                 TextButton(enabled = problem == null && e.text.trim() != e.from, onClick = {
                     val name = e.text.trim()
                     edit = null
-                    run({ if (e.from == null) c.lists.setCustomListNames(kind, names + name) else c.lists.renameCustomList(kind, e.from, name) }) {}
+                    run({ if (e.from == null) c.lists.setCustomListNames(kind, names + name) else { c.lists.renameCustomList(kind, e.from, name); c.curation.moveCustomListCover(kind, e.from, name) } }) {}
                 }) { Text(if (e.from == null) t("Criar") else t("Salvar")) }
             },
             dismissButton = { TextButton(onClick = { edit = null }) { Text(t("Cancelar")) } },
@@ -244,13 +253,23 @@ fun CustomListsManager(initialKind: MediaKind, counts: Map<String, Int>? = null,
 
     members?.let { n -> CustomListMembers(kind, n, onDismiss = { members = null }) }
 
+    coverFor?.let { n ->
+        val key = dev.viko.listaanimes.domain.CurationRules.customListKey(kind, n)
+        val inside = byList[n].orEmpty().mapNotNull { it.media }
+        val choices = inside.flatMap { m -> listOfNotNull(m.banner?.let { CoverChoice(it, m.id, wide = true) }, (m.coverLarge ?: m.coverMedium)?.let { CoverChoice(it, m.id, wide = false) }) }.distinctBy { it.url }
+        ListCoverPicker(
+            t("Capa de \"{0}\"", n), choices, curation?.customListCovers?.containsKey(key) == true,
+            onPick = { cover -> scope.launch { c.curation.setCustomListCover(kind, n, cover) } }, onDismiss = { coverFor = null },
+        )
+    }
+
     deleting?.let { n ->
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(t("Apagar \"{0}\"?", n)) },
             text = { Text(t("A lista sai do seu AniList. As obras continuam na sua lista, só deixam de estar nesta.")) },
             confirmButton = {
-                TextButton(onClick = { deleting = null; run({ c.lists.deleteCustomList(kind, n) }) {} }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { deleting = null; run({ c.lists.deleteCustomList(kind, n); c.curation.moveCustomListCover(kind, n, null) }) {} }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("Cancelar")) } },
             shape = RoundedCornerShape(6.dp),
@@ -358,6 +377,7 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
     val lists = profile?.animeCustomLists.orEmpty().map { MediaKind.ANIME to it } + profile?.mangaCustomLists.orEmpty().map { MediaKind.MANGA to it }
     var manage by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Pair<MediaKind, String>?>(null) }
+    val curation by LocalContainer.current.curation.curation.collectAsStateWithLifecycle(null)
     val byList = remember(entries) {
         entries.flatMap { e -> e.entry.customLists.orEmpty().map { (e.entry.kind to it) to e } }.groupBy({ it.first }, { it.second })
     }
@@ -375,8 +395,10 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
                 Modifier.width(150.dp).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
                     .pressable({ open = k to n }).padding(12.dp),
             ) {
-                // Até 3 capas sobrepostas, como uma pilha.
-                androidx.compose.foundation.layout.Box(Modifier.height(66.dp).fillMaxWidth()) {
+                // Capa escolhida (#145); sem ela, até 3 capas sobrepostas, como uma pilha.
+                val cover = curation?.customListCovers?.get(dev.viko.listaanimes.domain.CurationRules.customListKey(k, n))
+                if (cover != null) ListCoverImage(cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))) {}
+                else androidx.compose.foundation.layout.Box(Modifier.height(66.dp).fillMaxWidth()) {
                     inside.take(3).forEachIndexed { j, e ->
                         Cover(e.media?.coverMedium ?: e.media?.coverLarge, 44.dp, Modifier.padding(start = (j * 26).dp), placeholder = e.media?.coverColor, adult = e.media?.isAdult == true)
                     }

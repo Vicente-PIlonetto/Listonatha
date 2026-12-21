@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 /** O que só existe no app (o resto o AniList guarda). */
 @Serializable
 data class Backup(
-    val version: Int = 2,
+    val version: Int = 3,
     /** Conta que gerou o backup (v2+); null em backups antigos. */
     val accountId: Int? = null,
     val appVersion: String? = null,
@@ -25,6 +25,10 @@ data class Backup(
     val specialScores: List<SpecialScore>,
     val reviewDrafts: List<ReviewDraft>,
     val profileStyle: dev.viko.listaanimes.data.settings.ProfileStyle = dev.viko.listaanimes.data.settings.ProfileStyle(),
+    /** v3+: listas de curadoria e capas de listas. Backups antigos não têm e não apagam as atuais. */
+    val curation: dev.viko.listaanimes.domain.Curation? = null,
+    /** v3+: fotos da galeria usadas como capa (nome do arquivo → JPEG em base64). */
+    val curationImages: Map<String, String> = emptyMap(),
 )
 
 /** Formato do arquivo de backup. */
@@ -62,7 +66,15 @@ class BackupManager(
         specialScores = db.specials().all(),
         reviewDrafts = db.drafts().all(),
         profileStyle = settings.profileStyle.first(),
+        curation = settings.curation.first(),
+        curationImages = curationDir()?.let { dir ->
+            val c = settings.curation.first()
+            (c.lists.mapNotNull { it.cover?.galleryFile } + c.customListCovers.values.mapNotNull { it.galleryFile }).toSet()
+                .mapNotNull { n -> java.io.File(dir, n).takeIf { it.exists() }?.let { n to android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP) } }.toMap()
+        }.orEmpty(),
     )
+
+    private suspend fun curationDir(): java.io.File? = settings.viewerIdNow()?.let { java.io.File(context.filesDir, "curation/$it") }
 
     fun encode(b: Backup): String = BackupFormat.encode(b)
     fun decode(text: String): Backup = BackupFormat.decode(text)
@@ -93,6 +105,16 @@ class BackupManager(
         }
         settings.restore(b.settings)
         settings.setProfileStyle(b.profileStyle)
+        b.curation?.let { cur ->
+            curationDir()?.let { dir ->
+                dir.mkdirs()
+                // Só nomes simples: um backup editado não escreve fora da pasta.
+                b.curationImages.filterKeys { it.matches(Regex("[A-Za-z0-9-]+\\.jpg")) }.forEach { (n, data) ->
+                    runCatching { java.io.File(dir, n).writeBytes(android.util.Base64.decode(data, android.util.Base64.NO_WRAP)) }
+                }
+            }
+            settings.editCuration { cur }
+        }
         return b
     }
 }

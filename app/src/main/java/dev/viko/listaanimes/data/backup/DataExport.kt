@@ -95,6 +95,7 @@ class DataExport(
             "reviews.csv" to ExportTables.reviews(db.reviews().mineAll(), zone),
             "favorites.csv" to ExportTables.favorites(favAnime, favManga, characters),
             "posts.csv" to ExportTables.posts(posts, zone),
+            "lists.csv" to ExportTables.curatedLists(settings.curation.first()),
             "backup.json" to backup.encode(backup.build()),
         )
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: error(t("Não foi possível abrir o arquivo"))
@@ -102,6 +103,12 @@ class DataExport(
             files.forEach { (name, text) ->
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            // Fotos usadas como capa das listas, para quem quiser guardar fora do app.
+            account?.let { java.io.File(context.filesDir, "curation/$it") }?.listFiles()?.filter { it.isFile }?.forEach { f ->
+                zip.putNextEntry(ZipEntry("list-covers/${f.name}"))
+                f.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         }
@@ -118,6 +125,8 @@ class DataExport(
         appendLine("- reviews.csv: " + t("suas reviews"))
         appendLine("- favorites.csv: " + t("animes, mangás e personagens favoritos"))
         appendLine("- posts.csv: " + t("suas postagens e as mensagens no seu perfil"))
+        appendLine("- lists.csv: " + t("suas listas de curadoria, na ordem, com as notas de cada obra"))
+        appendLine("- list-covers/: " + t("fotos usadas como capa das listas"))
         appendLine("- backup.json: " + t("para restaurar no app (Configurações > Exportar e importar > Importar)"))
         if (!online) {
             appendLine()

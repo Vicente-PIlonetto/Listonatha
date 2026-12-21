@@ -57,6 +57,12 @@ import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.RecapResult
 import dev.viko.listaanimes.domain.Media
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.viko.listaanimes.domain.MediaKind
 import dev.viko.listaanimes.domain.recap.Certainty
 import dev.viko.listaanimes.domain.recap.KindRecap
@@ -118,8 +124,11 @@ class RecapViewModel(private val c: AppContainer, val year: Int) : ViewModel() {
                 else {
                     val cached = c.recap.load(year, refresh = false)
                     if (cached == null) { state.value = RecapState.NoAccount; return@launch }
-                    if (!refresh && cached.historyComplete) { state.value = RecapState.Ready(cached); return@launch }
-                    state.value = RecapState.Loading(0)
+                    // Ano fechado com histórico completo: nada muda mais. Ano aberto: mostra o guardado e atualiza por trás, sempre.
+                    if (!refresh && cached.historyComplete) {
+                        state.value = RecapState.Ready(cached, refreshing = RecapPeriod.isOpen(year, LocalDate.now()))
+                        if (!RecapPeriod.isOpen(year, LocalDate.now())) return@launch
+                    } else state.value = RecapState.Loading(0)
                 }
                 val fresh = c.recap.load(year, refresh = true) { n ->
                     if (state.value is RecapState.Loading) state.value = RecapState.Loading(n)
@@ -148,7 +157,14 @@ fun RecapScreen(nav: Nav, year: Int) {
     val vm = appViewModel(key = "recap-$year") { RecapViewModel(it, year) }
     val state by vm.state.collectAsStateWithLifecycle()
     val p = AppTheme.palette
-    Column(Modifier.fillMaxSize().background(p.background).statusBarsPadding().navigationBarsPadding()) {
+    // O fundo é pintado pela página atual (e mistura as cores durante o arrasto); fora das páginas, o fundo de sempre.
+    var backdrop by remember { mutableStateOf<(androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)?>(null) }
+    val ready = state is RecapState.Ready
+    LaunchedEffect(ready) { if (!ready) backdrop = null }
+    Column(
+        Modifier.fillMaxSize().drawBehind { backdrop?.invoke(this) ?: drawRect(p.background) }
+            .statusBarsPadding().navigationBarsPadding(),
+    ) {
         when (val st = state) {
             is RecapState.Loading -> RecapMessage(nav, year) {
                 Text(t("Montando sua retrospectiva…"), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -169,7 +185,7 @@ fun RecapScreen(nav: Nav, year: Int) {
             // A conta mudou e o ViewModel ainda não trocou: não mostra dados de outra pessoa nem por um quadro.
             is RecapState.Ready -> if (account != st.data.accountId) RecapMessage(nav, year) {
                 LinearProgressIndicator(Modifier.width(200.dp), color = p.accent)
-            } else RecapPager(nav, vm, st)
+            } else RecapPager(nav, vm, st) { backdrop = it }
         }
     }
 }
@@ -193,8 +209,10 @@ private fun RecapTopBar(nav: Nav, year: Int, extra: (@Composable () -> Unit)?) {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(nav: Nav, vm: RecapViewModel, st: RecapState.Ready) {
-    val p = AppTheme.palette
+private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(
+    nav: Nav, vm: RecapViewModel, st: RecapState.Ready,
+    onBackdrop: ((androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)?) -> Unit,
+) {
     val data = st.data
     val recap = data.recap
     val pages = if (recap.isEmpty) listOf(RecapPage.OPENING) else RecapPage.entries
@@ -204,6 +222,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(nav: Nav, 
     val still = remember { reducedMotion(ctx) }
     fun go(i: Int) = scope.launch { if (still) pager.scrollToPage(i) else pager.animateScrollToPage(i) }
     BackHandler(enabled = pager.currentPage > 0) { go(pager.currentPage - 1) }
+    // Fundo: gradiente da página, misturado com a vizinha enquanto arrasta, e formas grandes que andam com o arrasto.
+    androidx.compose.runtime.DisposableEffect(pager, pages) {
+        onBackdrop { drawRecapBackdrop(pages.map { lookOf(it) }, pager.currentPage + pager.currentPageOffsetFraction) }
+        onDispose { onBackdrop(null) }
+    }
+    RecapColors(lookOf(pages[pager.currentPage])) {
+    val p = AppTheme.palette
 
     val open = RecapPeriod.isOpen(vm.year, LocalDate.now())
     RecapTopBar(nav, vm.year) {
@@ -218,13 +243,20 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(nav: Nav, 
         // Anima só na primeira vez que a página aparece, e só se o sistema não pediu menos movimento.
         val animate = !still && i !in vm.played
         LaunchedEffect(pager.settledPage == i) { if (pager.settledPage == i) vm.played += i }
+        // Entrada: a página sobe e aparece na primeira vez que fica parada na tela.
+        val rise = remember { Animatable(if (animate) 0f else 1f) }
+        LaunchedEffect(pager.settledPage == i) {
+            if (pager.settledPage == i && rise.value < 1f) rise.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+        }
+        RecapColors(lookOf(page)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)
+                .graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 48.dp.toPx() },
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val active = pager.settledPage == i
             when (page) {
-                RecapPage.OPENING -> Opening(data, open, onRefresh = { vm.load(refresh = true) }, refreshing = st.refreshing)
+                RecapPage.OPENING -> Opening(data, open)
                 RecapPage.COMPLETED -> Completed(recap.anime, recap.manga, active && animate, active)
                 RecapPage.UNITS -> Units(recap.anime, recap.manga, active && animate, active)
                 RecapPage.TIME -> TimeWatched(recap.anime, active && animate, active)
@@ -235,6 +267,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(nav: Nav, 
                 RecapPage.SCORES -> ScoresPage(recap.anime, recap.manga, active && animate, active)
                 RecapPage.SUMMARY -> Summary(nav, vm.year, data)
             }
+        }
         }
     }
     if (pages.size > 1) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +282,66 @@ private fun androidx.compose.foundation.layout.ColumnScope.RecapPager(nav: Nav, 
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Próximo"))
         }
     }
+    }
 }
+
+// ---------------- Visual ----------------
+
+/** Cores de uma página: fundo forte em gradiente e uma cor de destaque. Todas escuras, com texto claro. */
+private data class RecapLook(val top: Color, val bottom: Color, val pop: Color)
+
+private fun lookOf(page: RecapPage): RecapLook = when (page) {
+    RecapPage.OPENING -> RecapLook(Color(0xFF1A0F33), Color(0xFF4B1F78), Color(0xFFFFC85A))
+    RecapPage.COMPLETED -> RecapLook(Color(0xFF0B2E24), Color(0xFF1C7A52), Color(0xFFC8FF6A))
+    RecapPage.UNITS -> RecapLook(Color(0xFF330A1B), Color(0xFFB02349), Color(0xFFFFD0DC))
+    RecapPage.TIME -> RecapLook(Color(0xFF0A1F3D), Color(0xFF1D57A6), Color(0xFF7FE6FF))
+    RecapPage.BEST -> RecapLook(Color(0xFF2A1400), Color(0xFFB8590A), Color(0xFFFFEFA3))
+    RecapPage.GENRES -> RecapLook(Color(0xFF14012F), Color(0xFF6A2AD6), Color(0xFFFF9BE5))
+    RecapPage.MONTH -> RecapLook(Color(0xFF002E2A), Color(0xFF008577), Color(0xFFFFE066))
+    RecapPage.LONGEST -> RecapLook(Color(0xFF2B0909), Color(0xFF8C1C1C), Color(0xFFFFB48A))
+    RecapPage.SCORES -> RecapLook(Color(0xFF101014), Color(0xFF34343F), Color(0xFFB9F5D0))
+    RecapPage.SUMMARY -> RecapLook(Color(0xFF1A0F33), Color(0xFF7A1F5C), Color(0xFFFFC85A))
+}
+
+/** Troca a paleta do app pela da página, para todas as peças (barras, cartões, botões) seguirem a cor. */
+@Composable
+private fun RecapColors(look: RecapLook, content: @Composable () -> Unit) {
+    val ink = Color.White
+    val palette = dev.viko.listaanimes.ui.theme.Palette(
+        accent = look.pop, text = ink, textSecondary = ink.copy(alpha = 0.78f), textTertiary = ink.copy(alpha = 0.55f),
+        divider = ink.copy(alpha = 0.18f), surfaceAlt = ink.copy(alpha = 0.12f), background = look.top,
+    )
+    val scheme = MaterialTheme.colorScheme.copy(
+        primary = look.pop, onPrimary = look.top, onSurface = ink, onSurfaceVariant = ink.copy(alpha = 0.78f),
+        onBackground = ink, surface = look.top, background = look.top, surfaceVariant = ink.copy(alpha = 0.12f),
+    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        dev.viko.listaanimes.ui.theme.LocalPalette provides palette,
+        androidx.compose.material3.LocalContentColor provides ink,
+    ) { MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content) }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRecapBackdrop(looks: List<RecapLook>, pos: Float) {
+    val i = pos.toInt().coerceIn(0, looks.lastIndex)
+    val f = (pos - i).coerceIn(0f, 1f)
+    val a = looks[i]
+    val b = looks[(i + 1).coerceAtMost(looks.lastIndex)]
+    val top = androidx.compose.ui.graphics.lerp(a.top, b.top, f)
+    val bottom = androidx.compose.ui.graphics.lerp(a.bottom, b.bottom, f)
+    val pop = androidx.compose.ui.graphics.lerp(a.pop, b.pop, f)
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, bottom)))
+    // Formas grandes e chapadas: mudam de lugar a cada página e escorregam junto com o dedo.
+    val w = size.width; val h = size.height
+    val phase = pos * 1.7f
+    drawCircle(pop.copy(alpha = 0.16f), radius = w * 0.55f, center = androidx.compose.ui.geometry.Offset(w * (1.05f - 0.35f * kotlin.math.sin(phase)), h * (0.12f + 0.05f * kotlin.math.cos(phase))))
+    drawCircle(Color.White.copy(alpha = 0.06f), radius = w * 0.42f, center = androidx.compose.ui.geometry.Offset(w * (-0.1f + 0.3f * kotlin.math.cos(phase * 0.8f)), h * 0.88f))
+    drawCircle(
+        pop.copy(alpha = 0.35f), radius = w * 0.22f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6.dp.toPx()),
+        center = androidx.compose.ui.geometry.Offset(w * (0.15f + 0.6f * ((pos * 0.37f) % 1f)), h * 0.62f),
+    )
+}
+
+private val Display = dev.viko.listaanimes.ui.components.Wordmark
 
 @Composable
 private fun ProgressSegments(count: Int, current: Int, offset: Float) {
@@ -272,12 +364,12 @@ private fun ProgressSegments(count: Int, current: Int, offset: Float) {
 
 /** Número que sobe até [target] uma vez; com [animate] falso aparece pronto. */
 @Composable
-private fun CountUp(target: Int, animate: Boolean, style: androidx.compose.ui.text.TextStyle = Mono.style(48, FontWeight.SemiBold)) {
+private fun CountUp(target: Int, animate: Boolean, style: androidx.compose.ui.text.TextStyle = Mono.style(60, FontWeight.Bold)) {
     val v = remember(target) { Animatable(if (animate) 0f else target.toFloat()) }
     LaunchedEffect(target, animate) {
         if (animate) v.animateTo(target.toFloat(), tween(900, easing = FastOutSlowInEasing)) else v.snapTo(target.toFloat())
     }
-    Text(number(v.value.roundToInt()), style = style, color = AppTheme.palette.text)
+    Text(number(v.value.roundToInt()), style = style, color = AppTheme.palette.accent)
 }
 
 /** Barra que cresce até [fraction] ao entrar na página. */
@@ -295,7 +387,8 @@ private fun number(n: Int) = java.text.NumberFormat.getIntegerInstance(I18n.loca
 
 @Composable
 private fun Heading(title: String, subtitle: String? = null) {
-    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
+    Spacer(Modifier.height(12.dp))
+    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 40.sp))
     subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppTheme.palette.textSecondary) }
 }
 
@@ -336,20 +429,19 @@ private fun monthName(m: Int, short: Boolean = false): String =
 // ---------------- Páginas ----------------
 
 @Composable
-private fun Opening(data: RecapResult, open: Boolean, onRefresh: () -> Unit, refreshing: Boolean) {
+private fun Opening(data: RecapResult, open: Boolean) {
     val p = AppTheme.palette
     val r = data.recap
     Spacer(Modifier.height(24.dp))
-    Text(t("Seu {0} no Listonatha", r.year), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+    Text(
+        "${r.year}", color = p.accent,
+        style = MaterialTheme.typography.displayLarge.copy(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 112.sp, lineHeight = 108.sp),
+    )
+    Text(t("Seu {0} no Listonatha", r.year), style = MaterialTheme.typography.displaySmall.copy(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 38.sp))
     Text(
         if (open) t("Dados até {0}", recapDate(data.dataUntil)) else t("1º de janeiro a 31 de dezembro de {0}", r.year),
         style = MaterialTheme.typography.bodyLarge, color = p.textSecondary,
     )
-    if (open) TextButton(onClick = onRefresh, enabled = !refreshing) {
-        Icon(Icons.Outlined.Refresh, null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(t("Atualizar"))
-    }
     if (r.isEmpty) {
         Text(t("Nenhuma obra terminada e nenhum episódio ou capítulo registrado neste ano ainda."), style = MaterialTheme.typography.bodyLarge)
     } else {

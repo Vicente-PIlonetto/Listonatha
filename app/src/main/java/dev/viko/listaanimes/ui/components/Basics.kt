@@ -469,8 +469,13 @@ fun headerHeight(portrait: Dp, fraction: Float): Dp {
 
 /** Cabeçalho de uma lista personalizada, no mesmo desenho do de status. */
 @Composable
-fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null) {
+fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null, cover: dev.viko.listaanimes.domain.ListCover? = null) {
     val p = AppTheme.palette
+    // Com capa escolhida (#145), ela aparece larga acima do nome.
+    if (cover != null) ListCoverImage(
+        cover, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {}
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

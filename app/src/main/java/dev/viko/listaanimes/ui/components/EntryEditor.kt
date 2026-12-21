@@ -172,7 +172,7 @@ fun EntryEditorSheet(
                 )
             }
 
-            CustomListsPicker(media.kind, e.customLists) { e = e.withCustomLists(it) }
+            CustomListsPicker(media.kind, e.customLists, onChange = { e = e.withCustomLists(it) })
 
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -268,7 +268,7 @@ private fun Stepper(value: Int, max: Int?, onChange: (Int) -> Unit) {
  * [current] null = ainda não sincronizado com esta versão: mostra tudo desmarcado e só grava se a pessoa mexer.
  */
 @Composable
-fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit) {
+fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<String>) -> Unit, media: dev.viko.listaanimes.domain.Media? = null, inList: Boolean = true) {
     val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val p = AppTheme.palette
     val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }
@@ -277,6 +277,12 @@ fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<S
     val names = ((if (kind == MediaKind.ANIME) profile?.animeCustomLists else profile?.mangaCustomLists).orEmpty() + created).distinct()
     val on = current.orEmpty()
     var open by remember { mutableStateOf(false) }
+    // Com [media], as listas de curadoria aparecem junto: são as mesmas listas, só marcadas como curadoria na criação.
+    val curation by c.curation.curation.collectAsStateWithLifecycle(null)
+    val curated = if (media == null) emptyList() else curation?.lists.orEmpty()
+    val curatedOn = curated.filter { l -> l.items.any { it.mediaId == media?.id } }.map { it.title }
+    val shown = (if (inList) on else emptyList()) + curatedOn
+    val total = (if (inList) names.size else 0) + curated.size
 
     Spacer(Modifier.height(18.dp))
     Text(t("Listas personalizadas"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
@@ -284,8 +290,8 @@ fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<S
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
     androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
-            .background(if (on.isEmpty()) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.10f))
-            .border(1.dp, if (on.isEmpty()) p.divider else p.accent.copy(alpha = 0.5f), shape)
+            .background(if (shown.isEmpty()) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.10f))
+            .border(1.dp, if (shown.isEmpty()) p.divider else p.accent.copy(alpha = 0.5f), shape)
             .clickable { open = true }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -294,26 +300,26 @@ fun CustomListsPicker(kind: MediaKind, current: List<String>?, onChange: (List<S
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.accent) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            if (on.isEmpty()) {
+            if (shown.isEmpty()) {
                 Text(t("Adicionar a uma lista"), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (names.isEmpty()) t("Crie listas do seu jeito, como \"Rever\".") else t("{0} listas disponíveis", names.size),
+                    if (total == 0) t("Crie listas do seu jeito, como \"Rever\".") else t("{0} listas disponíveis", total),
                     style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                 )
             } else {
-                Text(on.joinToString(", "), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(t("Em {0} de {1} listas", on.size, names.size.coerceAtLeast(on.size)), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                Text(shown.joinToString(", "), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(t("Em {0} de {1} listas", shown.size, total.coerceAtLeast(shown.size)), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
             }
         }
         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textTertiary)
     }
-    if (open) CustomListsSheet(kind, names, on, onCreated = { created = created + it }, onChange = onChange, onDismiss = { open = false })
+    if (open) CustomListsSheet(kind, if (inList) names else emptyList(), on, media, inList, onCreated = { created = created + it }, onChange = onChange, onDismiss = { open = false })
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomListsSheet(
-    kind: MediaKind, names: List<String>, on: List<String>,
+    kind: MediaKind, names: List<String>, on: List<String>, media: dev.viko.listaanimes.domain.Media?, inList: Boolean,
     onCreated: (String) -> Unit, onChange: (List<String>) -> Unit, onDismiss: () -> Unit,
 ) {
     val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
@@ -327,6 +333,19 @@ private fun CustomListsSheet(
     var newName by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // Fora da lista do AniList, só dá para usar listas de curadoria (ficam no aparelho).
+    var curatedNew by remember { mutableStateOf(!inList) }
+    val curation by c.curation.curation.collectAsStateWithLifecycle(null)
+    val curated = if (media == null) emptyList() else curation?.lists.orEmpty()
+    fun toggleCurated(id: String, inside: Boolean) {
+        val m = media ?: return
+        scope.launch {
+            c.curation.edit(id) { l ->
+                if (inside) dev.viko.listaanimes.domain.CurationRules.remove(l, m.id)
+                else dev.viko.listaanimes.domain.CurationRules.add(l, dev.viko.listaanimes.domain.CurationRules.snapshot(m))
+            }
+        }
+    }
     fun toggle(n: String) {
         marked = if (n in marked) marked - n else marked + n
         onChange(marked)
@@ -338,7 +357,7 @@ private fun CustomListsSheet(
         containerColor = p.background,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
-            Text(t("Listas personalizadas"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(t("Listas"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
                 t("Marque as listas em que esta obra entra. Grava na hora."),
                 style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -361,8 +380,28 @@ private fun CustomListsSheet(
                         }
                     }
                 }
+                items(curated.size, key = { "cur-" + curated[it].id }) { i ->
+                    val l = curated[i]
+                    val sel = l.items.any { it.mediaId == media?.id }
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                            .background(if (sel) p.accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { toggleCurated(l.id, sel) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(sel, null, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = p.accent))
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(l.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(t("Curadoria · {0} obras", l.items.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                        }
+                    }
+                }
             }
-            if (names.isEmpty() && !creating) Text(
+            if (!inList && media != null) Text(
+                t("Listas do AniList só aparecem para obras que estão na sua lista."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+            if (names.isEmpty() && curated.isEmpty() && !creating) Text(
                 t("Nenhuma lista ainda."), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             )
@@ -373,12 +412,26 @@ private fun CustomListsSheet(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp)) }
+                if (media != null) androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clickable(enabled = inList) { curatedNew = !curatedNew },
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("Lista de curadoria"), style = MaterialTheme.typography.bodyLarge)
+                        Text(t("Fica só neste aparelho. Tem descrição, ordem e nota em cada obra."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    }
+                    androidx.compose.material3.Switch(curatedNew, { curatedNew = it }, enabled = inList)
+                }
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
                     TextButton(onClick = { creating = false }) { Text(t("Cancelar")) }
-                    TextButton(enabled = !busy && newName.isNotBlank() && newName.trim() !in names, onClick = {
+                    TextButton(enabled = !busy && newName.isNotBlank() && (curatedNew || newName.trim() !in names), onClick = {
                         val name = newName.trim()
                         busy = true
-                        scope.launch {
+                        if (curatedNew && media != null) scope.launch {
+                            val id = c.curation.create(name, "")
+                            c.curation.edit(id) { dev.viko.listaanimes.domain.CurationRules.add(it, dev.viko.listaanimes.domain.CurationRules.snapshot(media)) }
+                            creating = false; newName = ""; busy = false
+                        } else scope.launch {
                             runCatching { c.lists.setCustomListNames(kind, (names + name).distinct()) }
                                 .onSuccess { onCreated(name); marked = (marked + name).distinct(); onChange(marked); creating = false; newName = "" }
                                 .onFailure { error = t("Não foi possível criar a lista agora. Precisa de internet.") }

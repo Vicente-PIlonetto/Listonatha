@@ -431,7 +431,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.ABOUT -> AboutSection()
-                SettingsCategory.DEBUG -> DebugSection()
+                SettingsCategory.DEBUG -> DebugSection(nav)
                 SettingsCategory.PROFILE -> {}
             }
         }

@@ -41,6 +41,7 @@ class AppContainer(private val context: Context) {
     val dataExport by lazy { dev.viko.listaanimes.data.backup.DataExport(context, db, settings, backup, social, json) }
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
     val activityHistory = dev.viko.listaanimes.data.repo.ActivityHistoryRepository(db, api, viewerId = { settings.viewerIdNow() })
+    val curation = dev.viko.listaanimes.data.repo.CurationRepository(context, settings, lists)
     val recap = dev.viko.listaanimes.data.repo.RecapRepository(
         entries = { lists.observeAll() }, history = activityHistory,
         viewerId = { settings.viewerIdNow() }, lastListSync = { settings.lastSync.first() },

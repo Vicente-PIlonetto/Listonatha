@@ -146,6 +146,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 class SettingsRepository(private val context: Context) {
     private object K {
         val filterHistory = stringPreferencesKey("filter_history")
+        val curation = stringPreferencesKey("curation")
         val updateJson = stringPreferencesKey("update_cache_json")
         val updateCheckedAt = longPreferencesKey("update_checked_at")
         val updateDialogDay = longPreferencesKey("update_dialog_shown_day")
@@ -272,6 +273,14 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setProfileStyle(s: ProfileStyle) = context.dataStore.edit { it[K.profileStyle] = styleJson.encodeToString(ProfileStyle.serializer(), s) }
+
+    /** Listas de curadoria e capas de listas da conta ativa (#111, #145). */
+    val curation: Flow<dev.viko.listaanimes.domain.Curation> = context.dataStore.data.map { dev.viko.listaanimes.domain.CurationRules.decode(it[K.curation]) }
+
+    /** Muda a coleção numa transação só: duas edições seguidas nunca se perdem. */
+    suspend fun editCuration(change: (dev.viko.listaanimes.domain.Curation) -> dev.viko.listaanimes.domain.Curation) = context.dataStore.edit {
+        it[K.curation] = dev.viko.listaanimes.domain.CurationRules.encode(change(dev.viko.listaanimes.domain.CurationRules.decode(it[K.curation])))
+    }
 
     val viewerId: Flow<Int?> = context.dataStore.data.map { it[K.viewerId] }
     val lastSync: Flow<Long> = context.dataStore.data.map { it[K.lastSync] ?: 0L }
@@ -433,7 +442,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
-    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory)
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation)
 
     /** Tira as configurações da conta ativa (devolve o que havia). */
     suspend fun takeAccountScoped(): Map<String, String> {

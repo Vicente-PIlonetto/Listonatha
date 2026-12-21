@@ -169,4 +169,7 @@ interface ListActivityDao {
     @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") suspend fun state(accountId: Int): ActivitySyncState?
     @Query("SELECT * FROM activity_sync WHERE accountId = :accountId") fun observeState(accountId: Int): Flow<ActivitySyncState?>
     @Upsert suspend fun putState(s: ActivitySyncState)
+    @Query("SELECT COUNT(*) FROM list_activity WHERE accountId = :accountId") suspend fun count(accountId: Int): Int
+    @Query("DELETE FROM list_activity WHERE accountId = :accountId") suspend fun clear(accountId: Int)
+    @Query("DELETE FROM activity_sync WHERE accountId = :accountId") suspend fun clearState(accountId: Int)
 }

@@ -174,6 +174,7 @@ fun ListScreen(nav: Nav, kind: MediaKind, other: OtherList? = null) {
 @Composable
 private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
     val vm = appViewModel(key = "list-$kind-${other?.userId ?: "eu"}") { ListViewModel(it, kind, other) }
+    val listCovers = dev.viko.listaanimes.ui.nav.LocalContainer.current.curation.curation.collectAsStateWithLifecycle(null).value?.customListCovers.orEmpty()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
@@ -322,7 +323,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
                     customNames.forEach { name ->
                         val group = filtered.filter { name in it.entry.customLists.orEmpty() }
-                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size, onClick = { manageLists = true }) }
+                        item(key = "ch-$name") { dev.viko.listaanimes.ui.components.CustomListHeader(name, group.size, onClick = { manageLists = true }, cover = listCovers[dev.viko.listaanimes.domain.CurationRules.customListKey(kind, name)]) }
                         items(group, key = { "c-$name-${it.entry.mediaId}" }) { row ->
                             val k = dev.viko.listaanimes.ui.components.coverKey("list-c", row.entry.mediaId)
                             EntryRow(

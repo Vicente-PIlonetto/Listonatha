@@ -238,8 +238,12 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
             ScoreLine(entry, special, media, detail)
             NextEpisode(media)
             // Listas personalizadas direto na obra: marcar/desmarcar grava na hora.
-            if (entry != null) Column(Modifier.padding(horizontal = 20.dp)) {
-                dev.viko.listaanimes.ui.components.CustomListsPicker(media.kind, entry.customLists) { vm.save(entry.withCustomLists(it), special) }
+            // Um botão só: listas do AniList (se a obra está na lista) e listas de curadoria (qualquer obra).
+            if (entry != null || dev.viko.listaanimes.ui.nav.LocalContainer.current.auth.token() != null) Column(Modifier.padding(horizontal = 20.dp)) {
+                dev.viko.listaanimes.ui.components.CustomListsPicker(
+                    media.kind, entry?.customLists, { l -> entry?.let { vm.save(it.withCustomLists(l), special) } },
+                    media = media, inList = entry != null,
+                )
             }
             Spacer(Modifier.height(8.dp))
         }

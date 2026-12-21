@@ -206,7 +206,7 @@ private fun InstallStatus(state: InstallView) {
 
 /** Samsung com One UI 6+: o Bloqueador automático pode recusar a instalação sem explicar nada. */
 @Composable
-private fun AutoBlockerNotice() {
+internal fun AutoBlockerNotice() {
     if (!dev.viko.listaanimes.domain.AutoBlocker.mayBlock(android.os.Build.MANUFACTURER, android.os.Build.VERSION.SDK_INT)) return
     val ctx = LocalContext.current
     Column(
