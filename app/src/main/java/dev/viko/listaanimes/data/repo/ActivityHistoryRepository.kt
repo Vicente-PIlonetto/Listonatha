@@ -60,6 +60,9 @@ class ActivityHistoryRepository(
         return ActivityHistory.coverage(year, zone, s?.oldestAt, s?.reachedEnd == true)
     }
 
+    /** Quando o histórico da conta ativa foi atualizado pela última vez (segundos; null = nunca). */
+    suspend fun lastUpdated(): Long? = viewerId()?.let { dao.state(it) }?.updatedAt?.takeIf { it > 0 }
+
     /** Atividades guardadas de [year] da conta ativa. */
     suspend fun forYear(year: Int, zone: ZoneId = ZoneId.systemDefault()): List<ListActivityEntity> {
         val account = viewerId() ?: return emptyList()

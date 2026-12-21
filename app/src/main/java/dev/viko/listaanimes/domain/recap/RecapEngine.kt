@@ -50,7 +50,7 @@ object RecapEngine {
             anime = kinds.getValue(MediaKind.ANIME),
             manga = kinds.getValue(MediaKind.MANGA),
             genres = genres(inYear, topCount),
-            busiestMonth = busiestMonth(inYear),
+            busiestMonths = busiestMonths(inYear),
             completionsByMonth = (1..12).associateWith { m -> inYear.count { it.completedAt.month == m } },
             partialDates = partial.sortedBy { it.mediaId },
             undated = undated,
@@ -108,11 +108,11 @@ object RecapEngine {
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .take(topCount).map { it.key to it.value }
 
-    /** Mês com mais obras terminadas; empate fica com o mais cedo. */
-    private fun busiestMonth(titles: List<RecapTitle>): Stat<Int> {
-        val best = titles.groupingBy { it.completedAt.month!! }.eachCount().entries
-            .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key }).firstOrNull()
-        return if (best == null) Stat.unavailable() else Stat.exact(best.key)
+    /** Meses com mais obras terminadas, em ordem; mais de um quando empatam. */
+    private fun busiestMonths(titles: List<RecapTitle>): Stat<List<Int>> {
+        val counts = titles.groupingBy { it.completedAt.month!! }.eachCount()
+        val max = counts.values.maxOrNull() ?: return Stat.unavailable()
+        return Stat.exact(counts.filterValues { it == max }.keys.sorted())
     }
 
     /** Com mês e dia presentes, toLocalDate só falha em datas impossíveis (ex.: 31/02). */
@@ -190,8 +190,8 @@ data class Recap(
     val manga: KindRecap,
     /** Gênero e quantas obras terminadas no ano têm esse gênero (anime e mangá juntos). */
     val genres: List<Pair<String, Int>>,
-    /** 1–12. */
-    val busiestMonth: Stat<Int>,
+    /** 1–12; mais de um quando há empate. */
+    val busiestMonths: Stat<List<Int>>,
     val completionsByMonth: Map<Int, Int>,
     /** Terminadas no ano, mas a data não tem mês ou dia: mostradas à parte, fora dos totais. */
     val partialDates: List<RecapTitle>,

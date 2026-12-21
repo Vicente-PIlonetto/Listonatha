@@ -78,7 +78,7 @@ class RecapEngineTest {
     @Test fun emptyYear() {
         val r = recap()
         assertTrue(r.isEmpty)
-        assertEquals(Certainty.UNAVAILABLE, r.busiestMonth.certainty)
+        assertEquals(Certainty.UNAVAILABLE, r.busiestMonths.certainty)
         assertEquals(Certainty.UNAVAILABLE, r.anime.averageScore.certainty)
         assertEquals(Certainty.UNAVAILABLE, r.anime.longest.certainty)
         assertTrue(r.genres.isEmpty())
@@ -132,9 +132,9 @@ class RecapEngineTest {
         assertEquals(listOf("Drama" to 3, "Action" to 1, "Comedy" to 1), r.genres)
     }
 
-    @Test fun busiestMonthTieGoesToEarlier() {
+    @Test fun busiestMonthsKeepTies() {
         val r = recap(entry(1, d(2026, 5, 1)), entry(2, d(2026, 5, 9)), entry(3, d(2026, 2, 1)), entry(4, d(2026, 2, 3)), entry(5, d(2026, 9, 1)))
-        assertEquals(2, r.busiestMonth.value)
+        assertEquals(listOf(2, 5), r.busiestMonths.value)
         assertEquals(2, r.completionsByMonth[5])
         assertEquals(0, r.completionsByMonth[1])
     }
