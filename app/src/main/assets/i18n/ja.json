@@ -1240,8 +1240,6 @@
  "Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta.": "画像を選ばない場合はサイトのアイコンが表示されます。画像はこの端末のこのアカウントにのみ保存されます。",
  "Ver a lista inteira": "リスト全体を見る",
  "Concluídos": "完了",
- "Transparência do Vytra": "Vytraの透明度",
- "No preto puro e no alto contraste os cartões ficam sólidos.": "ピュアブラックとハイコントラストではカードは不透明になります。",
  "Ver mais {0}": "あと{0}件を表示",
  "Buscando no AniList…": "AniListから取得中…",
  "O AniList não guardou as datas desta obra.": "AniListにこの作品の日付は残っていません。",
@@ -1251,5 +1249,10 @@
  "de novo": "再視聴",
  "Buscando registros mais antigos no AniList…": "AniListから過去の記録を取得中…",
  "Nenhum episódio marcado ainda.": "まだ記録されたエピソードはありません。",
- "Este é o começo do seu histórico.": "ここが履歴の始まりです。"
+ "Este é o começo do seu histórico.": "ここが履歴の始まりです。",
+ "Transparência e brilho do Vytra": "Vytraの透明度と光",
+ "No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece.": "真っ黒では光だけが変わります。高コントラストではどちらも表示されません。",
+ "Ver a lista": "リストを見る",
+ "Ver a lista de {0}": "{0}のリストを見る",
+ "Toque numa tag, gênero ou barra abaixo para abrir já filtrada.": "下のタグ、ジャンル、バーをタップすると、絞り込んだ状態で開きます。"
 }

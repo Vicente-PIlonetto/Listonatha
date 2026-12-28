@@ -79,7 +79,7 @@ fun timeAgo(epoch: Long): String {
 fun Avatar(url: Any?, size: Dp, modifier: Modifier = Modifier) {
     AsyncImage(
         url, null, contentScale = ContentScale.Crop,
-        modifier = modifier.size(size).clip(RoundedCornerShape(4.dp)).background(AppTheme.palette.surfaceAlt),
+        modifier = modifier.size(size).panel(4.dp),
     )
 }
 

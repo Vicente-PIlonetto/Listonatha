@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.flow.first
@@ -199,7 +201,7 @@ fun SocialScreen(nav: Nav) {
                     // Escrever um status.
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).enterAnimation(1)
-                            .clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).clickable { compose = true }
+                            .panel(8.dp).clickable { compose = true }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -225,7 +227,7 @@ private fun SocialShortcut(
 ) {
     val p = AppTheme.palette
     Row(
-        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.panel(8.dp).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
@@ -259,7 +261,7 @@ fun PostStatusSheet(onDismiss: () -> Unit, onPost: (String) -> Unit) {
             Row {
                 Spacer(Modifier.weight(1f))
                 Button(
-                    enabled = text.isNotBlank(), onClick = { onPost(text) }, shape = RoundedCornerShape(4.dp),
+                    enabled = text.isNotBlank(), onClick = { onPost(text) }, shape = RoundedCornerShape(4.dp), modifier = Modifier.buttonGlow(text.isNotBlank()),
                     colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 ) { Text(t("Publicar")) }
             }
@@ -387,7 +389,7 @@ private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
     Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
         Text(
             label, style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.panel(8.dp).padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -852,8 +854,8 @@ private fun AffinityCard(aff: Pair<Int?, Int>?, name: String, onOpen: () -> Unit
     val p = AppTheme.palette
     val pct = aff?.first
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
-            .background(p.surfaceAlt).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+            .panel(8.dp).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val sweep by androidx.compose.animation.core.animateFloatAsState((pct ?: 0) / 100f, androidx.compose.animation.core.tween(900), label = "afinidade")

@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import dev.viko.listaanimes.ui.components.bounceOn
 import dev.viko.listaanimes.i18n.t
@@ -182,14 +183,14 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 facts.forEach { (k, v) ->
-                    Column(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.panel(8.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(k, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                         Text(v, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 shikai?.let { (value, _) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Column(Modifier.panel(8.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text("Shikai", style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                             Text(value, style = MaterialTheme.typography.bodyMedium)
                         }

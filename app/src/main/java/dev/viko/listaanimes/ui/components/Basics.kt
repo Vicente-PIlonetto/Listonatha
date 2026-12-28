@@ -138,7 +138,8 @@ fun PlusOneButton(
     Box(
         Modifier
             .bounceOn(current)
-            .clip(RoundedCornerShape(8.dp))
+            .glow(accent, on = enabled)
+            .clip(themeShape())
             .background(if (enabled) accent else AppTheme.palette.surfaceAlt)
             .pressable(
                 onClick = { if (enabled) { tick(); onIncrement() } },
@@ -280,6 +281,7 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val fg by androidx.compose.animation.animateColorAsState(if (selected) p.accent else p.textSecondary, label = "pillfg")
     Row(
         modifier
+            .glow(radius = 4.dp, on = selected)
             .clip(RoundedCornerShape(4.dp))
             .border(1.dp, border, RoundedCornerShape(4.dp))
             .background(bgc)
@@ -329,7 +331,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         val w = widths[i0] + (widths[i1] - widths[i0]) * f - with(density) { 24.dp.toPx() }
         if (w > 0) Box(
             Modifier.align(Alignment.BottomStart).graphicsLayer { translationX = x }
-                .width(with(density) { w.toDp() }).height(2.dp).background(p.accent),
+                .width(with(density) { w.toDp() }).height(2.dp).glow(radius = 0.dp).background(p.accent),
         )
     }
 }
@@ -426,7 +428,7 @@ fun StatusHeader(status: dev.viko.listaanimes.domain.ListStatus, kind: dev.viko.
         Spacer(Modifier.width(10.dp))
         Text(status.label(kind), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        Box(Modifier.panel(8.dp).padding(horizontal = 7.dp, vertical = 1.dp)) {
             Text("$count", style = Mono.style(12), color = p.textSecondary)
         }
         Spacer(Modifier.weight(1f))
@@ -486,7 +488,7 @@ fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null, co
         Spacer(Modifier.width(10.dp))
         Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        Box(Modifier.panel(8.dp).padding(horizontal = 7.dp, vertical = 1.dp)) {
             Text("$count", style = Mono.style(12), color = p.textSecondary)
         }
     }

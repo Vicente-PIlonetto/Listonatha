@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.i18n.t
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -236,7 +237,7 @@ fun CustomizeProfileScreen(nav: Nav) {
 private fun AniListUploadHint(text: String, open: () -> Unit) {
     val p = AppTheme.palette
     Row(
-        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().panel(8.dp)
             .clickable(onClick = open).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

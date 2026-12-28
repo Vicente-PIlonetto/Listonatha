@@ -47,6 +47,11 @@ enum class Accent(val label: String, val light: Long, val dark: Long) {
 
     /** Cor do ícone da Orihime: o Vytra não tem um próprio. */
     val orihimeIcon: Accent get() = if (this == VYTRA) AZUL else this
+
+    companion object {
+        /** Ordem dos seletores: a volta do círculo de cores a partir do vermelho, com os neutros no fim. A ordem do enum não muda. */
+        val byTone: List<Accent> by lazy { listOf(VERMELHO, TERRACOTA, AMBAR, VERDE, AZUL, VYTRA, ROXO, ROSA, BLEACH, BRANCO) }
+    }
 }
 
 /** Transparência dos cartões no tema Vytra. */

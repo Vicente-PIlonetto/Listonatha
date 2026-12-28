@@ -179,7 +179,7 @@ fun EntryEditorSheet(
                 if (!isNew) TextButton(onClick = { confirmRemove = true }) { Text(t("Remover da lista"), color = p.textSecondary) }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    onClick = { onSave(e, special) },
+                    onClick = { onSave(e, special) }, modifier = Modifier.buttonGlow(),
                     shape = RoundedCornerShape(4.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = p.text, contentColor = p.background),
                 ) { Text(t("Salvar")) }
@@ -457,8 +457,8 @@ private fun CustomListsSheet(
             }
             androidx.compose.material3.Button(
                 onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp).buttonGlow(),
+                shape = themeShape(),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent),
             ) { Text(t("Pronto")) }
         }

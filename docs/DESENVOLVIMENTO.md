@@ -149,7 +149,10 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 `ProgressTimeline` junta as marcações do app (`progress_event`, hora exata) com as atividades do AniList (`list_activity`), sem repetir: numa mesma obra, o que está nos dois lugares com até 7 dias de diferença conta uma vez. Voltar o progresso em até 10 minutos é correção e não aparece. A tela mostra primeiro o que já está no aparelho e baixa um ano por vez ao chegar no fim da lista.
 
 ### Tags e Estatísticas
-A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`), sem spoilers. As Estatísticas são contadas a partir da lista (`LocalStats`), e cada barra abre um `StatsGroup`, que usa a mesma regra da contagem.
+A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`), sem spoilers. As Estatísticas são contadas a partir da lista (`LocalStats`), e cada barra abre um `StatsGroup`, que usa a mesma regra da contagem. Tag, gênero, formato e status chegam na lista como filtro ligado (`ListFilter.from`); nota e duração continuam como grupo.
+
+### Forma e brilho do Vytra
+Cartões usam `Modifier.panel()`; botões cheios, `themeShape()` com `Modifier.buttonGlow()` (ou `glow()` fora do `Button` do Material). Nos outros temas eles não mudam nada. A força da luz vem de `Palette.glow` e acompanha a opção de transparência.
 
 ### Ícone dos conectores
 Sem imagem escolhida, `SiteIcons` pede o ícone direto ao site cadastrado, sem serviço de terceiros, e guarda em `files/site-icons`. SVG fica de fora.

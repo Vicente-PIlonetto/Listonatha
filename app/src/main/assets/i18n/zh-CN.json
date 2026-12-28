@@ -1240,8 +1240,6 @@
  "Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta.": "未选择图片时显示网站图标。图片只保存在本设备的此账号中。",
  "Ver a lista inteira": "查看完整列表",
  "Concluídos": "已完成",
- "Transparência do Vytra": "Vytra 透明度",
- "No preto puro e no alto contraste os cartões ficam sólidos.": "纯黑和高对比度下，卡片保持不透明。",
  "Ver mais {0}": "再显示 {0} 项",
  "Buscando no AniList…": "正在从 AniList 获取…",
  "O AniList não guardou as datas desta obra.": "AniList 没有保存这部作品的日期。",
@@ -1251,5 +1249,10 @@
  "de novo": "重温",
  "Buscando registros mais antigos no AniList…": "正在从 AniList 获取更早的记录…",
  "Nenhum episódio marcado ainda.": "还没有标记任何剧集。",
- "Este é o começo do seu histórico.": "这是你历史记录的开头。"
+ "Este é o começo do seu histórico.": "这是你历史记录的开头。",
+ "Transparência e brilho do Vytra": "Vytra 透明度与光晕",
+ "No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece.": "纯黑模式下只有光晕会变化。高对比度模式下两者都不显示。",
+ "Ver a lista": "查看列表",
+ "Ver a lista de {0}": "查看 {0} 的列表",
+ "Toque numa tag, gênero ou barra abaixo para abrir já filtrada.": "点按下方的标签、类型或柱形，即可打开已筛选的列表。"
 }

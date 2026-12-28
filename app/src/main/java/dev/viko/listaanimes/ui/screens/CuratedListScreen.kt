@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -247,7 +248,7 @@ private fun CuratedHeader(list: CuratedList, progress: Pair<Int, Int>) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (list.ranked) Text(
                     t("Ranking"), style = MaterialTheme.typography.labelMedium, color = p.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.panel(6.dp).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 Spacer(Modifier.weight(1f))
                 // Quanto da lista você já concluiu, como o "visto" das listas de filmes.

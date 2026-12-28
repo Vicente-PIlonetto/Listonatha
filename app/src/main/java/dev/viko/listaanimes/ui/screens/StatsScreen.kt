@@ -146,7 +146,13 @@ fun StatsScreen(nav: Nav, userId: Int) {
                     val group = g.copy(adult = part.adult)
                     if (mineId == userId) nav.list(part.kind, group) else nav.userList(userId, st.name, part.kind, null, group)
                 }
-                PartView(part, open)
+                PartView(part, open) {
+                    // Só a parte desta aba; sem divisão, a lista inteira.
+                    val name = if (mineId == userId) t("Ver a lista") else t("Ver a lista de {0}", st.name)
+                    dev.viko.listaanimes.ui.components.LinkRow(name, sub = t("Toque numa tag, gênero ou barra abaixo para abrir já filtrada.").takeIf { open != null }) {
+                        if (mineId == userId) nav.list(part.kind) else nav.userList(userId, st.name, part.kind, null)
+                    }
+                }
             }
             if (mineId == userId) RecapEntry(nav, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
         }
@@ -154,16 +160,17 @@ fun StatsScreen(nav: Nav, userId: Int) {
 }
 
 @Composable
-private fun PartView(part: StatsPart, open: ((StatsGroup) -> Unit)?) {
+private fun PartView(part: StatsPart, open: ((StatsGroup) -> Unit)?, list: @Composable () -> Unit) {
     val k = part.stats
     val total = k.count
     Overview(part)
+    list()
+    HBars(t("Tags mais vistas"), k.tags, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.TAG, k.tags[i].first)) } })
     ScoreChart(part.scores, open)
     LengthChart(part.kind, k, open)
     StatusBars(part.kind, k, open)
     HBars(t("Formatos"), k.formats.map { Labels.format(it.first) to it.second }, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.FORMAT, k.formats[i].first)) } })
     HBars(t("Gêneros mais vistos"), k.genres.map { it.first to it.second }, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.GENRE, k.genres[i].first)) } })
-    HBars(t("Tags mais vistas"), k.tags, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.TAG, k.tags[i].first)) } })
 }
 
 // ---------------- Resumo ----------------

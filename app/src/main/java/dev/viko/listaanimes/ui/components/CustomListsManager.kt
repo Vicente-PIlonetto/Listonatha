@@ -109,8 +109,8 @@ fun PanelButton(text: String, enabled: Boolean = true, icon: androidx.compose.ui
     val p = AppTheme.palette
     androidx.compose.material3.Button(
         onClick = onClick, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp),
-        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp).buttonGlow(enabled),
+        shape = themeShape(),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent),
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
@@ -125,7 +125,7 @@ internal fun CoverStack(covers: List<dev.viko.listaanimes.data.db.EntryWithMedia
     val shown = covers.take(3)
     Box(Modifier.width(size + (size * 0.45f) * 2).height(size * 1.42f)) {
         if (shown.isEmpty()) Box(
-            Modifier.size(size, size * 1.42f).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt),
+            Modifier.size(size, size * 1.42f).panel(8.dp),
             contentAlignment = Alignment.Center,
         ) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary) }
         // A da frente por cima: desenha de trás para frente.
@@ -490,7 +490,7 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
             val (k, n) = lists[i]
             val inside = byList[k to n].orEmpty()
             Column(
-                Modifier.width(150.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+                Modifier.width(150.dp).panel(8.dp)
                     .pressable({ open = k to n }).padding(12.dp),
             ) {
                 // Capa escolhida (#145); sem ela, até 3 capas sobrepostas, como uma pilha.
@@ -512,7 +512,7 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
         items(curated.size, key = { "cur-" + curated[it].id }) { i ->
             val l = curated[i]
             Column(
-                Modifier.width(150.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+                Modifier.width(150.dp).panel(8.dp)
                     .pressable({ nav?.curated(l.id) }).padding(12.dp),
             ) {
                 ListCoverImage(l.cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))) {

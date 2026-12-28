@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
@@ -193,7 +194,7 @@ private fun StaffHeader(st: StaffInfo) {
     var expanded by remember { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            AsyncImage(st.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(110.dp, 150.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt))
+            AsyncImage(st.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(110.dp, 150.dp).panel(8.dp))
             Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(st.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
                 st.native?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary) }
@@ -234,7 +235,7 @@ private fun VoiceRow(ch: CharacterRef, media: List<Media>, onList: Map<Int, Entr
     val s = LocalSettings.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.width(76.dp).pressable(onClick = onCharacter)) {
-            AsyncImage(ch.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp, 100.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt))
+            AsyncImage(ch.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp, 100.dp).panel(6.dp))
             Text(ch.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -287,7 +288,7 @@ private fun StaffLinksRow(links: List<dev.viko.listaanimes.domain.StaffLinks.Lin
                     ?.let { d -> runCatching { d.toBitmap(72, 72).asImageBitmap() }.getOrNull() }
             }
             Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = {
+                Modifier.panel(8.dp).pressable(onClick = {
                     // Abre no app oficial quando instalado; senão, no que o Android escolher (navegador).
                     val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(l.url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { ctx.startActivity(if (pkg != null) android.content.Intent(i).setPackage(pkg) else i) }.onFailure { runCatching { ctx.startActivity(i) } }

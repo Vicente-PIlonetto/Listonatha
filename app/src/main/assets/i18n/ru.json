@@ -1240,8 +1240,6 @@
  "Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta.": "Если изображение не выбрано, показывается значок сайта. Изображение хранится только на этом устройстве, в этом аккаунте.",
  "Ver a lista inteira": "Показать весь список",
  "Concluídos": "Завершённые",
- "Transparência do Vytra": "Прозрачность Vytra",
- "No preto puro e no alto contraste os cartões ficam sólidos.": "В чистом чёрном и при высоком контрасте карточки остаются непрозрачными.",
  "Ver mais {0}": "Показать ещё {0}",
  "Buscando no AniList…": "Загрузка с AniList…",
  "O AniList não guardou as datas desta obra.": "AniList не сохранил даты для этого тайтла.",
@@ -1251,5 +1249,10 @@
  "de novo": "повторно",
  "Buscando registros mais antigos no AniList…": "Загрузка более старых записей с AniList…",
  "Nenhum episódio marcado ainda.": "Пока нет отмеченных эпизодов.",
- "Este é o começo do seu histórico.": "Это начало вашей истории."
+ "Este é o começo do seu histórico.": "Это начало вашей истории.",
+ "Transparência e brilho do Vytra": "Прозрачность и свечение Vytra",
+ "No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece.": "В чистом чёрном меняется только свечение. При высоком контрасте нет ни того, ни другого.",
+ "Ver a lista": "Открыть список",
+ "Ver a lista de {0}": "Открыть список {0}",
+ "Toque numa tag, gênero ou barra abaixo para abrir já filtrada.": "Нажмите на тег, жанр или столбец ниже, чтобы открыть его с фильтром."
 }

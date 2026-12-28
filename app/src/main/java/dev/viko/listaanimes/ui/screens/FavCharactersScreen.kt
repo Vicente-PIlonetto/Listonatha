@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -134,7 +135,7 @@ private fun CharacterCard(ch: FavCharacter, onClick: () -> Unit) = GridCard(ch.i
 @Composable
 private fun GridCard(image: String?, name: String, onClick: () -> Unit) {
     val p = AppTheme.palette
-    Box(Modifier.fillMaxWidth().aspectRatio(0.72f).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().aspectRatio(0.72f).panel(8.dp).pressable(onClick = onClick)) {
         AsyncImage(image, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxWidth().align(Alignment.BottomCenter)

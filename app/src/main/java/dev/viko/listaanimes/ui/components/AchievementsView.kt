@@ -146,7 +146,7 @@ private fun AchievementCard(a: Achievement, modifier: Modifier) {
     val l = look(a.id)
     val col = if (a.unlocked) tierColor(a) else p.textTertiary
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(12.dp),
+        modifier.panel(8.dp).padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

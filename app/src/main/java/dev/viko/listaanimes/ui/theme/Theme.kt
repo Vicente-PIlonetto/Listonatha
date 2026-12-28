@@ -1,5 +1,8 @@
 package dev.viko.listaanimes.ui.theme
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +61,14 @@ data class Palette(
     /** Tom do alto do fundo, que aparece através dos cartões (tema Vytra com transparência). */
     val backdrop: Color? = null,
     val barAlpha: Float = 1f,
+    /** Borda fina dos cartões e botões; só o Vytra tem, e com ela vêm os cantos mais retos. */
+    val edge: Color? = null,
+    /** Força da luz em volta, na cor de destaque (0 = sem luz). */
+    val glow: Float = 0f,
 ) {
+    /** Raio no formato do tema. Acima de 8 dp é retrato ou círculo: não muda. */
+    fun corner(radius: Dp): Dp = if (edge != null && radius <= 8.dp) minOf(radius, 4.dp) else radius
+
     val surfaceSolid: Color get() = solid ?: surfaceAlt
 
     /** Fundo das telas: a cor do tema ou, com transparência, o tom do alto descendo até ela. */
@@ -68,15 +78,19 @@ data class Palette(
     }
 }
 
-/** Paleta do Vytra UI. No preto puro (OLED) não há tom de fundo para aparecer: os cartões ficam sólidos. */
+private fun glowOf(glass: Glass, dark: Boolean) = when (glass) { Glass.OFF -> 0f; Glass.LIGHT -> if (dark) 0.4f else 0.3f; Glass.STRONG -> if (dark) 0.75f else 0.5f }
+
+/** Paleta do Vytra UI. No preto puro (OLED) não há tom de fundo para aparecer: os cartões ficam sólidos e só a luz muda. */
 fun vytraPalette(dark: Boolean, black: Boolean, glass: Glass): Palette {
-    val base = if (dark) Palette(
+    val base = (if (dark) Palette(
         accent = Color(0xFF8BBCEA), text = Color(0xFFF1F5F9), textSecondary = Color(0xFFAEB9CB), textTertiary = Color(0xFF8A96AB),
         divider = Color(0xFF2A3344), surfaceAlt = Color(0xFF1A1F29), background = Color(0xFF10141C),
+        edge = Color.White.copy(alpha = 0.14f),
     ) else Palette(
         accent = Color(0xFF2A6399), text = Color(0xFF10141C), textSecondary = Color(0xFF465163), textTertiary = Color(0xFF657186),
         divider = Color(0xFFCBD5E1), surfaceAlt = Color(0xFFE2E9F1), background = Color(0xFFEEF2F7),
-    )
+        edge = Color(0xFF10141C).copy(alpha = 0.12f),
+    )).copy(glow = glowOf(glass, dark))
     if (dark && black) return base.copy(background = Color.Black, surfaceAlt = Color(0xFF11151C), divider = Color(0xFF222A37))
     if (glass == Glass.OFF) return base
     val strong = glass == Glass.STRONG
@@ -87,6 +101,11 @@ fun vytraPalette(dark: Boolean, black: Boolean, glass: Glass): Palette {
         barAlpha = if (strong) 0.82f else 0.92f,
     )
 }
+
+private val VytraShapes = androidx.compose.material3.Shapes(
+    extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(8.dp), extraLarge = RoundedCornerShape(8.dp),
+)
 
 private val LightPalette = Palette(
     accent = Color(0xFFA4502F),
@@ -182,7 +201,7 @@ fun buildPalette(
     glass: Glass = Glass.OFF,
 ): Palette {
     val dynamic = materialYou && android.os.Build.VERSION.SDK_INT >= 31
-    if (accent == Accent.VYTRA && !dynamic && !plus) return vytraPalette(dark, oled, glass)
+    if (accent == Accent.VYTRA && !dynamic) return vytraPalette(dark, oled, glass)
     var p = if (materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
         fromDynamic(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
     } else {
@@ -261,7 +280,7 @@ fun ListaAnimesTheme(
     CompositionLocalProvider(LocalPalette provides p, androidx.compose.ui.platform.LocalDensity provides density) {
         // Bleach: texto #16151B nos botões preenchidos com o lavanda #DAD8E5.
         val onAccent = if (dark && accent == Accent.BLEACH && !materialYou) Color(0xFF16151B) else null
-        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography().let { if (bold) it.bolder() else it }) {
+        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography().let { if (bold) it.bolder() else it }, shapes = if (p.edge != null) VytraShapes else MaterialTheme.shapes) {
             // Cor padrão dos textos e ícones (antes vinha do Scaffold).
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides p.text, content = content)
         }

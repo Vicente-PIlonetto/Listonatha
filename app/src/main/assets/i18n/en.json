@@ -1240,8 +1240,6 @@
  "Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta.": "With no image chosen, the site's icon is shown. The image stays only on this device, for this account.",
  "Ver a lista inteira": "See the whole list",
  "Concluídos": "Completed",
- "Transparência do Vytra": "Vytra transparency",
- "No preto puro e no alto contraste os cartões ficam sólidos.": "In pure black and high contrast, cards stay solid.",
  "Ver mais {0}": "Show {0} more",
  "Buscando no AniList…": "Fetching from AniList…",
  "O AniList não guardou as datas desta obra.": "AniList has no dates for this title.",
@@ -1251,5 +1249,10 @@
  "de novo": "again",
  "Buscando registros mais antigos no AniList…": "Fetching older records from AniList…",
  "Nenhum episódio marcado ainda.": "No episodes marked yet.",
- "Este é o começo do seu histórico.": "This is the start of your history."
+ "Este é o começo do seu histórico.": "This is the start of your history.",
+ "Transparência e brilho do Vytra": "Vytra transparency and glow",
+ "No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece.": "In pure black only the glow changes. In high contrast neither one appears.",
+ "Ver a lista": "View list",
+ "Ver a lista de {0}": "View {0}'s list",
+ "Toque numa tag, gênero ou barra abaixo para abrir já filtrada.": "Tap a tag, genre or bar below to open it already filtered."
 }

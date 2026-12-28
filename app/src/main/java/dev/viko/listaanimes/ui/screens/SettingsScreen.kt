@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.ui.components.Segmented
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.animation.core.animateFloat
@@ -213,10 +214,10 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             dev.viko.listaanimes.data.settings.Look.current(s),
                         ) { l -> scope.launch { c.settings.applyLook(l) } }
                     }
-                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência do Vytra")) {
+                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência e brilho do Vytra")) {
                         Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
                         if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
-                            t("No preto puro e no alto contraste os cartões ficam sólidos."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                         )
                     }
@@ -238,10 +239,10 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             SwitchRow(t("Vazar a cor no fundo"), s.plusBleed) { v -> scope.launch { c.settings.setPlusBleed(v) } }
                         SwitchRow(t("Página da obra na cor da capa"), s.detailTint) { v -> scope.launch { c.settings.setDetailTint(v) } }
                     }
-                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência do Vytra")) {
+                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência e brilho do Vytra")) {
                         Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
                         if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
-                            t("No preto puro e no alto contraste os cartões ficam sólidos."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                         )
                     }
@@ -663,7 +664,7 @@ private fun AccentPicker(selected: dev.viko.listaanimes.data.settings.Accent, on
     val p = AppTheme.palette
     Column(Modifier.padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp))) {
-            dev.viko.listaanimes.data.settings.Accent.entries.forEach { a ->
+            dev.viko.listaanimes.data.settings.Accent.byTone.forEach { a ->
                 val color = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
                 val sel = a == selected
                 val grow by androidx.compose.animation.core.animateFloatAsState(if (sel) 1.6f else 1f, label = "grow")
@@ -806,7 +807,7 @@ private fun IconPicker(
         if (pokeOk) Tile("Poke", kind == IconKind.POKE, onPoke) { LauncherTile("ic_launcher_poke", kind == IconKind.POKE) }
         if (cclOk) Tile("CCL", kind == IconKind.CCL, onCcl) { LauncherTile("ic_launcher_ccl", kind == IconKind.CCL) }
         // Lavanda (Bleach) não tem ícone de contorno próprio: usa o do branco.
-        val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries.filter { it.iconBase == it }
+        val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.byTone.filter { it.iconBase == it }
         options.forEach { a ->
             val sel = kind == IconKind.COLOR && a == selected
             Tile(a?.label ?: t("Destaque"), sel, { onPick(a) }) { MiniIcon(a ?: accent, dark, colored, sel) }
@@ -1042,8 +1043,8 @@ private fun ScorePreviewHero(primary: ScoreSystem, secondary: ScoreSystem?) {
     val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "nota")
     val shift by inf.animateFloat(initialValue = 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(6000), androidx.compose.animation.core.RepeatMode.Reverse), label = "luz")
     Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
-            .background(p.surfaceAlt)
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+            .panel(8.dp)
             .drawBehind {
                 drawCircle(
                     androidx.compose.ui.graphics.Brush.radialGradient(listOf(p.accent.copy(alpha = 0.35f), Color.Transparent),
@@ -1106,8 +1107,8 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
     val scope = rememberCoroutineScope()
     // Prévia
     Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
-            .background(p.surfaceAlt).padding(18.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+            .panel(8.dp).padding(18.dp),
     ) {
         Text(t("Prévia"), style = MaterialTheme.typography.labelMedium, color = p.textTertiary)
         Spacer(Modifier.height(6.dp))

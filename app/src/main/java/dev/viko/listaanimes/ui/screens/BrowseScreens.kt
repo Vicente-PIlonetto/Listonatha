@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.viko.listaanimes.i18n.t
@@ -579,7 +581,7 @@ private fun SearchFilterSheet(
                 )
             }
             androidx.compose.material3.Button(
-                onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(8.dp),
+                onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).buttonGlow(), shape = dev.viko.listaanimes.ui.components.themeShape(),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
             ) { Text(t("Ver resultados")) }
         }
@@ -599,7 +601,7 @@ private fun RecentSearchChips(recents: List<String>, onPick: (String) -> Unit, o
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             recents.forEach { r ->
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).clickable { onPick(r) }.padding(start = 12.dp),
+                    Modifier.panel(8.dp).clickable { onPick(r) }.padding(start = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(r, style = MaterialTheme.typography.bodyMedium)
@@ -629,7 +631,7 @@ private fun FilterHistoryChips(
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             history.forEach { f ->
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).clickable { onPick(f) }.padding(start = 12.dp),
+                    Modifier.panel(8.dp).clickable { onPick(f) }.padding(start = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.FilterList, null, tint = p.accent, modifier = Modifier.size(14.dp))

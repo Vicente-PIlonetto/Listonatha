@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -275,7 +277,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
                 }
                 // Texto: campo grande, letra confortável para escrever no celular.
                 Box(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().panel(8.dp)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (body.text.isEmpty()) Text(
@@ -323,7 +325,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
                 Button(
                     onClick = vm::publish,
                     enabled = check.canPublish && !publishing,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = dev.viko.listaanimes.ui.components.themeShape(), modifier = Modifier.buttonGlow(check.canPublish && !publishing),
                     colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 ) { Text(if (publishing) t("Publicando…") else t("Publicar")) }
             }
@@ -345,7 +347,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
 private fun RulesCard(check: ReviewRules.Check) {
     val p = AppTheme.palette
     val ok = androidx.compose.ui.graphics.Color(0xFF4CB782)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().panel(8.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RuleLine(t("Resumo"), "${check.summaryLength}/${ReviewRules.SUMMARY_MAX}", check.summaryOk,
             (check.summaryLength / ReviewRules.SUMMARY_MIN.toFloat()).coerceAtMost(1f), if (check.summaryOk) ok else p.accent)
         RuleLine(t("Texto"), "${check.bodyLength}/${ReviewRules.BODY_MIN}", check.bodyOk,
@@ -370,7 +372,7 @@ private fun RuleLine(label: String, value: String, ok: Boolean, fraction: Float,
 @Composable
 private fun ScoreCard(score: Int, myScore: Int?, onChange: (Int) -> Unit) {
     val p = AppTheme.palette
-    Column(Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(top = 4.dp).fillMaxWidth().panel(8.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Nota da review"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             androidx.compose.material3.IconButton(onClick = { onChange((score - 1).coerceAtLeast(0)) }, modifier = Modifier.size(36.dp)) {

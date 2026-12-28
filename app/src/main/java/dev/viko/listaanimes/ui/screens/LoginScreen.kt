@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
@@ -91,9 +93,9 @@ fun LoginScreen() {
             Button(
                 onClick = { startLogin(ctx, c) },
                 enabled = c.auth.hasClientId,
-                shape = RoundedCornerShape(8.dp),
+                shape = dev.viko.listaanimes.ui.components.themeShape(),
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
-                modifier = Modifier.fillMaxWidth().height(54.dp).enterAnimation(2),
+                modifier = Modifier.fillMaxWidth().height(54.dp).enterAnimation(2).buttonGlow(c.auth.hasClientId),
             ) { Text(t("Entrar com AniList"), style = MaterialTheme.typography.titleMedium) }
             TextButton(
                 onClick = { dev.viko.listaanimes.ui.nav.openInApp(ctx, android.net.Uri.parse(dev.viko.listaanimes.ui.nav.ANILIST_SIGNUP)) },
@@ -113,7 +115,7 @@ fun LoginScreen() {
             saved.forEach { a ->
                 Spacer(Modifier.height(10.dp))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+                    Modifier.fillMaxWidth().panel(8.dp)
                         .clickable { c.auth.switchTo(a, null, null, null); scope.launch { runCatching { c.lists.fullSync() } } }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,

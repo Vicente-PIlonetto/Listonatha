@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,7 @@ fun CastScreen(nav: Nav, mediaId: Int, title: String) {
                 Row(Modifier.fillMaxWidth().animateItem().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Personagem
                     Row(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).pressable(onClick = { if (r.character.id > 0) nav.character(r.character.id) }, scaleTo = 0.98f), verticalAlignment = Alignment.CenterVertically) {
-                        AsyncImage(r.character.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp, 70.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt))
+                        AsyncImage(r.character.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp, 70.dp).panel(6.dp))
                         Column(Modifier.padding(start = 10.dp)) {
                             Text(r.character.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(roleName(r.character.role), style = MaterialTheme.typography.labelSmall, color = p.textTertiary)
@@ -122,7 +123,7 @@ fun CastScreen(nav: Nav, mediaId: Int, title: String) {
                     val va = r.voice
                     if (va != null) Row(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).pressable(onClick = { nav.staff(va.id) }, scaleTo = 0.98f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
                         Text(va.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false).padding(end = 10.dp))
-                        AsyncImage(va.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp, 70.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt))
+                        AsyncImage(va.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp, 70.dp).panel(6.dp))
                     } else Text(t("Sem dublagem neste idioma"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                 }
             }

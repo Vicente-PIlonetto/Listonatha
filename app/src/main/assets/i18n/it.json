@@ -1240,8 +1240,6 @@
  "Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta.": "Senza un'immagine scelta appare l'icona del sito. L'immagine resta solo su questo dispositivo, in questo account.",
  "Ver a lista inteira": "Vedi tutta la lista",
  "Concluídos": "Completati",
- "Transparência do Vytra": "Trasparenza di Vytra",
- "No preto puro e no alto contraste os cartões ficam sólidos.": "Con nero puro e contrasto elevato le schede restano opache.",
  "Ver mais {0}": "Mostra altri {0}",
  "Buscando no AniList…": "Ricerca su AniList…",
  "O AniList não guardou as datas desta obra.": "AniList non ha salvato le date di quest'opera.",
@@ -1251,5 +1249,10 @@
  "de novo": "di nuovo",
  "Buscando registros mais antigos no AniList…": "Ricerca di voci più vecchie su AniList…",
  "Nenhum episódio marcado ainda.": "Nessun episodio segnato per ora.",
- "Este é o começo do seu histórico.": "Questo è l'inizio della tua cronologia."
+ "Este é o começo do seu histórico.": "Questo è l'inizio della tua cronologia.",
+ "Transparência e brilho do Vytra": "Trasparenza e bagliore di Vytra",
+ "No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece.": "Nel nero puro cambia solo il bagliore. In alto contrasto non appare nessuno dei due.",
+ "Ver a lista": "Vedi la lista",
+ "Ver a lista de {0}": "Vedi la lista di {0}",
+ "Toque numa tag, gênero ou barra abaixo para abrir já filtrada.": "Tocca un tag, un genere o una barra qui sotto per aprirla già filtrata."
 }

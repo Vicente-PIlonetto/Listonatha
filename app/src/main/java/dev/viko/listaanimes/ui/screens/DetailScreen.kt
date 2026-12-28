@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.LiveTv
@@ -376,7 +378,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                     items(d.characters) { ch ->
                         Column(Modifier.width(72.dp).clip(RoundedCornerShape(6.dp)).pressable(onClick = { if (ch.id > 0) nav.character(ch.id) })) {
                             AsyncImage(ch.image, null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(72.dp, 96.dp).clip(RoundedCornerShape(4.dp)).background(p.surfaceAlt))
+                                modifier = Modifier.size(72.dp, 96.dp).panel(4.dp))
                             Text(ch.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                             ch.role?.let { Text(if (it == "MAIN") dev.viko.listaanimes.i18n.tc("role", "Principal") else if (it == "SUPPORTING") t("Secundário") else t("Figurante"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary) }
                         }
@@ -496,7 +498,7 @@ private fun InfoChip(text: String, accent: Boolean = false) {
     if (text.isBlank()) return
     val p = AppTheme.palette
     Box(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(if (accent) p.accent.copy(alpha = 0.2f) else p.surfaceAlt)
+        Modifier.panel(8.dp, if (accent) p.accent.copy(alpha = 0.2f) else p.surfaceAlt)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) { Text(text, style = MaterialTheme.typography.labelMedium, color = if (accent) p.accent else p.textSecondary, maxLines = 1) }
 }
@@ -520,7 +522,7 @@ private fun Actions(
                 Text(t("Fora da sua lista"), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
                 Box {
                     androidx.compose.material3.Button(
-                        onClick = { addMenu = true }, shape = RoundedCornerShape(8.dp),
+                        onClick = { addMenu = true }, shape = dev.viko.listaanimes.ui.components.themeShape(), modifier = Modifier.buttonGlow(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Text(t("Adicionar")) }
                     androidx.compose.material3.DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
@@ -537,7 +539,7 @@ private fun Actions(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sc = dev.viko.listaanimes.ui.theme.statusColor(entry.status)
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(sc.copy(alpha = 0.18f)).clickable(onClick = onEdit)
+                    Modifier.panel(8.dp, sc.copy(alpha = 0.18f)).clickable(onClick = onEdit)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -700,7 +702,7 @@ private const val TAGS_SHOWN = 12
 private fun TagChip(name: String, rank: Int, onClick: () -> Unit) {
     val p = AppTheme.palette
     Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.panel(8.dp).pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
@@ -716,8 +718,7 @@ private fun FilterChip(text: String, accent: Boolean, onClick: () -> Unit) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = if (accent) p.accent else p.textSecondary,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp))
-            .background(if (accent) p.accent.copy(alpha = 0.15f) else p.surfaceAlt)
+        modifier = Modifier.panel(8.dp, if (accent) p.accent.copy(alpha = 0.15f) else p.surfaceAlt)
             .pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
     )
 }
@@ -802,7 +803,7 @@ private fun ExternalAppRow(
 @Composable
 private fun <T> RowsCard(items: List<T>, row: @Composable (T) -> Unit) {
     val p = AppTheme.palette
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().panel(8.dp)) {
         items.forEachIndexed { i, item ->
             if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 0.5.dp, color = p.divider)
             row(item)
@@ -1065,7 +1066,7 @@ private fun StatsPanel(stats: dev.viko.listaanimes.data.repo.MediaStats?, error:
             // Barra única dividida pelos status; cresce ao abrir.
             val grow = remember { androidx.compose.animation.core.Animatable(0f) }
             LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.tween(700)) }
-            Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)) {
+            Row(Modifier.fillMaxWidth().height(12.dp).panel(6.dp)) {
                 stats.statuses.forEach { (st, n) ->
                     if (n > 0) Box(Modifier.weight(n.toFloat() * grow.value + 0.0001f).fillMaxHeight().background(dev.viko.listaanimes.ui.theme.statusColor(st)))
                 }
@@ -1201,7 +1202,7 @@ private fun FranchiseSheet(vm: DetailViewModel, media: Media, onOpen: (Int) -> U
                                     else Text("+", style = Mono.style(14), color = p.textTertiary)
                                 }
                                 AsyncImage(m.coverMedium ?: m.coverLarge, null, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(42.dp, 60.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)
+                                    modifier = Modifier.size(42.dp, 60.dp).panel(6.dp)
                                         .then(if (e?.status == ListStatus.COMPLETED) Modifier.graphicsLayer { alpha = 0.55f } else Modifier))
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(m.title(s.titleLanguage), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,

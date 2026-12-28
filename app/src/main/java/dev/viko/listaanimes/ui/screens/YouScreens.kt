@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.drawBehind
@@ -196,7 +197,7 @@ fun YouScreen(nav: Nav) {
                         StatTile(t("Volumes"), pr?.volumesRead?.toString(), androidx.compose.material.icons.Icons.Outlined.CollectionsBookmark, Modifier.weight(1f))
                     }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().panel(8.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -209,7 +210,7 @@ fun YouScreen(nav: Nav) {
                         }
                     }
                     if (pr != null) Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
+                        Modifier.fillMaxWidth().panel(8.dp)
                             .clickable { nav.stats(pr.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -274,7 +275,7 @@ fun YouScreen(nav: Nav) {
 private fun StatTile(label: String, value: String?, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
     val p = AppTheme.palette
     Row(
-        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.panel(8.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.material3.Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
@@ -508,7 +509,7 @@ private fun BioCard(profile: Profile?) {
     val about = profile?.about.orEmpty()
     val canEdit = c.auth.token() != null && profile != null
     if (about.isBlank() && !canEdit) return
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(16.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().panel(8.dp).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Sobre mim"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (canEdit) androidx.compose.material3.IconButton(onClick = { editing = true }, modifier = Modifier.size(32.dp)) {

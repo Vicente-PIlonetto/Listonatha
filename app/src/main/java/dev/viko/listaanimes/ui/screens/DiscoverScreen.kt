@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun DiscoverScreen(nav: Nav) {
             dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai }))
             Spacer(Modifier.width(12.dp))
             if (pager.currentPage < 2) Row(
-                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)
+                Modifier.weight(1f).height(38.dp).panel(6.dp)
                     .clickable { nav.search(kind) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -393,7 +394,7 @@ private fun HentaiPage(nav: Nav) {
                 androidx.compose.material3.IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, t("Buscar hentai")) }
             } else {
                 Row(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp),
+                    Modifier.weight(1f).height(40.dp).panel(8.dp).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = p.textSecondary, modifier = Modifier.size(18.dp))

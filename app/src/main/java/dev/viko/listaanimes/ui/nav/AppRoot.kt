@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.nav
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.animation.core.animateFloat
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.foundation.layout.statusBars
@@ -350,7 +351,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                 colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
                                     selectedIconColor = p.accent, selectedTextColor = p.accent,
                                     unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
-                                    indicatorColor = p.accent.copy(alpha = 0.16f),
+                                    indicatorColor = if (p.edge != null) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
                                 ),
                             )
                         }
@@ -391,7 +392,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = p.accent, selectedTextColor = p.accent,
                                         unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
-                                        indicatorColor = p.accent.copy(alpha = 0.16f),
+                                        indicatorColor = if (p.edge != null) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
                                     ),
                                 )
                             }
@@ -688,7 +689,7 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
         if (o != null) last = o
         val shown = last ?: return@AnimatedVisibility
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(start = 16.dp, end = 4.dp),
+            Modifier.fillMaxWidth().panel(8.dp).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text(shown.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
@@ -705,7 +706,9 @@ private fun TabIcon(t: Tab, selected: Boolean) {
     LaunchedEffect(selected) {
         if (selected) { scale.snapTo(0.7f); scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f)) }
     }
-    androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) { s ->
+    androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }.drawBehind {
+        if (selected && p.glow > 0f) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(p.accent.copy(alpha = p.glow * 0.6f), androidx.compose.ui.graphics.Color.Transparent), radius = 26.dp.toPx()), 26.dp.toPx())
+    }) { s ->
         Icon(if (s) t.selectedIcon else t.icon, null, tint = if (s) p.accent else p.textTertiary)
     }
 }

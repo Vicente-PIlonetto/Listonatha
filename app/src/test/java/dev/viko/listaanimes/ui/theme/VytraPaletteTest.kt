@@ -3,6 +3,7 @@ package dev.viko.listaanimes.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import dev.viko.listaanimes.data.settings.Accent
 import dev.viko.listaanimes.data.settings.Glass
 import org.junit.Assert.assertEquals
@@ -60,5 +61,29 @@ class VytraPaletteTest {
         assertEquals(Accent.AZUL, Accent.VYTRA.iconBase)
         assertEquals(Accent.AZUL, Accent.VYTRA.orihimeIcon)
         assertEquals(Accent.BLEACH, Accent.BLEACH.orihimeIcon)
+    }
+
+    @Test fun glowFollowsTheTransparency() {
+        for (dark in listOf(true, false)) for (black in listOf(false, true)) {
+            val (off, light, strong) = Glass.entries.map { vytraPalette(dark, black, it).glow }
+            assertEquals(0f, off)
+            assertTrue(light > 0f)
+            assertTrue(strong > light)
+        }
+    }
+
+    @Test fun buttonsAndCardsHaveTheVytraShape() {
+        val p = vytraPalette(true, false, Glass.OFF)
+        assertEquals(4.dp, p.corner(8.dp))
+        assertEquals(2.dp, p.corner(2.dp))
+        assertEquals("retratos continuam redondos", 32.dp, p.corner(32.dp))
+        assertNotNull(p.edge)
+    }
+
+    @Test fun otherThemesKeepTheirShape() {
+        val p = Palette(Color.Red, Color.White, Color.White, Color.White, Color.Gray, Color.DarkGray, Color.Black)
+        assertEquals(8.dp, p.corner(8.dp))
+        assertEquals(0f, p.glow)
+        assertNull(p.edge)
     }
 }
