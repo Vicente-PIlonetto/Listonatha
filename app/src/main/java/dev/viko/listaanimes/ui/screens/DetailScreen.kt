@@ -133,7 +133,23 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
     val entry = c.lists.observeEntry(id).state(null)
     val myReview = c.reviews.observeMineFor(id).state(null)
     val others = c.reviews.observeOthers(id).state(emptyList())
-    val progressHistory = c.lists.progressHistory(id).state(emptyList())
+    /** Episódios vistos desta obra: refeito a cada marcação no app e quando as atividades do AniList chegam. */
+    val history = MutableStateFlow<List<dev.viko.listaanimes.domain.TimelineItem>>(emptyList())
+    val historyLoading = MutableStateFlow(false)
+    val historyError = MutableStateFlow<String?>(null)
+    private var historyFetched = false
+    private suspend fun rebuildHistory() { history.value = c.activityHistory.timeline(id).items }
+
+    /** Ao abrir a seção: um pedido só por visita. */
+    fun loadHistory() {
+        if (historyFetched || historyLoading.value) return
+        viewModelScope.launch {
+            historyLoading.value = true
+            try { c.activityHistory.refreshMedia(id); historyFetched = true; historyError.value = null; rebuildHistory() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { historyError.value = e.toUserMessage() }
+            finally { historyLoading.value = false }
+        }
+    }
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
     val notFound = MutableStateFlow(false)
@@ -166,6 +182,7 @@ class DetailViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
 
     init {
         refresh()
+        viewModelScope.launch { c.lists.progressHistory(id).collect { rebuildHistory() } }
         if (c.auth.token() != null) viewModelScope.launch { runCatching { friends.value = c.social.friendsOnMedia(id) } }
     }
 
@@ -209,7 +226,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     val notFound by vm.notFound.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val friends by vm.friends.collectAsStateWithLifecycle()
-    val history by vm.progressHistory.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val s = LocalSettings.current
     val p = AppTheme.palette
@@ -384,7 +401,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
                 PosterRow(d.recommendations, "drec$id") { m, k -> nav.detail(m.id, k) }
             }
         }
-        if (history.isNotEmpty()) item { ProgressHistory(history, media.kind) }
+        if (history.isNotEmpty() || (entry?.progress ?: 0) > 0) item { ProgressHistory(vm, history, media.kind) }
         }
         item { Spacer(Modifier.height(32.dp)) }
         }
@@ -701,25 +718,31 @@ private fun FilterChip(text: String, accent: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Episódios/capítulos marcados no app, do mais recente para o mais antigo. */
+/** Episódios/capítulos vistos por dia, do mais recente para o mais antigo (app e AniList). */
 @Composable
-private fun ProgressHistory(events: List<dev.viko.listaanimes.data.db.ProgressEvent>, kind: MediaKind) {
+private fun ProgressHistory(vm: DetailViewModel, items: List<dev.viko.listaanimes.domain.TimelineItem>, kind: MediaKind) {
     var open by remember { mutableStateOf(false) }
+    var all by remember { mutableStateOf(false) }
+    val loading by vm.historyLoading.collectAsStateWithLifecycle()
+    val error by vm.historyError.collectAsStateWithLifecycle()
     val p = AppTheme.palette
-    val fmt = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(dev.viko.listaanimes.i18n.I18n.locale) }
-    SectionHeader(t("Histórico"), events.size, collapsed = !open, onToggle = { open = !open })
+    val locale = dev.viko.listaanimes.i18n.I18n.locale
+    val fmt = remember(locale) { java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale) }
+    val days = remember(items) { dev.viko.listaanimes.domain.ProgressTimeline.byDay(items, java.time.ZoneId.systemDefault()) }
+    LaunchedEffect(open) { if (open) vm.loadHistory() }
+    SectionHeader(t("Histórico"), days.size.takeIf { it > 0 }, collapsed = !open, onToggle = { open = !open })
     if (open) Column(Modifier.padding(horizontal = 20.dp).animateContentSize()) {
-        events.take(20).forEach { e ->
+        (if (all) days else days.take(20)).forEach { d ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (kind == MediaKind.ANIME) t("Ep. {0} → {1}", e.from, e.to) else t("Cap. {0} → {1}", e.from, e.to),
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
-                )
-                Text(
-                    java.time.Instant.ofEpochSecond(e.at).atZone(java.time.ZoneId.systemDefault()).format(fmt),
-                    style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-                )
+                Text(timelineLabel(d.titles.first()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(d.date.format(fmt), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
             }
+        }
+        if (!all && days.size > 20) androidx.compose.material3.TextButton(onClick = { all = true }) { Text(t("Ver mais {0}", days.size - 20), color = p.accent) }
+        when {
+            error != null -> MessageBar(error!!, t("Tentar de novo")) { vm.loadHistory() }
+            loading -> Text(t("Buscando no AniList…"), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(vertical = 6.dp))
+            days.isEmpty() -> Text(t("O AniList não guardou as datas desta obra."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary, modifier = Modifier.padding(vertical = 6.dp))
         }
     }
 }
@@ -839,9 +862,11 @@ private fun OpenInConnectors(media: Media, connectors: List<dev.viko.listaanimes
     fun open(k: dev.viko.listaanimes.domain.Connector, q: String) = openUrl(k.url(q))
     SectionHeader(t("Buscar em"))
     RowsCard(mine) { k ->
+        val own = imageOf(k.name)
+        val siteIcon = dev.viko.listaanimes.data.api.rememberSiteIcon(k.template, needed = curation != null && own == null)
         Box {
             ExternalAppRow(
-                icon = null, iconUrl = imageOf(k.name), letter = k.name.take(1).uppercase(),
+                icon = null, iconUrl = own ?: siteIcon, letter = k.name.take(1).uppercase(),
                 name = t("Abrir em {0}", k.name),
                 detail = if (busy == k.name) t("Procurando o nome que o site usa…") else t("Busca por \"{0}\"", hits[k.name] ?: names.first()),
                 action = dev.viko.listaanimes.domain.Connectors.host(k.template), bold = false,

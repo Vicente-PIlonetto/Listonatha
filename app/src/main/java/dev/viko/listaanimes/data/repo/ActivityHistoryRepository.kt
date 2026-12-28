@@ -9,7 +9,10 @@ import dev.viko.listaanimes.data.db.ListActivityEntity
 import dev.viko.listaanimes.domain.ActivityHistory
 import dev.viko.listaanimes.domain.Coverage
 import dev.viko.listaanimes.domain.ListActivityRecord
+import dev.viko.listaanimes.domain.LocalProgress
 import dev.viko.listaanimes.domain.MediaKind
+import dev.viko.listaanimes.domain.ProgressTimeline
+import dev.viko.listaanimes.domain.TimelineItem
 import dev.viko.listaanimes.graphql.ListActivityHistoryQuery
 import dev.viko.listaanimes.graphql.type.MediaType
 import java.time.ZoneId
@@ -30,11 +33,12 @@ class ActivityHistoryRepository(
             db.withTransaction { dao.upsert(items); dao.putState(state) }
     }
 
-    private fun fetcher(userId: Int): suspend (Int, Long?, Long?) -> ActivityPage = { page, after, before ->
+    private fun fetcher(userId: Int, mediaId: Int? = null): suspend (Int, Long?, Long?) -> ActivityPage = { page, after, before ->
         val p = api.run(api.apollo.query(ListActivityHistoryQuery(
             userId = userId, page = page,
             after = Optional.presentIfNotNull(after?.toInt()),
             before = Optional.presentIfNotNull(before?.toInt()),
+            mediaId = Optional.presentIfNotNull(mediaId),
         ))).Page
         val items = p?.activities.orEmpty().mapNotNull { it?.onListActivity }.mapNotNull { a ->
             val m = a.media ?: return@mapNotNull null
@@ -89,6 +93,40 @@ class ActivityHistoryRepository(
         val account = viewerId() ?: return emptyList()
         return dao.forMedia(account, mediaId)
     }
+
+    /** Até onde o histórico da conta ativa já foi baixado. */
+    suspend fun syncState(): ActivitySyncState? = viewerId()?.let { dao.state(it) }
+
+    /** Baixa as atividades de uma obra só, sem mexer em até onde o histórico geral foi baixado. */
+    suspend fun refreshMedia(mediaId: Int) {
+        val account = viewerId() ?: return
+        val fetch = fetcher(account, mediaId)
+        for (page in 1..MEDIA_PAGES) {
+            val p = fetch(page, null, null)
+            dao.upsert(p.items)
+            if (!p.hasNext) break
+        }
+    }
+
+    /** Título e capa como estavam na atividade, para obras que já saíram do cache. */
+    data class Snapshot(val titleRomaji: String?, val titleEnglish: String?, val cover: String?)
+    data class Timeline(val items: List<TimelineItem>, val media: Map<Int, dev.viko.listaanimes.domain.Media>, val snapshots: Map<Int, Snapshot>)
+
+    /** Episódios e capítulos vistos: marcados no app mais atividades do AniList. [mediaId] null = todas as obras. */
+    suspend fun timeline(mediaId: Int? = null): Timeline = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val account = viewerId() ?: return@withContext Timeline(emptyList(), emptyMap(), emptyMap())
+        val activities = if (mediaId == null) dao.allFor(account) else dao.forMedia(account, mediaId)
+        val local = db.progressEvents().allFor(account).filter { mediaId == null || it.mediaId == mediaId }
+        val items = ProgressTimeline.merge(
+            ActivityHistory.consumption(activities.map { it.toRecord() }),
+            local.map { LocalProgress(it.mediaId, it.kind, it.from, it.to, it.at) },
+        )
+        // Em blocos: o SQLite do Android antigo aceita até 999 valores por consulta.
+        val media = items.map { it.mediaId }.distinct().chunked(500).flatMap { db.media().getAll(it) }.associateBy { it.id }
+        Timeline(items, media, activities.associate { it.mediaId to Snapshot(it.titleRomaji, it.titleEnglish, it.cover) })
+    }
+
+    private companion object { const val MEDIA_PAGES = 4 }
 }
 
 fun ListActivityEntity.toRecord() = ListActivityRecord(id, mediaId, kind, status, progress, createdAt, total)

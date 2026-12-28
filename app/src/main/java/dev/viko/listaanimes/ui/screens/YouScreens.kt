@@ -305,13 +305,23 @@ class HistoryViewModel(c: AppContainer) : ViewModel() {
 
 @Composable
 fun HistoryScreen(nav: Nav) {
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(t("Histórico"), onBack = nav::back)
+        dev.viko.listaanimes.ui.components.Segmented(listOf(t("Episódios"), t("Concluídos")), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        if (tab == 0) EpisodeHistory(nav) else CompletedHistory(nav)
+    }
+}
+
+/** Obras concluídas por mês e as notas especiais. */
+@Composable
+private fun CompletedHistory(nav: Nav) {
     val vm = appViewModel { HistoryViewModel(it) }
     val entries by vm.entries.collectAsStateWithLifecycle()
     val s = LocalSettings.current
     val p = AppTheme.palette
     val pt = dev.viko.listaanimes.i18n.I18n.locale
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Histórico"), onBack = nav::back)
         val all = entries ?: return@Column
         // Tudo acima de A++ (95–100), com ou sem nota especial guardada.
         val specials = all.filter { e -> e.entry.scoreRaw >= 95 && e.media != null }
