@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,10 +39,13 @@ import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.KindStats
 import dev.viko.listaanimes.data.repo.LocalStats
-import dev.viko.listaanimes.data.repo.UserStats
 import dev.viko.listaanimes.domain.Labels
+import dev.viko.listaanimes.domain.ListEntry
+import dev.viko.listaanimes.domain.Media
 import dev.viko.listaanimes.domain.MediaKind
+import dev.viko.listaanimes.domain.StatsGroup
 import dev.viko.listaanimes.domain.score.ScoreBuckets
+import dev.viko.listaanimes.domain.ListStatus
 import dev.viko.listaanimes.i18n.t
 import dev.viko.listaanimes.ui.components.EmptyState
 import dev.viko.listaanimes.ui.components.FaceIcon
@@ -62,15 +67,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/** O que uma aba mostra. [fromList]: contado a partir da lista, então cada barra abre exatamente as obras que contou. */
+data class StatsPart(val kind: MediaKind, val stats: KindStats, val scores: List<Int>, val fromList: Boolean, val adult: Boolean?)
+
 class StatsViewModel(private val c: AppContainer, private val userId: Int) : ViewModel() {
-    val stats = MutableStateFlow<UserStats?>(null)
-    /** Notas (0–100) de cada tipo, para o gráfico no sistema de nota do app. */
-    val scores = MutableStateFlow<Map<MediaKind, List<Int>>>(emptyMap())
-    /**
-     * Com a aba Hentai ligada: as obras adultas tiradas de Anime e Mangá, com as notas delas. Anime e Mangá passam
-     * a ser contados a partir da lista (o AniList não sabe somar sem as adultas).
-     */
-    val hentai = MutableStateFlow<List<Triple<MediaKind, KindStats, List<Int>>>?>(null)
+    data class State(val name: String, val anime: StatsPart, val manga: StatsPart, val hentai: List<StatsPart>?)
+
+    val state = MutableStateFlow<State?>(null)
     val error = MutableStateFlow<String?>(null)
 
     init { load() }
@@ -79,204 +82,199 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
         error.value = null
         try {
             val mine = c.settings.viewerIdNow() == userId
-            // A minha lista já está no aparelho; a de outra pessoa vem do AniList.
-            suspend fun list(kind: MediaKind): List<Pair<dev.viko.listaanimes.domain.ListEntry, dev.viko.listaanimes.domain.Media>> =
-                (if (mine) c.lists.observe(kind).first() else runCatching { c.social.userList(userId, kind) }.getOrDefault(emptyList()))
-                    .mapNotNull { e -> e.media?.let { e.entry to it } }
+            val s = c.settings.current()
+            // A minha lista já está no aparelho; a de outra pessoa vem do AniList (com o mesmo filtro de adulto da lista dela no app).
+            suspend fun list(kind: MediaKind): List<Pair<ListEntry, Media>>? =
+                (if (mine) c.lists.observe(kind).first() else runCatching { c.social.userList(userId, kind) }.getOrNull())
+                    ?.mapNotNull { e -> e.media?.let { e.entry to it } }
+                    ?.filter { mine || !it.second.isAdult || (s.showAdult && s.othersAdult) }
             val a = async { list(MediaKind.ANIME) }
             val m = async { list(MediaKind.MANGA) }
             val remote = c.social.stats(userId)
             val anime = a.await(); val manga = m.await()
-            val s = c.settings.current()
-            if (dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab) && (anime + manga).any { it.second.isAdult }) {
-                val (ha, ra) = anime.partition { it.second.isAdult }
-                val (hm, rm) = manga.partition { it.second.isAdult }
-                stats.value = remote.copy(anime = LocalStats.build(MediaKind.ANIME, ra), manga = LocalStats.build(MediaKind.MANGA, rm))
-                scores.value = mapOf(MediaKind.ANIME to ra.map { it.first.scoreRaw }, MediaKind.MANGA to rm.map { it.first.scoreRaw })
-                hentai.value = listOf(MediaKind.ANIME to ha, MediaKind.MANGA to hm).filter { it.second.isNotEmpty() }
-                    .map { (k, items) -> Triple(k, LocalStats.build(k, items), items.map { it.first.scoreRaw }) }
-            } else {
-                stats.value = remote
-                scores.value = mapOf(MediaKind.ANIME to anime.map { it.first.scoreRaw }, MediaKind.MANGA to manga.map { it.first.scoreRaw })
-                hentai.value = null
+            val split = dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab) && (anime.orEmpty() + manga.orEmpty()).any { it.second.isAdult }
+            fun part(kind: MediaKind, items: List<Pair<ListEntry, Media>>?, fallback: KindStats, adult: Boolean?): StatsPart {
+                // Sem a lista (falha de rede no perfil de outra pessoa), valem os números do AniList, sem abrir as obras.
+                if (items == null) return StatsPart(kind, fallback, emptyList(), false, adult)
+                val shown = if (adult == null) items else items.filter { it.second.isAdult == adult }
+                return StatsPart(kind, LocalStats.build(kind, shown), shown.map { it.first.scoreRaw }, true, adult)
             }
+            state.value = State(
+                remote.name,
+                part(MediaKind.ANIME, anime, remote.anime, if (split) false else null),
+                part(MediaKind.MANGA, manga, remote.manga, if (split) false else null),
+                if (!split) null else listOf(part(MediaKind.ANIME, anime, remote.anime, true), part(MediaKind.MANGA, manga, remote.manga, true)).filter { it.stats.count > 0 },
+            )
         } catch (e: Exception) {
             error.value = e.toUserMessage()
         }
     }
 }
 
+/** Nome do grupo, no topo da lista aberta por uma barra. */
+fun statsGroupLabel(g: StatsGroup, kind: MediaKind): String = when (g.type) {
+    StatsGroup.Type.SCORE -> g.scoreParts()?.let { (system, order) -> ScoreBuckets.axis(system).firstOrNull { it.order == order }?.label }?.let { t("Nota {0}", it) } ?: t("Notas")
+    StatsGroup.Type.FORMAT -> Labels.format(g.value)
+    StatsGroup.Type.STATUS -> ListStatus.entries.firstOrNull { it.name == g.value }?.label(kind) ?: g.value
+    StatsGroup.Type.LENGTH -> if (kind == MediaKind.ANIME) t("{0} episódios", g.value) else t("{0} capítulos", g.value)
+    StatsGroup.Type.GENRE, StatsGroup.Type.TAG -> g.value
+}
+
 @Composable
 fun StatsScreen(nav: Nav, userId: Int) {
     val vm = appViewModel(key = "stats-$userId") { StatsViewModel(it, userId) }
-    val stats by vm.stats.collectAsStateWithLifecycle()
-    val scores by vm.scores.collectAsStateWithLifecycle()
+    val state by vm.state.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
-    val hentai by vm.hentai.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
-    if (hentai == null && tab > 1) tab = 0
-    val kind = MediaKind.entries[tab.coerceAtMost(1)]
+    val mineId by dev.viko.listaanimes.ui.nav.LocalContainer.current.settings.viewerId.collectAsStateWithLifecycle(null)
+    val st = state
+    if (st != null && st.hentai == null && tab > 1) tab = 0
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(stats?.name?.let { t("Estatísticas de {0}", it) } ?: t("Estatísticas"), onBack = nav::back)
+        TopBar(st?.name?.let { t("Estatísticas de {0}", it) } ?: t("Estatísticas"), onBack = nav::back)
         error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
-        val mineId by dev.viko.listaanimes.ui.nav.LocalContainer.current.settings.viewerId.collectAsStateWithLifecycle(null)
-        if (mineId == userId) RecapEntry(nav, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        Segmented(listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai != null }), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-        val st = stats
+        Segmented(listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { st?.hentai != null }), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         if (st == null) {
             if (error == null) dev.viko.listaanimes.ui.components.SkeletonRows(6)
             return@Column
         }
-        // Aba Hentai: as mesmas seções, uma vez para os animes adultos e outra para os mangás, se houver.
-        val h = hentai
-        if (tab == 2 && h != null) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-                h.forEach { (k, ks, raws) ->
-                    if (h.size > 1) Text(if (k == MediaKind.ANIME) t("Animes") else t("Mangás"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
-                    Overview(k, ks, raws)
-                    ScoreChart(raws)
-                    LengthChart(k, ks)
-                    StatusBars(k, ks)
-                    HBars(t("Formatos"), ks.formats.map { Labels.format(it.first) to it.second })
-                    if (ks.genres.isNotEmpty()) HBars(t("Gêneros mais vistos"), ks.genres.map { it.first to it.second })
-                }
-            }
-            return@Column
-        }
-        val k = if (kind == MediaKind.ANIME) st.anime else st.manga
-        if (k.count == 0) { EmptyState(t("Nada na lista ainda.")); return@Column }
+        val parts = when (tab) { 0 -> listOf(st.anime); 1 -> listOf(st.manga); else -> st.hentai.orEmpty() }
+        if (parts.all { it.stats.count == 0 }) { EmptyState(t("Nada na lista ainda.")); return@Column }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            Overview(kind, k, scores[kind].orEmpty())
-            ScoreChart(scores[kind].orEmpty())
-            LengthChart(kind, k)
-            StatusBars(kind, k)
-            HBars(t("Formatos"), k.formats.map { Labels.format(it.first) to it.second })
-            if (k.genres.isNotEmpty()) HBars(t("Gêneros mais vistos"), k.genres.map { it.first to it.second })
+            parts.forEach { part ->
+                val open: ((StatsGroup) -> Unit)? = if (!part.fromList) null else { g ->
+                    val group = g.copy(adult = part.adult)
+                    if (mineId == userId) nav.list(part.kind, group) else nav.userList(userId, st.name, part.kind, null, group)
+                }
+                PartView(part, open)
+            }
+            if (mineId == userId) RecapEntry(nav, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
         }
     }
+}
+
+@Composable
+private fun PartView(part: StatsPart, open: ((StatsGroup) -> Unit)?) {
+    val k = part.stats
+    val total = k.count
+    Overview(part)
+    ScoreChart(part.scores, open)
+    LengthChart(part.kind, k, open)
+    StatusBars(part.kind, k, open)
+    HBars(t("Formatos"), k.formats.map { Labels.format(it.first) to it.second }, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.FORMAT, k.formats[i].first)) } })
+    HBars(t("Gêneros mais vistos"), k.genres.map { it.first to it.second }, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.GENRE, k.genres[i].first)) } })
+    HBars(t("Tags mais vistas"), k.tags, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.TAG, k.tags[i].first)) } })
 }
 
 // ---------------- Resumo ----------------
 
+/** O total em destaque e o resto em linhas de texto, sem blocos. */
 @Composable
-private fun Overview(kind: MediaKind, k: KindStats, raws: List<Int>) {
-    val pt = dev.viko.listaanimes.i18n.I18n.locale
+private fun Overview(part: StatsPart) {
+    val locale = dev.viko.listaanimes.i18n.I18n.locale
     val s = LocalSettings.current
-    val md = ScoreBuckets.meanAndDeviation(raws)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(if (kind == MediaKind.ANIME) t("Total de animes") else t("Total de mangás"), "${k.count}", Modifier.weight(1f))
-            if (kind == MediaKind.ANIME) Tile(t("Episódios assistidos"), "${k.secondary}", Modifier.weight(1f))
-            else Tile(t("Capítulos lidos"), "${k.progress}", Modifier.weight(1f))
+    val p = AppTheme.palette
+    val k = part.stats
+    val md = ScoreBuckets.meanAndDeviation(part.scores)
+    fun n(v: Int) = "%,d".format(locale, v)
+    fun days(minutes: Int) = "%.1f".format(locale, minutes / 1440.0)
+    val anime = part.kind == MediaKind.ANIME
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(n(k.count), style = Mono.style(40, androidx.compose.ui.text.font.FontWeight.SemiBold), color = p.text)
+            Text(if (anime) t("animes") else t("mangás"), style = MaterialTheme.typography.titleMedium, color = p.textSecondary, modifier = Modifier.padding(bottom = 8.dp))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (kind == MediaKind.ANIME) {
-                Tile(t("Dias assistidos"), "%.1f".format(pt, k.progress / 1440.0), Modifier.weight(1f))
-                Tile(t("Dias planejados"), "%.1f".format(pt, k.planned / 1440.0), Modifier.weight(1f))
-            } else {
-                Tile(t("Volumes lidos"), "${k.secondary}", Modifier.weight(1f))
-                Tile(t("Capítulos planejados"), "${k.planned}", Modifier.weight(1f))
-            }
+        if (anime) {
+            Line(t("Episódios assistidos"), n(k.secondary))
+            Line(t("Dias assistidos"), days(k.progress))
+            Line(t("Dias planejados"), days(k.planned))
+        } else {
+            Line(t("Capítulos lidos"), n(k.progress))
+            Line(t("Volumes lidos"), n(k.secondary))
+            Line(t("Capítulos planejados"), n(k.planned))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TileBox(t("Nota média"), Modifier.weight(1f)) {
-                if (md == null) Text("–", style = Mono.style(22)) else ScoreView(md.first.toInt(), null, s.primaryScore, s.secondaryScore, ScoreSize.Normal)
-            }
-            Tile(t("Desvio padrão"), md?.let { "%.1f".format(pt, it.second) } ?: "–", Modifier.weight(1f))
+        if (md != null) {
+            Line(t("Nota média")) { ScoreView(md.first.toInt(), null, s.primaryScore, s.secondaryScore, ScoreSize.Normal) }
+            Line(t("Desvio padrão"), "%.1f".format(locale, md.second))
         }
     }
 }
 
 @Composable
-private fun Tile(label: String, value: String, modifier: Modifier) = TileBox(label, modifier) {
-    Text(value, style = Mono.style(22, androidx.compose.ui.text.font.FontWeight.SemiBold), color = AppTheme.palette.text)
-}
+private fun Line(label: String, value: String) = Line(label) { Text(value, style = Mono.style(15), color = AppTheme.palette.text) }
 
 @Composable
-private fun TileBox(label: String, modifier: Modifier, value: @Composable () -> Unit) {
+private fun Line(label: String, value: @Composable () -> Unit) {
     val p = AppTheme.palette
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
         value()
-        Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 // ---------------- Gráficos ----------------
 
-/** Título de cada bloco + linha de detalhe do que foi tocado. */
+/** Título de cada gráfico, separado do anterior só por uma linha. */
 @Composable
-private fun ChartCard(title: String, detail: String?, content: @Composable () -> Unit) {
+private fun Section(title: String, content: @Composable () -> Unit) {
     val p = AppTheme.palette
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(detail ?: t("Toque numa barra para ver o número."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-            modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp))
         content()
     }
 }
 
 private fun percent(n: Int, total: Int): String = if (total <= 0) "0%" else "${(n * 100.0 / total).let { if (it in 0.01..0.99) "<1" else "%.0f".format(it) }}%"
 
-/**
- * Colunas verticais numa cor só (a de destaque): o valor fica em cima de cada barra e a escolhida
- * fica mais forte. [axis] desenha o rótulo de baixo (texto ou carinha).
- */
+/** Colunas numa cor só, com o valor em cima. Tocar numa coluna abre as obras dela; coluna vazia não abre nada. */
 @Composable
-private fun <T> Columns(items: List<Pair<T, Int>>, selected: Int?, onSelect: (Int) -> Unit, axis: @Composable (T) -> Unit) {
+private fun <T> Columns(items: List<Pair<T, Int>>, name: (T) -> String, onOpen: ((T) -> Unit)?, axis: @Composable (T) -> Unit) {
     val p = AppTheme.palette
+    val total = items.sumOf { it.second }
     val max = (items.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
-    Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-        items.forEachIndexed { i, (_, n) ->
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        items.forEach { (label, n) ->
             val frac by animateFloatAsState(n / max.toFloat(), label = "bar")
-            val on = selected == null || selected == i
             Column(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp)).pressable(onClick = { onSelect(i) }),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
+                Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
+                    .then(if (onOpen != null && n > 0) Modifier.pressable(onClick = { onOpen(label) }) else Modifier)
+                    .semantics(mergeDescendants = true) { contentDescription = t("{0}: {1} títulos ({2})", name(label), n, percent(n, total)) },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("$n", style = Mono.style(11), color = if (on) p.text else p.textTertiary, maxLines = 1)
-                Spacer(Modifier.height(4.dp))
-                Box(
-                    Modifier.fillMaxWidth(0.62f).fillMaxHeight(if (n > 0) (frac.coerceIn(0f, 1f) * 0.82f).coerceAtLeast(0.02f) else 0f)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                        .background(p.accent.copy(alpha = if (on) 1f else 0.35f)),
-                )
+                Column(Modifier.fillMaxWidth().height(140.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Text("$n", style = Mono.style(11), color = if (n > 0) p.text else p.textTertiary, maxLines = 1)
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.7f).fillMaxHeight(if (n > 0) (frac.coerceIn(0f, 1f) * 0.85f).coerceAtLeast(0.02f) else 0f)
+                            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)).background(p.accent),
+                    )
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+                Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) { axis(label) }
             }
         }
     }
-    // Linha de base discreta + rótulos.
-    Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items.forEach { (label, _) -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { axis(label) } }
-    }
 }
 
 @Composable
-private fun ScoreChart(raws: List<Int>) {
+private fun ScoreChart(raws: List<Int>, open: ((StatsGroup) -> Unit)?) {
     val system = LocalSettings.current.primaryScore
     val dist = remember(raws, system) { ScoreBuckets.distribution(raws, system) }
-    val total = dist.sumOf { it.second }
-    if (total == 0) return
-    var sel by remember(system) { mutableStateOf<Int?>(null) }
-    val detail = sel?.let { i -> dist.getOrNull(i)?.let { (b, n) -> t("{0}: {1} títulos ({2})", b.label, n, percent(n, total)) } }
-    ChartCard(t("Notas"), detail) {
-        Columns(dist, sel, { sel = if (sel == it) null else it }) { b ->
-            val p = AppTheme.palette
+    if (dist.sumOf { it.second } == 0) return
+    Section(t("Notas")) {
+        Columns(dist, { it.label }, open?.let { o -> { b -> o(StatsGroup.score(system, b.order)) } }) { b ->
             if (b.faceLevel != null) FaceIcon(b.faceLevel, faceColor(b.faceLevel, threeFaces = dist.size == 3), 20.dp, label = b.label)
-            else Text(b.label, style = Mono.style(11), color = p.textSecondary, maxLines = 1, textAlign = TextAlign.Center)
+            else Text(b.label, style = Mono.style(11), color = AppTheme.palette.textSecondary, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
-private fun LengthChart(kind: MediaKind, k: KindStats) {
+private fun LengthChart(kind: MediaKind, k: KindStats, open: ((StatsGroup) -> Unit)?) {
     if (k.lengths.isEmpty()) return
-    val total = k.lengths.sumOf { it.second }
-    var sel by remember(kind) { mutableStateOf<Int?>(null) }
-    val unit = if (kind == MediaKind.ANIME) t("episódios") else t("capítulos")
-    val detail = sel?.let { i -> k.lengths.getOrNull(i)?.let { (l, n) -> t("{0} {1}: {2} títulos ({3})", l, unit, n, percent(n, total)) } }
-    ChartCard(if (kind == MediaKind.ANIME) t("Quantidade de episódios") else t("Quantidade de capítulos"), detail) {
-        Columns(k.lengths, sel, { sel = if (sel == it) null else it }) { l ->
+    Section(if (kind == MediaKind.ANIME) t("Quantidade de episódios") else t("Quantidade de capítulos")) {
+        Columns(k.lengths, { it }, open?.let { o -> { l -> o(StatsGroup(StatsGroup.Type.LENGTH, l)) } }) { l ->
             Text(l, style = Mono.style(10), color = AppTheme.palette.textSecondary, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
@@ -284,60 +282,54 @@ private fun LengthChart(kind: MediaKind, k: KindStats) {
 
 /** Status com a cor e o ícone de cada um (os mesmos do resto do app). */
 @Composable
-private fun StatusBars(kind: MediaKind, k: KindStats) {
-    val p = AppTheme.palette
+private fun StatusBars(kind: MediaKind, k: KindStats, open: ((StatsGroup) -> Unit)?) {
     val order = LocalSettings.current.statusOrder
     val rows = k.statuses.sortedBy { order.indexOf(it.first) }
     if (rows.isEmpty()) return
     val max = rows.maxOf { it.second }.coerceAtLeast(1)
     val total = rows.sumOf { it.second }
-    ChartCard(t("Status"), t("{0} no total", total)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEach { (st, n) ->
-                val col = statusColor(st)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusIcon(st, kind, col, 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(st.label(kind), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BarTrack(n / max.toFloat(), col, Modifier.weight(1f))
-                    Text("$n", style = Mono.style(12), color = p.textSecondary, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
-                }
+    Section(t("Status")) {
+        rows.forEach { (st, n) ->
+            val col = statusColor(st)
+            BarRow(st.label(kind), n, total, n / max.toFloat(), col, open?.let { o -> { o(StatsGroup(StatsGroup.Type.STATUS, st.name)) } }) {
+                StatusIcon(st, kind, col, 18.dp)
+                Spacer(Modifier.width(8.dp))
             }
         }
     }
 }
 
-/** Barras horizontais em ordem (formatos, gêneros). */
+/** Barras em ordem (formatos, gêneros, tags): as [FIRST] maiores e o resto a um toque. */
 @Composable
-private fun HBars(title: String, rows: List<Pair<String, Int>>) {
-    val p = AppTheme.palette
+private fun HBars(title: String, rows: List<Pair<String, Int>>, total: Int, onOpen: ((Int) -> Unit)?) {
     if (rows.isEmpty()) return
+    val p = AppTheme.palette
+    var all by rememberSaveable(title) { mutableStateOf(false) }
     val max = rows.maxOf { it.second }.coerceAtLeast(1)
-    val total = rows.sumOf { it.second }
-    var sel by remember(rows) { mutableStateOf<Int?>(null) }
-    val detail = sel?.let { i -> rows.getOrNull(i)?.let { (l, n) -> t("{0}: {1} títulos ({2})", l, n, percent(n, total)) } }
-    ChartCard(title, detail) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEachIndexed { i, (label, n) ->
-                val on = sel == null || sel == i
-                Row(
-                    Modifier.clip(RoundedCornerShape(6.dp)).pressable(onClick = { sel = if (sel == i) null else i }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(label, style = MaterialTheme.typography.bodyMedium, color = if (on) p.text else p.textTertiary,
-                        modifier = Modifier.width(110.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BarTrack(n / max.toFloat(), p.accent.copy(alpha = if (on) 1f else 0.35f), Modifier.weight(1f))
-                    Text("$n", style = Mono.style(12), color = p.textSecondary, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
-                }
-            }
-        }
+    Section(title) {
+        rows.take(if (all) rows.size else FIRST).forEachIndexed { i, (label, n) -> BarRow(label, n, total, n / max.toFloat(), p.accent, onOpen?.let { o -> { o(i) } }) }
+        if (rows.size > FIRST) Text(
+            if (all) t("Mostrar menos") else t("Ver mais {0}", rows.size - FIRST), style = MaterialTheme.typography.labelLarge, color = p.accent,
+            modifier = Modifier.pressable(onClick = { all = !all }).padding(horizontal = 20.dp, vertical = 12.dp),
+        )
     }
 }
 
+private const val FIRST = 8
+
 @Composable
-private fun BarTrack(frac: Float, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+private fun BarRow(label: String, n: Int, total: Int, frac: Float, color: androidx.compose.ui.graphics.Color, onOpen: (() -> Unit)?, leading: (@Composable () -> Unit)? = null) {
+    val p = AppTheme.palette
     val f by animateFloatAsState(frac.coerceIn(0f, 1f), label = "hbar")
-    Box(modifier.height(10.dp)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(color))
+    Column(Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.pressable(onClick = onOpen, scaleTo = 0.99f) else Modifier).padding(horizontal = 20.dp, vertical = 9.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            leading?.invoke()
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$n", style = Mono.style(13), color = p.text)
+            Text(percent(n, total), style = Mono.style(12), color = p.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(44.dp))
+        }
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).background(p.divider)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceAtLeast(0.01f)).background(color))
+        }
     }
 }

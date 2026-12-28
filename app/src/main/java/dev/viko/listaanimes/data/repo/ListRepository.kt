@@ -97,6 +97,7 @@ class ListRepository(
         settings.setViewerId(viewer.id)
         flushGuard.markVerified(auth?.token())
         flush()
+        settings.setAccountScore(dev.viko.listaanimes.domain.score.ScoreSystem.fromAniList(viewer.mediaListOptions?.scoreFormat?.rawValue))
         val s = settings.current()
         if (s.titleLanguageFromAccount) {
             settings.setTitleLanguage(TitleLanguage.fromAniList(viewer.options?.titleLanguage?.rawValue), fromAccount = true)

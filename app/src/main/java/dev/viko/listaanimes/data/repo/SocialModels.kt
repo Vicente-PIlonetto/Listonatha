@@ -120,6 +120,8 @@ data class KindStats(
     val formats: List<Pair<String, Int>>,
     val statuses: List<Pair<ListStatus, Int>>,
     val genres: List<Triple<String, Int, Double>>,
+    /** Só nas montadas a partir da lista. */
+    val tags: List<Pair<String, Int>> = emptyList(),
 )
 
 data class UserStats(val id: Int, val name: String, val anime: KindStats, val manga: KindStats)

@@ -221,6 +221,9 @@ class SettingsRepository(private val context: Context) {
         val showAdult = booleanPreferencesKey("show_adult")
         // Texto ("1"/"0") porque as chaves por conta são guardadas como texto ao trocar de conta.
         val hentaiTab = stringPreferencesKey("hentai_tab")
+        /** Formato de nota da conta no AniList e o último sobre o qual a pessoa decidiu. */
+        val accountScore = stringPreferencesKey("account_score")
+        val answeredScore = stringPreferencesKey("answered_score")
         val othersAdult = booleanPreferencesKey("others_adult")
         val adultPrivate = stringPreferencesKey("adult_private")
         val blurAdult = booleanPreferencesKey("blur_adult")
@@ -351,7 +354,21 @@ class SettingsRepository(private val context: Context) {
         it[K.titleLang] = lang.name
         it[K.titleFromAccount] = fromAccount
     }
-    suspend fun setPrimaryScore(s: ScoreSystem) = context.dataStore.edit { it[K.primary] = s.name }
+    /** Escolher o sistema aqui também responde à pergunta sobre o formato da conta: ela só volta se mudar no AniList. */
+    suspend fun setPrimaryScore(s: ScoreSystem) = context.dataStore.edit { p ->
+        p[K.primary] = s.name
+        if (p[K.secondary] == s.name) p[K.secondary] = "NONE"
+        p[K.accountScore]?.let { p[K.answeredScore] = it }
+    }
+
+    /** Formato da conta no AniList a oferecer, ou null (ver [dev.viko.listaanimes.domain.score.ScoreFormatOffer]). */
+    val scoreOffer: Flow<ScoreSystem?> = context.dataStore.data.map { p ->
+        dev.viko.listaanimes.domain.score.ScoreFormatOffer.offer(
+            ScoreSystem.parse(p[K.accountScore]), ScoreSystem.parse(p[K.primary]) ?: ScoreSystem.LETTERS, ScoreSystem.parse(p[K.answeredScore]),
+        )
+    }.distinctUntilChanged()
+    suspend fun setAccountScore(s: ScoreSystem?) = context.dataStore.edit { p -> if (s != null) p[K.accountScore] = s.name else p.remove(K.accountScore) }
+    suspend fun keepMyScore() = context.dataStore.edit { p -> p[K.accountScore]?.let { p[K.answeredScore] = it } }
     suspend fun setSecondaryScore(s: ScoreSystem?) = context.dataStore.edit { it[K.secondary] = s?.name ?: "NONE" }
     suspend fun setMyServices(s: Set<String>) = context.dataStore.edit { it[K.services] = s }
     suspend fun setConnectors(v: List<dev.viko.listaanimes.domain.Connector>) = context.dataStore.edit { it[K.connectors] = connectorJson.encodeToString(connectorList, v) }
@@ -507,7 +524,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Configurações que pertencem à conta ativa: ao trocar de conta, saem daqui e ficam guardadas com os dados dela. */
-    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation, K.hentaiTab, K.adultPrivate)
+    private val accountScoped get() = listOf(K.profileStyle, K.filterHistory, K.curation, K.hentaiTab, K.adultPrivate, K.accountScore, K.answeredScore)
 
     /** Tira as configurações da conta ativa (devolve o que havia). */
     suspend fun takeAccountScoped(): Map<String, String> {

@@ -66,5 +66,32 @@ class MigrationTest {
         db.query("SELECT startDate FROM media").use { c -> assertEquals(0, c.count) }
     }
 
+    @Test
+    fun migrate6To7KeepsTitlesAndStartsWithoutTags() {
+        helper.createDatabase(DB, 6).apply {
+            execSQL("INSERT INTO media (id, kind, synonyms, genres, isFavourite, updatedLocally, isAdult, startDate) VALUES (9, 'ANIME', '[]', '[\"Drama\"]', 1, 0, 0, 20160917)")
+            execSQL("INSERT INTO special_score (mediaId, position) VALUES (9, 3)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB, 7, true, AppDatabase.MIGRATION_6_7)
+        db.query("SELECT tags, genres, startDate FROM media WHERE id = 9").use { c ->
+            c.moveToFirst(); assertEquals("[]", c.getString(0)); assertEquals("[\"Drama\"]", c.getString(1)); assertEquals(20160917, c.getInt(2))
+        }
+        db.query("SELECT position FROM special_score WHERE mediaId = 9").use { c -> c.moveToFirst(); assertEquals(3, c.getInt(0)) }
+    }
+
+    /** Quem pulou várias versões atualiza de uma vez só, do primeiro banco ao atual (#57). */
+    @Test
+    fun migrateFromTheFirstVersionToTheCurrentOne() {
+        helper.createDatabase(DB, 1).apply {
+            execSQL("INSERT INTO special_score (mediaId, position) VALUES (1, 12)")
+            execSQL("INSERT INTO media (id, kind, titleRomaji, synonyms, genres, isFavourite, updatedLocally) VALUES (1, 'ANIME', 'A', '[]', '[]', 0, 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB, 7, true, *AppDatabase.MIGRATIONS)
+        db.query("SELECT titleRomaji FROM media WHERE id = 1").use { c -> c.moveToFirst(); assertEquals("A", c.getString(0)) }
+        db.query("SELECT position FROM special_score WHERE mediaId = 1").use { c -> c.moveToFirst(); assertEquals(12, c.getInt(0)) }
+    }
+
     private companion object { const val DB = "migration-test.db" }
 }

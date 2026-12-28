@@ -32,6 +32,13 @@ class MainActivity : ComponentActivity() {
     private var supporter: Boolean? = null
     private var topSupporter: Boolean? = null
 
+    /** Voltou para o app: busca o que mudou no site ou em outro app. Sem internet, a lista guardada continua valendo, sem aviso. */
+    override fun onStart() {
+        super.onStart()
+        if (container.auth.state.value != dev.viko.listaanimes.data.auth.SessionState.LOGGED_IN || container.auth.guestName != null) return
+        container.appScope.launch { runCatching { container.lists.fullSync(minIntervalSec = 120) } }
+    }
+
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
         super.onStop()

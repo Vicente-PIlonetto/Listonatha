@@ -72,6 +72,8 @@ data class BrowseParams(
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val hideOnList: Boolean = false,
+    val excludedGenres: List<String> = emptyList(),
+    val excludedTags: List<String> = emptyList(),
     /** Só obras adultas (aba Hentai). Sem a aba ligada, não traz nada adulto. */
     val adultOnly: Boolean = false,
 )
@@ -271,12 +273,16 @@ class MediaRepository(
         return fresh
     }
 
+    /** Os bloqueados nas configurações mais os excluídos nesta busca. */
+    private fun plus(blocked: Optional<List<String?>?>, excluded: List<String>): Optional<List<String?>?> =
+        if (excluded.isEmpty()) blocked else Optional.present((blocked.getOrNull().orEmpty() + excluded).distinct())
+
     private suspend fun browseRemote(p: BrowseParams, page: Int): BrowsePage {
         val f = contentFilter(p.adultOnly)
         // Aba Hentai pedida com ela desligada (tela em cache, link): não busca nada.
         if (p.adultOnly && (f.adult as? Optional.Present)?.value != true) return BrowsePage(emptyList(), false)
         val d = api.run(api.apollo.query(BrowseQuery(
-            adult = f.adult, genreNotIn = f.genreNotIn, tagNotIn = f.tagNotIn,
+            adult = f.adult, genreNotIn = plus(f.genreNotIn, p.excludedGenres), tagNotIn = plus(f.tagNotIn, p.excludedTags),
             page = page,
             type = if (p.kind == MediaKind.ANIME) MediaType.ANIME else MediaType.MANGA,
             sort = Optional.present(p.sort.map { MediaSort.safeValueOf(it) }),

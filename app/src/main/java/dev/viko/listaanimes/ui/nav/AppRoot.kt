@@ -134,10 +134,12 @@ val LocalContainer = staticCompositionLocalOf<AppContainer> { error("sem contain
 class Nav(private val c: NavHostController) {
     fun back() { c.popBackStack() }
     fun detail(id: Int, coverKey: String? = null) = c.navigate("detail/$id?k=${Uri.encode(coverKey.orEmpty())}")
-    fun list(kind: MediaKind) = c.navigate("list/${kind.name}")
+    /** [group]: só as obras de uma barra das Estatísticas. */
+    fun list(kind: MediaKind, group: dev.viko.listaanimes.domain.StatsGroup? = null) =
+        c.navigate("list/${kind.name}?group=${Uri.encode(group?.encode().orEmpty())}")
     /** Lista de outra pessoa, só para ver, com as notas no formato dela. */
-    fun userList(userId: Int, name: String, kind: MediaKind, system: dev.viko.listaanimes.domain.score.ScoreSystem?) =
-        c.navigate("userlist/$userId/${kind.name}?name=${Uri.encode(name)}&system=${system?.name.orEmpty()}")
+    fun userList(userId: Int, name: String, kind: MediaKind, system: dev.viko.listaanimes.domain.score.ScoreSystem?, group: dev.viko.listaanimes.domain.StatsGroup? = null) =
+        c.navigate("userlist/$userId/${kind.name}?name=${Uri.encode(name)}&system=${system?.name.orEmpty()}&group=${Uri.encode(group?.encode().orEmpty())}")
     fun search(kind: MediaKind) = c.navigate("search/${kind.name}")
     fun browse(preset: String, kind: MediaKind, country: String? = null, formats: List<String> = emptyList()) =
         c.navigate("browse/$preset/${kind.name}?country=${country.orEmpty()}&formats=${formats.joinToString(",")}")
@@ -427,6 +429,17 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 onSave = { picked -> scoreFor = null; scope.launch { c.lists.save(e.copy(scoreRaw = picked.raw), picked.special) } },
             )
         }
+        val scoreOffer by c.settings.scoreOffer.collectAsStateWithLifecycle(initialValue = null)
+        scoreOffer?.let { offer ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { scope.launch { c.settings.keepMyScore() } },
+                title = { Text(t("Seu AniList usa {0}", offer.label)) },
+                text = { Text(t("Aqui as notas aparecem em {0}. Quer usar o mesmo sistema do AniList? As notas não mudam, só o jeito de mostrar.", settingsNow.primaryScore.label)) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.setPrimaryScore(offer) } }) { Text(t("Usar {0}", offer.label)) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.keepMyScore() } }) { Text(t("Manter como está")) } },
+                containerColor = p.background, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            )
+        }
         rateAfter?.let { m ->
             dev.viko.listaanimes.ui.components.ScorePickerSheet(
                 initialRaw = 0, initialSpecial = null, system = settingsNow.primaryScore,
@@ -514,19 +527,23 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("discover") { DiscoverScreen(nav) }
     screen("social") { SocialScreen(nav) }
     screen("you") { YouScreen(nav) }
-    screen("list/{kind}") { ListScreen(nav, MediaKind.valueOf(it.arguments!!.getString("kind")!!)) }
+    screen("list/{kind}?group={group}", listOf(navArgument("group") { type = NavType.StringType; defaultValue = "" })) {
+        ListScreen(nav, MediaKind.valueOf(it.arguments!!.getString("kind")!!), group = dev.viko.listaanimes.domain.StatsGroup.decode(it.arguments!!.getString("group")))
+    }
     screen(
-        "userlist/{userId}/{kind}?name={name}&system={system}",
+        "userlist/{userId}/{kind}?name={name}&system={system}&group={group}",
         listOf(
             navArgument("userId") { type = NavType.IntType },
             navArgument("name") { type = NavType.StringType; defaultValue = "" },
             navArgument("system") { type = NavType.StringType; defaultValue = "" },
+            navArgument("group") { type = NavType.StringType; defaultValue = "" },
         ),
     ) {
         val a = it.arguments!!
         ListScreen(
             nav, MediaKind.valueOf(a.getString("kind")!!),
             dev.viko.listaanimes.ui.screens.OtherList(a.getInt("userId"), a.getString("name").orEmpty(), dev.viko.listaanimes.domain.score.ScoreSystem.parse(a.getString("system"))),
+            group = dev.viko.listaanimes.domain.StatsGroup.decode(a.getString("group")),
         )
     }
     screen("detail/{id}?k={k}", listOf(

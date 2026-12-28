@@ -24,7 +24,7 @@ class LocalStatsTest {
         assertEquals(60, s.planned)
         assertEquals(70.0, s.meanScore, 0.001)
         assertEquals(listOf("2-6" to 2, "7-16" to 1), s.lengths)
-        assertEquals("Drama" to 3, s.genres.first().let { it.first to it.second })
+        assertEquals("Drama" to 2, s.genres.first().let { it.first to it.second })
     }
 
     @Test fun emptyListHasZeros() {

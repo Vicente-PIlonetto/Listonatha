@@ -451,6 +451,7 @@ fun SearchScreen(nav: Nav, initialKind: MediaKind) {
                     BrowseParams(
                         if (kind == SearchKind.ANIME) MediaKind.ANIME else MediaKind.MANGA, filters.sortKeys(search != null), search = search,
                         formats = filters.formats.toList(), genres = filters.genres.toList(), tags = filters.tags.toList(), hideOnList = filters.hideOnList,
+                        excludedGenres = filters.excludedGenres.toList(), excludedTags = filters.excludedTags.toList(),
                     ),
                     debounceMs = 450,
                 )
@@ -535,7 +536,6 @@ private fun SearchFilterSheet(
     val gvm = appViewModel { GenresViewModel(it) }
     val genres by gvm.genres.collectAsStateWithLifecycle()
     val tags by gvm.tags.collectAsStateWithLifecycle()
-    var tagQuery by remember { mutableStateOf("") }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss, containerColor = p.background,
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp), dragHandle = null,
@@ -560,20 +560,14 @@ private fun SearchFilterSheet(
                     Pill(Labels.format(f), f in filters.formats, { onChange(filters.copy(formats = filters.formats.toggle(f))) })
                 }
             }
-            FilterLabel(t("Gêneros"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                genres.forEach { g -> Pill(g, g in filters.genres, { onChange(filters.copy(genres = filters.genres.toggle(g))) }) }
-            }
-            FilterLabel(t("Tags"))
-            OutlinedTextField(
-                tagQuery, { tagQuery = it }, placeholder = { Text(t("Procurar tag")) }, singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), shape = RoundedCornerShape(14.dp),
+            dev.viko.listaanimes.ui.components.TriFilterGroup(
+                t("Gêneros"), genres.map { it to null }, dev.viko.listaanimes.domain.TriFilter(filters.genres, filters.excludedGenres),
+                { onChange(filters.copy(genres = it.include, excludedGenres = it.exclude)) },
             )
-            val shownTags = (filters.tags.toList() + tags.map { it.name }.filter { tagQuery.isNotBlank() && it.contains(tagQuery.trim(), ignoreCase = true) && it !in filters.tags }.take(20))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                shownTags.forEach { tg -> Pill(tg, tg in filters.tags, { onChange(filters.copy(tags = filters.tags.toggle(tg))) }) }
-            }
+            dev.viko.listaanimes.ui.components.TriFilterGroup(
+                t("Tags"), tags.map { it.name to null }, dev.viko.listaanimes.domain.TriFilter(filters.tags, filters.excludedTags),
+                { onChange(filters.copy(tags = it.include, excludedTags = it.exclude)) }, search = t("Procurar tag"), limit = 18,
+            )
             Row(
                 Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(8.dp)).clickable { onChange(filters.copy(hideOnList = !filters.hideOnList)) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -640,7 +634,7 @@ private fun FilterHistoryChips(
                 ) {
                     Icon(Icons.Outlined.FilterList, null, tint = p.accent, modifier = Modifier.size(14.dp))
                     Text(
-                        dev.viko.listaanimes.domain.FilterHistory.label(f, hiddenLabel = t("fora da lista")),
+                        dev.viko.listaanimes.domain.FilterHistory.label(f, hiddenLabel = t("fora da lista"), excludedLabel = { t("sem {0}", it) }),
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp),
                     )
                     IconButton(onClick = { onRemove(f) }, modifier = Modifier.size(32.dp)) {

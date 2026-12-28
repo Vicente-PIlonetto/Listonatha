@@ -19,4 +19,14 @@ class SearchFiltersTest {
         assertEquals(true, SearchFilters().canSearch("ab"))
         assertEquals(true, f.canSearch(""))
     }
+
+    @Test fun excludingCountsAndLabels() {
+        val x = SearchFilters(excludedGenres = setOf("Ecchi"), excludedTags = setOf("Isekai"))
+        assertEquals(2, x.activeCount)
+        assertEquals(true, x.canSearch(""))
+        assertEquals("sem Ecchi, Isekai", FilterHistory.label(x, excludedLabel = { "sem $it" }))
+    }
+    /** Histórico salvo pela beta 4 não tem os campos novos e continua abrindo. */
+    @Test fun oldHistoryStillOpens() =
+        assertEquals(listOf(SearchFilters(genres = setOf("Action"))), FilterHistory.decode("""[{"genres":["Action"]}]"""))
 }
