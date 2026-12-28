@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Arrastra para cambiar el orden. El ojo muestra u oculta la pestaña en Inicio.",
  "Mostrar no Início": "Mostrar en Inicio",
  "Esconder do Início": "Ocultar de Inicio",
- "Mensagens": "Mensajes",
  "Mensagem": "Mensaje",
  "Enviar mensagem": "Enviar mensaje",
  "Mensagens anteriores": "Mensajes anteriores",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "Ver perfil",
  "Enviar para": "Enviar a",
  "Compartilhar por outro app": "Compartir con otra app",
- "Enviar anime ou mangá": "Enviar anime o manga"
+ "Enviar anime ou mangá": "Enviar anime o manga",
+ "Conversas": "Chats",
+ "Nova conversa": "Nuevo chat"
 }

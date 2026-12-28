@@ -146,9 +146,18 @@ fun CuratedListScreen(nav: Nav, id: String) {
         var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
         val noted = list.items.filter { it.note.isNotBlank() }
         if (noted.isEmpty() && tab == 1) tab = 0
+        // Lista misturada: dá para ver só um tipo. A posição no ranking continua a da lista inteira.
+        val groups = remember(list.items) { CurationRules.groups(list) }
+        var only by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<dev.viko.listaanimes.domain.TitleGroup?>(null) }
+        if (only != null && only !in groups) only = null
+        val shown = remember(list.items, only) { list.items.withIndex().filter { (_, v) -> only == null || CurationRules.groupOf(v.kind, v.isAdult) == only } }
         val header: @Composable () -> Unit = {
             CuratedHeader(list, CurationRules.progress(list, completed))
             if (noted.isNotEmpty() && !editing) CuratedTabs(tab, listOf(t("Obras"), t("Notas ({0})", noted.size))) { tab = it }
+            if (groups.size > 1 && !editing && tab == 0) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dev.viko.listaanimes.ui.components.Pill(t("Tudo"), only == null, { only = null })
+                groups.forEach { g -> dev.viko.listaanimes.ui.components.Pill(groupLabel(g), only == g, { only = g }) }
+            }
         }
         when {
             tab == 1 && !editing -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -174,7 +183,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) { header() }
-                    itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
+                    itemsIndexed(shown, key = { _, v -> v.value.mediaId }) { _, (i, it) ->
                         Column(Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.border(1.dp, p.divider, RoundedCornerShape(6.dp))) {
                                 Cover(it.cover, cell, placeholder = it.coverColor, adult = it.isAdult)
@@ -198,7 +207,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item(key = "header") { header() }
-                itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
+                itemsIndexed(shown, key = { _, v -> v.value.mediaId }) { _, (i, it) ->
                     ItemRow(it, CurationRules.rank(list, i), it.mediaId in completed, scores[it.mediaId], Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
                 }
             }

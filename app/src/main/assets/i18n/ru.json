@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Перетащите, чтобы изменить порядок. Глаз показывает или скрывает вкладку на главной.",
  "Mostrar no Início": "Показать на главной",
  "Esconder do Início": "Скрыть с главной",
- "Mensagens": "Сообщения",
  "Mensagem": "Сообщение",
  "Enviar mensagem": "Написать сообщение",
  "Mensagens anteriores": "Предыдущие сообщения",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "Открыть профиль",
  "Enviar para": "Отправить",
  "Compartilhar por outro app": "Поделиться через другое приложение",
- "Enviar anime ou mangá": "Отправить аниме или мангу"
+ "Enviar anime ou mangá": "Отправить аниме или мангу",
+ "Conversas": "Чаты",
+ "Nova conversa": "Новый чат"
 }

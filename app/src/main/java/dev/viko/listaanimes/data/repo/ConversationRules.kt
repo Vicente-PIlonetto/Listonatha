@@ -1,6 +1,7 @@
 package dev.viko.listaanimes.data.repo
 
 /** Uma pessoa com quem há mensagens, com a mais nova. */
+@kotlinx.serialization.Serializable
 data class Conversation(val person: UserRef, val text: String, val mine: Boolean, val at: Long)
 
 /** Mensagem e as respostas embaixo dela. */
@@ -11,11 +12,18 @@ object ConversationRules {
     const val MIN = 2
     const val MAX = 10_000
 
-    fun inbox(messages: List<ActivityItem>, me: Int): List<Conversation> = messages.sortedByDescending { it.createdAt }.mapNotNull { m ->
+    /** [received] vem do AniList, que não lista o que mandei; [saved] é o que o app guardou das conversas abertas aqui. */
+    fun inbox(received: List<ActivityItem>, saved: List<Conversation>, me: Int): List<Conversation> = (received.mapNotNull { m ->
         val mine = m.user?.id == me
         val person = (if (mine) m.recipient else m.user)?.takeIf { it.id != me } ?: return@mapNotNull null
         Conversation(person, m.text.orEmpty(), mine, m.createdAt)
-    }.distinctBy { it.person.id }
+    } + saved).sortedByDescending { it.at }.distinctBy { it.person.id }
+
+    /** Guarda a última linha da conversa com [person]; vazia (tudo apagado), sai da lista. */
+    fun remember(saved: List<Conversation>, person: UserRef, lines: List<ReplyItem>, me: Int): List<Conversation> {
+        val last = lines.maxByOrNull { it.createdAt }
+        return saved.filterNot { it.person.id == person.id } + listOfNotNull(last?.let { Conversation(person, it.text, it.user?.id == me, it.createdAt) })
+    }
 
     /** Mensagens e as respostas dos dois embaixo delas, da mais velha para a mais nova. */
     fun lines(messages: List<ChatMessage>, me: Int, other: Int): List<ReplyItem> = messages.flatMap { (m, replies) ->
@@ -23,10 +31,13 @@ object ConversationRules {
             replies.filter { it.user?.id == me || it.user?.id == other }.map { it.copy(isPublic = !m.isPrivate) }
     }.distinctBy { it.ofMessage to it.id }.sortedBy { it.createdAt }
 
-    /** [fresh] é a primeira página de novo: vale no trecho dela, e as mensagens mais velhas de [old] continuam. */
+    /**
+     * [fresh] é a primeira página de novo: vale no trecho dela, e as mensagens mais velhas de [old] continuam.
+     * Cada lado da conversa vem em página própria, então o trecho é contado por pessoa.
+     */
     fun merge(old: List<ChatMessage>, fresh: List<ChatMessage>): List<ChatMessage> {
-        val oldest = fresh.minOfOrNull { it.item.id } ?: return emptyList()
-        return fresh + old.filter { it.item.id < oldest }
+        val oldest = fresh.groupBy { it.item.user?.id }.mapValues { (_, l) -> l.minOf { it.item.id } }
+        return (fresh + old.filter { m -> oldest[m.item.user?.id]?.let { m.item.id < it } == true }).sortedByDescending { it.item.id }
     }
 
     /** Limites do AniList para uma mensagem. */

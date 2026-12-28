@@ -43,7 +43,7 @@ fun dev.viko.listaanimes.graphql.fragment.UserRef.toRef() = UserRef(id, name, av
 /** O que o feed mostra. */
 enum class FeedKind { ALL, POSTS, LISTS }
 
-class SocialRepository(private val api: AniListApi) {
+class SocialRepository(private val api: AniListApi, private val db: dev.viko.listaanimes.data.db.AppDatabase) {
     /** Sobe a cada publicação feita pelo app: o feed aberto se atualiza. */
     val posted = kotlinx.coroutines.flow.MutableStateFlow(0)
 
@@ -155,24 +155,40 @@ class SocialRepository(private val api: AniListApi) {
 
     // ---------- Conversas ----------
 
+    /** Conversas em que eu falei por último ou comecei, por conta: o AniList não lista as mensagens que mandei. */
+    private val savedType = kotlinx.serialization.builtins.ListSerializer(Conversation.serializer())
+    private val savedLock = kotlinx.coroutines.sync.Mutex()
+    private suspend fun saved(me: Int): List<Conversation> =
+        db.cache().get("conversas-$me")?.let { runCatching { kotlinx.serialization.json.Json.decodeFromString(savedType, it.json) }.getOrNull() }.orEmpty()
+
     suspend fun inbox(me: Int): List<Conversation> {
-        val d = api.run(api.apollo.query(dev.viko.listaanimes.graphql.InboxQuery(me)))
-        val all = d.received?.activities.orEmpty().map { it?.activityFields } + d.sent?.activities.orEmpty().map { it?.activityFields }
-        return ConversationRules.inbox(all.mapNotNull { it?.toItem() }, me)
+        val received = api.run(api.apollo.query(dev.viko.listaanimes.graphql.InboxQuery(me))).Page?.activities.orEmpty().mapNotNull { it?.activityFields?.toItem() }
+        return ConversationRules.inbox(received, saved(me), me)
     }
 
     suspend fun conversation(me: Int, other: Int, page: Int): Paged<ChatMessage> {
-        val p = api.run(api.apollo.query(dev.viko.listaanimes.graphql.ConversationQuery(page, Optional.present(listOf(me, other))))).Page
-        return Paged(p?.activities.orEmpty().mapNotNull { a ->
-            val item = a?.activityFields?.toItem() ?: return@mapNotNull null
-            // A busca também traz recados que alguém deixou para si mesmo.
-            if (item.user?.id == item.recipient?.id) return@mapNotNull null
-            ChatMessage(item, a.onMessageActivity?.replies.orEmpty().mapNotNull { it?.replyFields?.toItem() })
-        }, p?.pageInfo?.hasNextPage == true)
+        val d = api.run(api.apollo.query(dev.viko.listaanimes.graphql.ConversationQuery(page, me, other)))
+        val received = d.received?.activities.orEmpty().mapNotNull { a ->
+            ChatMessage(a?.activityFields?.toItem() ?: return@mapNotNull null, a.onMessageActivity?.replies.orEmpty().mapNotNull { it?.replyFields?.toItem() })
+        }
+        val sent = d.sent?.activities.orEmpty().mapNotNull { a ->
+            ChatMessage(a?.activityFields?.toItem() ?: return@mapNotNull null, a.onMessageActivity?.replies.orEmpty().mapNotNull { it?.replyFields?.toItem() })
+        }
+        return Paged((received + sent).sortedByDescending { it.item.id }, d.received?.pageInfo?.hasNextPage == true || d.sent?.pageInfo?.hasNextPage == true)
     }
 
-    /** Sempre privada: só quem recebe vê. */
-    suspend fun sendMessage(to: Int, text: String) { api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.SendMessageMutation(to, text.trim()))) }
+    /** Guarda como a conversa está agora, para ela aparecer na lista. */
+    suspend fun remember(me: Int, person: UserRef, lines: List<ReplyItem>) {
+        savedLock.lock()
+        try {
+            val old = saved(me); val new = ConversationRules.remember(old, person, lines, me)
+            if (new != old) db.cache().put(dev.viko.listaanimes.data.db.CacheBlob("conversas-$me", kotlinx.serialization.json.Json.encodeToString(savedType, new), System.currentTimeMillis() / 1000))
+        } finally { savedLock.unlock() }
+    }
+
+    /** Sempre privada: só quem recebe vê. Devolve a mensagem criada. */
+    suspend fun sendMessage(to: Int, text: String): ActivityItem? =
+        api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.SendMessageMutation(to, text.trim()))).SaveMessageActivity?.activityFields?.toItem()
 
     // ---------- Usuários ----------
 

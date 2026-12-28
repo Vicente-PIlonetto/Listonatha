@@ -174,22 +174,23 @@ fun FeedList(vm: FeedViewModel, nav: Nav, header: @Composable () -> Unit = {}) {
     }
 }
 
-/** Social: quem você segue, todo mundo e o fórum, com o botão de escrever sempre à mão. */
+/** Social: quem você segue, conversas, todo mundo e o fórum, com o botão de escrever sempre à mão. */
 @Composable
 fun SocialScreen(nav: Nav) {
     val p = AppTheme.palette
-    val pager = androidx.compose.foundation.pager.rememberPagerState { 3 }
+    val pager = androidx.compose.foundation.pager.rememberPagerState { 4 }
     var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(dev.viko.listaanimes.data.repo.FeedKind.ALL) }
-    val forum = pager.currentPage == 2
+    val chats = pager.currentPage == 1
+    val forum = pager.currentPage == 3
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(t("Social")) {
-                IconButton(onClick = nav::inbox) { Icon(Icons.Outlined.MailOutline, t("Mensagens")) }
-                IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
+                IconButton(onClick = { nav.userSearch() }) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
             }
-            dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Global"), t("Fórum")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Conversas"), t("Global"), t("Fórum")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
-                if (page == 2) ForumContent(nav, null)
+                if (page == 1) InboxContent(nav)
+                else if (page == 3) ForumContent(nav, null)
                 else FeedList(appViewModel(key = "feed-$page-$kind") { FeedViewModel(it, following = page == 0, kind = kind) }, nav) {
                     Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         dev.viko.listaanimes.data.repo.FeedKind.entries.forEach { k ->
@@ -206,14 +207,14 @@ fun SocialScreen(nav: Nav) {
             }
         }
         androidx.compose.material3.ExtendedFloatingActionButton(
-            onClick = { if (forum) nav.composeThread() else nav.composeStatus() },
+            onClick = { if (chats) nav.userSearch(chat = true) else if (forum) nav.composeThread() else nav.composeStatus() },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).height(44.dp),
             shape = dev.viko.listaanimes.ui.components.themeShape(), containerColor = p.accent, contentColor = p.background,
             elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 2.dp),
         ) {
             Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (forum) t("Novo tópico") else t("Publicar"), style = MaterialTheme.typography.labelLarge)
+            Text(if (chats) t("Nova conversa") else if (forum) t("Novo tópico") else t("Publicar"), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -772,7 +773,7 @@ fun FollowsScreen(nav: Nav, userId: Int, followers: Boolean) {
 }
 
 @Composable
-private fun UserList(vm: UsersViewModel, nav: Nav) {
+private fun UserList(vm: UsersViewModel, nav: Nav, onUser: (UserRef) -> Unit = { nav.profile(it.id) }) {
     val items by vm.items.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -780,18 +781,18 @@ private fun UserList(vm: UsersViewModel, nav: Nav) {
     OnEndReached(state) { vm.nextPage() }
     LazyColumn(Modifier.fillMaxSize(), state = state) {
         error?.let { item { MessageBar(it) } }
-        items(items, key = { it.id }) { u -> UserRow(u) { nav.profile(u.id) } }
+        items(items, key = { it.id }) { u -> UserRow(u) { onUser(u) } }
         if (!loading && items.isEmpty() && error == null) item { EmptyState(t("Ninguém aqui.")) }
     }
 }
 
 @Composable
-fun UserSearchScreen(nav: Nav) {
+fun UserSearchScreen(nav: Nav, chat: Boolean = false) {
     var q by remember { mutableStateOf("") }
     var applied by remember { mutableStateOf("") }
     LaunchedEffect(q) { kotlinx.coroutines.delay(450); applied = q.trim() }
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Buscar usuários"), onBack = nav::back)
+        TopBar(if (chat) t("Nova conversa") else t("Buscar usuários"), onBack = nav::back)
         OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(t("Nome de usuário")) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), shape = RoundedCornerShape(4.dp))
         if (dev.viko.listaanimes.data.repo.SecretProfile.matches(applied)) {
@@ -802,7 +803,7 @@ fun UserSearchScreen(nav: Nav) {
         else {
             val vm = appViewModel(key = "users-$applied") { c -> UsersViewModel(c) { page -> c.social.searchUsers(applied, page) } }
             LaunchedEffect(applied) { vm.start() }
-            UserList(vm, nav)
+            if (chat) UserList(vm, nav) { nav.chat(it) } else UserList(vm, nav)
         }
     }
 }

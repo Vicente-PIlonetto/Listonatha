@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,15 +85,12 @@ class InboxViewModel(private val c: AppContainer, private val me: Int) : ViewMod
     }
 }
 
-/** Mensagens: quem você segue em cima, para começar uma conversa, e as conversas embaixo. */
+/** Aba Conversas: quem você segue em cima, para começar uma, e as conversas embaixo. */
 @Composable
-fun InboxScreen(nav: Nav) {
+fun InboxContent(nav: Nav) {
     val p = AppTheme.palette
     val me = LocalViewerId.current
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Mensagens"), onBack = nav::back) {
-            IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
-        }
         if (me == null) { SkeletonRows(6); return@Column }
         val vm = appViewModel(key = "inbox-$me") { InboxViewModel(it, me) }
         val list by vm.list.collectAsStateWithLifecycle()
@@ -105,7 +101,7 @@ fun InboxScreen(nav: Nav) {
         LaunchedEffect(vm) { vm.load() }
         error?.let { MessageBar(it) }
         AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.load(pulled = true) }, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 80.dp)) {
                 if (following.isNotEmpty()) item(key = "seguindo") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         items(following, key = { it.id }) { u ->
@@ -146,7 +142,7 @@ private fun previewText(text: String): String {
 
 // ---------------- Uma conversa ----------------
 
-class ChatViewModel(private val c: AppContainer, private val me: Int, private val other: Int, title: String?) : ViewModel() {
+class ChatViewModel(private val c: AppContainer, private val me: Int, private val other: Int, private val name: String, title: String?) : ViewModel() {
     /** Obra escolhida para ir na próxima mensagem. */
     val title = MutableStateFlow(title)
     val messages = MutableStateFlow<List<ChatMessage>?>(null)
@@ -163,8 +159,15 @@ class ChatViewModel(private val c: AppContainer, private val me: Int, private va
             val r = c.social.conversation(me, other, 1)
             if (page == 1) hasOlder.value = r.hasNext
             messages.value = ConversationRules.merge(messages.value.orEmpty(), r.items)
+            keep()
             error.value = null
         } catch (e: CancellationException) { throw e } catch (e: Exception) { error.value = e.toUserMessage() }
+    }
+
+    private suspend fun keep() {
+        val all = messages.value ?: return
+        val person = all.firstNotNullOfOrNull { m -> m.item.user?.takeIf { it.id == other } ?: m.item.recipient?.takeIf { it.id == other } } ?: UserRef(other, name, null)
+        c.social.remember(me, person, ConversationRules.lines(all, me, other))
     }
 
     fun older() = viewModelScope.launch {
@@ -185,7 +188,10 @@ class ChatViewModel(private val c: AppContainer, private val me: Int, private va
         val text = listOfNotNull(typed.ifBlank { null }, url).joinToString("\n")
         if (!ConversationRules.canSend(text)) { unsent.value = typed; error.value = t("O AniList pede de {0} a {1} caracteres.", ConversationRules.MIN, ConversationRules.MAX); return@launch }
         sending.value = true
-        try { c.social.sendMessage(other, text) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        try {
+            // Aparece na hora, sem esperar a próxima consulta.
+            c.social.sendMessage(other, text)?.let { m -> messages.value = (listOf(ChatMessage(m, emptyList())) + messages.value.orEmpty()).distinctBy { it.item.id } }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
             unsent.value = typed; error.value = e.toUserMessage(); return@launch
         } finally { sending.value = false }
         title.compareAndSet(url, null)
@@ -224,7 +230,7 @@ fun ChatScreen(nav: Nav, other: Int, name: String, title: String? = null) {
             IconButton(onClick = { nav.profile(other) }) { Icon(Icons.Outlined.AccountCircle, t("Ver perfil")) }
         }
         if (me == null) { SkeletonRows(6); return@Column }
-        val vm = appViewModel(key = "chat-$me-$other") { ChatViewModel(it, me, other, title) }
+        val vm = appViewModel(key = "chat-$me-$other") { ChatViewModel(it, me, other, name, title) }
         val messages by vm.messages.collectAsStateWithLifecycle()
         val older by vm.hasOlder.collectAsStateWithLifecycle()
         val sending by vm.sending.collectAsStateWithLifecycle()

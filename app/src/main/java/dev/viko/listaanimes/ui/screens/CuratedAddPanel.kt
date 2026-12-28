@@ -37,6 +37,7 @@ import dev.viko.listaanimes.domain.CurationRules
 import dev.viko.listaanimes.domain.Labels
 import dev.viko.listaanimes.domain.Media
 import dev.viko.listaanimes.domain.MediaKind
+import dev.viko.listaanimes.domain.TitleGroup
 import dev.viko.listaanimes.i18n.t
 import dev.viko.listaanimes.ui.components.Cover
 import dev.viko.listaanimes.ui.components.EmptyState
@@ -49,6 +50,8 @@ import dev.viko.listaanimes.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
+fun groupLabel(g: TitleGroup): String = when (g) { TitleGroup.ANIME -> t("Anime"); TitleGroup.MANGA -> t("Mangá"); TitleGroup.HENTAI -> t("Hentai") }
+
 /** Adicionar obras sem sair da lista curada: a lista da pessoa e, ao digitar, a busca do AniList. Tocar põe ou tira. */
 @Composable
 fun CuratedAddPanel(chosen: Set<Int>, onToggle: (Media) -> Unit, onDismiss: () -> Unit) {
@@ -60,17 +63,21 @@ fun CuratedAddPanel(chosen: Set<Int>, onToggle: (Media) -> Unit, onDismiss: () -
     var found by remember { mutableStateOf(emptyList<Media>()) }
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val kind = if (tab == 0) MediaKind.ANIME else MediaKind.MANGA
-    val rows by remember(kind) { c.lists.observe(kind) }.collectAsStateWithLifecycle(emptyList())
-    val mine = remember(rows, s.showAdult) { rows.sortedByDescending { it.entry.updatedAt }.mapNotNull { it.media }.filter { !it.isAdult || s.showAdult } }
-    LaunchedEffect(query, kind) {
+    val groups = remember(s.showAdult) { TitleGroup.entries.filter { it != TitleGroup.HENTAI || s.showAdult } }
+    val group = groups.getOrElse(tab) { TitleGroup.ANIME }
+    val rows by remember(c) { c.lists.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val mine = remember(rows, group) { rows.sortedByDescending { it.entry.updatedAt }.mapNotNull { it.media }.filter { CurationRules.groupOf(it.kind, it.isAdult) == group } }
+    LaunchedEffect(query, group) {
         found = emptyList(); failed = false; searching = false
         val q = query.trim()
         if (q.length < 2) return@LaunchedEffect
         searching = true
         delay(350)
         try {
-            found = c.media.browse(BrowseParams(kind, sort = listOf("SEARCH_MATCH"), search = q), 1).items
+            // Conteúdo adulto junta anime e mangá, como na aba do Início.
+            val kinds = when (group) { TitleGroup.ANIME -> listOf(MediaKind.ANIME); TitleGroup.MANGA -> listOf(MediaKind.MANGA); TitleGroup.HENTAI -> MediaKind.entries }
+            found = kinds.flatMap { k -> c.media.browse(BrowseParams(k, sort = listOf("SEARCH_MATCH"), search = q, adultOnly = group == TitleGroup.HENTAI && s.hentaiTab), 1).items }
+                .filter { CurationRules.groupOf(it.kind, it.isAdult) == group }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -85,7 +92,7 @@ fun CuratedAddPanel(chosen: Set<Int>, onToggle: (Media) -> Unit, onDismiss: () -
             query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar pelo título")) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         )
-        Segmented(listOf(t("Anime"), t("Mangá")), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        Segmented(groups.map { groupLabel(it) }, tab.coerceAtMost(groups.lastIndex), { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         if (searching) LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent, trackColor = p.surfaceAlt)
         if (failed) MessageBar(t("Sem conexão com o AniList. Mostrando só a sua lista."))
         if (shown.isEmpty() && !searching) EmptyState(if (query.isBlank()) t("Digite um título para buscar.") else t("Nada encontrado."))

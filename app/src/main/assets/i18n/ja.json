@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "ドラッグで並べ替え。目のアイコンでホームのタブを表示・非表示にします。",
  "Mostrar no Início": "ホームに表示",
  "Esconder do Início": "ホームで非表示",
- "Mensagens": "メッセージ",
  "Mensagem": "メッセージ",
  "Enviar mensagem": "メッセージを送る",
  "Mensagens anteriores": "以前のメッセージ",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "プロフィールを見る",
  "Enviar para": "送信先",
  "Compartilhar por outro app": "他のアプリで共有",
- "Enviar anime ou mangá": "アニメ・マンガを送る"
+ "Enviar anime ou mangá": "アニメ・マンガを送る",
+ "Conversas": "チャット",
+ "Nova conversa": "新しいチャット"
 }

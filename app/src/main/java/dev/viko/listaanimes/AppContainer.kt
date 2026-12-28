@@ -37,7 +37,7 @@ class AppContainer(private val context: Context) {
     val reviews = ReviewRepository(db, api, settings)
     val notifications = NotificationRepository(db, api, settings, json)
     val backup = BackupManager(context, db, settings)
-    val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
+    val social = dev.viko.listaanimes.data.repo.SocialRepository(api, db)
     val dataExport by lazy { dev.viko.listaanimes.data.backup.DataExport(context, db, settings, backup, social, json) }
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
     val activityHistory = dev.viko.listaanimes.data.repo.ActivityHistoryRepository(db, api, viewerId = { settings.viewerIdNow() })

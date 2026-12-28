@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Drag to change the order. The eye shows or hides the tab on Home.",
  "Mostrar no Início": "Show on Home",
  "Esconder do Início": "Hide from Home",
- "Mensagens": "Messages",
  "Mensagem": "Message",
  "Enviar mensagem": "Send message",
  "Mensagens anteriores": "Earlier messages",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "View profile",
  "Enviar para": "Send to",
  "Compartilhar por outro app": "Share with another app",
- "Enviar anime ou mangá": "Send anime or manga"
+ "Enviar anime ou mangá": "Send anime or manga",
+ "Conversas": "Chats",
+ "Nova conversa": "New chat"
 }

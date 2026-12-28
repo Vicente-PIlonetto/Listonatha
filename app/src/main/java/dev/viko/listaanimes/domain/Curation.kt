@@ -22,6 +22,9 @@ data class CuratedItem(
     val note: String = "",
 )
 
+/** Como as listas separam as obras; conteúdo adulto (anime ou mangá) fica à parte. */
+enum class TitleGroup { ANIME, MANGA, HENTAI }
+
 /** Capa escolhida: foto da galeria (arquivo no aparelho) ou capa/banner de uma obra (URL). */
 @Serializable
 data class ListCover(val galleryFile: String? = null, val url: String? = null, val mediaId: Int? = null)
@@ -121,6 +124,11 @@ object CurationRules {
     fun progress(l: CuratedList, completedIds: Set<Int>): Pair<Int, Int> = l.items.count { it.mediaId in completedIds } to l.items.size
 
     private fun plain(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    fun groupOf(kind: MediaKind, adult: Boolean): TitleGroup = if (adult) TitleGroup.HENTAI else if (kind == MediaKind.ANIME) TitleGroup.ANIME else TitleGroup.MANGA
+
+    /** Os tipos que a lista tem, na ordem das abas. */
+    fun groups(l: CuratedList): List<TitleGroup> = l.items.map { groupOf(it.kind, it.isAdult) }.distinct().sorted()
 
     /** Obras para adicionar: as da pessoa que combinam com a busca e, depois, as que o AniList achou. */
     fun candidates(query: String, mine: List<Media>, found: List<Media>): List<Media> {

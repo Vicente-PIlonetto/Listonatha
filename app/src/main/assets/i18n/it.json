@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Trascina per cambiare l'ordine. L'occhio mostra o nasconde la scheda nella Home.",
  "Mostrar no Início": "Mostra nella Home",
  "Esconder do Início": "Nascondi dalla Home",
- "Mensagens": "Messaggi",
  "Mensagem": "Messaggio",
  "Enviar mensagem": "Invia messaggio",
  "Mensagens anteriores": "Messaggi precedenti",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "Vedi profilo",
  "Enviar para": "Invia a",
  "Compartilhar por outro app": "Condividi con un'altra app",
- "Enviar anime ou mangá": "Invia anime o manga"
+ "Enviar anime ou mangá": "Invia anime o manga",
+ "Conversas": "Chat",
+ "Nova conversa": "Nuova chat"
 }

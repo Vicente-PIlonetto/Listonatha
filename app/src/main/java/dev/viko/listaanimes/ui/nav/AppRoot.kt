@@ -168,11 +168,11 @@ class Nav(private val c: NavHostController) {
     fun achievements() = c.navigate("achievements")
     fun profileByName(name: String) = c.navigate("profile?name=${Uri.encode(name)}")
     fun activity(id: Int) = c.navigate("activity/$id")
-    fun inbox() = c.navigate("inbox")
     /** [title]: endereço de uma obra, já escolhida para enviar. */
     fun chat(user: dev.viko.listaanimes.data.repo.UserRef, title: String = "") = c.navigate("chat/${user.id}?name=${Uri.encode(user.name)}&title=${Uri.encode(title)}")
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
-    fun userSearch() = c.navigate("users")
+    /** [chat]: tocar na pessoa abre a conversa, e não o perfil. */
+    fun userSearch(chat: Boolean = false) = c.navigate("users?chat=$chat")
     fun stats(userId: Int) = c.navigate("stats/$userId")
     fun curated(id: String) = c.navigate("curated/$id")
     fun recap(year: Int = dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now())) = c.navigate("recap/$year")
@@ -646,7 +646,6 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         val name = it.arguments!!.getString("name")?.takeIf { v -> v.isNotBlank() }
         ProfileScreen(nav, id, name)
     }
-    screen("inbox") { dev.viko.listaanimes.ui.screens.InboxScreen(nav) }
     screen("chat/{id}?name={name}&title={title}", listOf(navArgument("title") { type = NavType.StringType; defaultValue = "" }, navArgument("id") { type = NavType.IntType }, navArgument("name") { type = NavType.StringType; defaultValue = "" })) {
         dev.viko.listaanimes.ui.screens.ChatScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("name").orEmpty(), it.arguments!!.getString("title").orEmpty().ifBlank { null })
     }
@@ -655,7 +654,7 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         navArgument("userId") { type = NavType.IntType },
         navArgument("followers") { type = NavType.BoolType },
     )) { FollowsScreen(nav, it.arguments!!.getInt("userId"), it.arguments!!.getBoolean("followers")) }
-    screen("users") { UserSearchScreen(nav) }
+    screen("users?chat={chat}", listOf(navArgument("chat") { type = NavType.BoolType; defaultValue = false })) { UserSearchScreen(nav, it.arguments!!.getBoolean("chat")) }
     screen("stats/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StatsScreen(nav, it.arguments!!.getInt("userId"))
     }

@@ -90,4 +90,11 @@ class CurationTest {
         assertEquals("acento e ordem não importam", listOf(3), CurationRules.candidates("pokemon", mine, emptyList()).map { it.id })
         assertEquals(listOf(1), CurationRules.candidates("journey beyond", mine, emptyList()).map { it.id })
     }
+
+    @Test fun adultTitlesHaveTheirOwnGroup() {
+        val l = CuratedList("l", "Lista", items = listOf(item(1, MediaKind.MANGA), item(2).copy(isAdult = true), item(3), item(4, MediaKind.MANGA).copy(isAdult = true)))
+        assertEquals(listOf(TitleGroup.ANIME, TitleGroup.MANGA, TitleGroup.HENTAI), CurationRules.groups(l))
+        assertEquals(TitleGroup.HENTAI, CurationRules.groupOf(MediaKind.MANGA, adult = true))
+        assertEquals(TitleGroup.MANGA, CurationRules.groupOf(MediaKind.MANGA, adult = false))
+    }
 }

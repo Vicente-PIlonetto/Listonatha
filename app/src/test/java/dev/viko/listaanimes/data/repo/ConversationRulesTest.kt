@@ -14,7 +14,7 @@ class ConversationRulesTest {
     private fun reply(id: Int, from: UserRef, at: Long) = ReplyItem(id, from, "r$id", at, 0, false)
 
     @Test fun onePersonPerRowNewestFirst() {
-        val list = ConversationRules.inbox(listOf(msg(1, ana, me, 10), msg(2, me, ana, 30), msg(3, leo, me, 20)), me.id)
+        val list = ConversationRules.inbox(listOf(msg(1, ana, me, 10), msg(2, me, ana, 30), msg(3, leo, me, 20)), emptyList(), me.id)
         assertEquals(listOf("Ana", "Leo"), list.map { it.person.name })
         assertEquals("m2", list[0].text)
         assertTrue(list[0].mine)
@@ -22,7 +22,7 @@ class ConversationRulesTest {
     }
 
     @Test fun messagesToMyselfAreNotAConversation() {
-        assertEquals(emptyList<Conversation>(), ConversationRules.inbox(listOf(msg(1, me, me, 10)), me.id))
+        assertEquals(emptyList<Conversation>(), ConversationRules.inbox(listOf(msg(1, me, me, 10)), emptyList(), me.id))
     }
 
     /** Quem responde pelo site escreve embaixo da mensagem: entra na conversa, na hora certa. */
@@ -41,6 +41,22 @@ class ConversationRulesTest {
         val fresh = listOf(10, 9, 7).map { ChatMessage(msg(it, me, ana, it.toLong()), emptyList()) }
         assertEquals(listOf(10, 9, 7, 3, 2), ConversationRules.merge(old, fresh).map { it.item.id })
         assertEquals(emptyList<ChatMessage>(), ConversationRules.merge(old, emptyList()))
+    }
+
+    /** Os dois lados vêm em páginas separadas: a de um não pode apagar as antigas do outro. */
+    @Test fun eachSideKeepsItsOwnOlderPages() {
+        fun m(id: Int, from: UserRef) = ChatMessage(msg(id, from, if (from == me) ana else me, id.toLong()), emptyList())
+        val merged = ConversationRules.merge(listOf(m(9, me), m(8, ana), m(5, ana), m(4, me)), listOf(m(10, me), m(9, me), m(3, ana)))
+        assertEquals(listOf(10, 9, 4, 3), merged.map { it.item.id })
+    }
+
+    /** O AniList não lista o que mandei: a conversa que comecei vem do que o app guardou. */
+    @Test fun conversationsIStartedStayInTheList() {
+        val saved = ConversationRules.remember(emptyList(), leo, listOf(ReplyItem(4, me, "oi", 40, 0, false, ofMessage = true)), me.id)
+        val list = ConversationRules.inbox(listOf(msg(1, ana, me, 10)), saved, me.id)
+        assertEquals(listOf("Leo" to true, "Ana" to false), list.map { it.person.name to it.mine })
+        assertEquals("nova", ConversationRules.inbox(listOf(msg(9, leo, me, 90).copy(text = "nova")), saved, me.id).single().text)
+        assertEquals(emptyList<Conversation>(), ConversationRules.remember(saved, leo, emptyList(), me.id))
     }
 
     @Test fun aniListNeedsTwoCharacters() {

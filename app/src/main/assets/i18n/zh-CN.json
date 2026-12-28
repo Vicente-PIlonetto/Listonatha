@@ -1337,7 +1337,6 @@
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "拖动可调整顺序。眼睛图标可显示或隐藏主页标签。",
  "Mostrar no Início": "在主页显示",
  "Esconder do Início": "在主页隐藏",
- "Mensagens": "消息",
  "Mensagem": "消息",
  "Enviar mensagem": "发消息",
  "Mensagens anteriores": "更早的消息",
@@ -1349,5 +1348,7 @@
  "Ver perfil": "查看个人资料",
  "Enviar para": "发送给",
  "Compartilhar por outro app": "通过其他应用分享",
- "Enviar anime ou mangá": "发送动画或漫画"
+ "Enviar anime ou mangá": "发送动画或漫画",
+ "Conversas": "聊天",
+ "Nova conversa": "新聊天"
 }
