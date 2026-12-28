@@ -54,12 +54,12 @@ A Agenda mostra o que sai na semana, dia a dia, e o calendário do mês inteiro,
 <tr>
 <td align="center"><img src="docs/img/icons/descobrir.svg" width="56" alt="" /></td>
 <td><b>Ache o próximo favorito</b><br/>
-Em alta, temporada atual e a próxima, recomendações a partir das suas melhores notas, filtros por gênero e por nichos como isekai e iyashikei, e um botão de sortear para quando bater a dúvida. Cada obra mostra onde assistir e abre direto no app do serviço.</td>
+Em alta, temporada atual e a próxima, recomendações a partir das suas melhores notas, filtros por gênero e por nichos como isekai e iyashikei (também para deixar de fora o que você não quer), e um botão de sortear para quando bater a dúvida. Cada obra mostra onde assistir e abre direto no app do serviço.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/estatisticas.svg" width="56" alt="" /></td>
 <td><b>Seus números</b><br/>
-Quantos animes e mangás, episódios e capítulos, dias assistidos e planejados, sua nota média e como suas notas se distribuem, já no sistema de nota que você usa. Também mostra status, formatos e os gêneros que você mais vê. Vale para o seu perfil e para o de qualquer pessoa.</td>
+Quantos animes e mangás, episódios e capítulos, dias assistidos e planejados, sua nota média e como suas notas se distribuem, já no sistema de nota que você usa. Também mostra status, formatos e os gêneros e tags que você mais vê; tocar numa barra abre as obras dela. Vale para o seu perfil e para o de qualquer pessoa.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/leitores.svg" width="56" alt="" /></td>
@@ -74,7 +74,7 @@ Veja o que seus amigos estão vendo, curta, responda e publique. Abra a lista co
 <tr>
 <td align="center"><img src="docs/img/icons/personalizar.svg" width="56" alt="" /></td>
 <td><b>Do seu jeito</b><br/>
-Tema claro, escuro ou preto, cor de destaque e um ícone que combina (ou a Mimi). No perfil: banner, cores especiais, fundos animados, bio e seus personagens favoritos.</td>
+Temas prontos (entre eles o Vytra UI, com transparência ajustável), claro, escuro ou preto, cor de destaque e um ícone que combina (ou a Mimi). No perfil: banner, cores especiais, fundos animados, bio e seus personagens favoritos.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/offline.svg" width="56" alt="" /></td>
@@ -83,8 +83,8 @@ Marcou um episódio no metrô? Fica salvo no celular e vai para o AniList assim 
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/historico.svg" width="56" alt="" /></td>
-<td><b>Histórico de cada obra</b><br/>
-Cada episódio ou capítulo que você marca no app fica registrado com data e hora. Na página da obra, a seção <i>Histórico</i> mostra quando você viu o quê.</td>
+<td><b>Histórico completo</b><br/>
+Um diário de episódios e capítulos, dia por dia, com o que você marca no app e as atividades da sua conta no AniList. Na página de cada obra, a seção <i>Histórico</i> mostra quando você viu o quê.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/contas.svg" width="56" alt="" /></td>

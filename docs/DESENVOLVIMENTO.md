@@ -145,11 +145,22 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 ### Backup
 *Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados. Desde a v1.5.0 (formato 2) o arquivo guarda a conta e a versão do app; restaurar um backup de outra conta pede confirmação.
 
+### Histórico de episódios
+`ProgressTimeline` junta as marcações do app (`progress_event`, hora exata) com as atividades do AniList (`list_activity`), sem repetir: numa mesma obra, o que está nos dois lugares com até 7 dias de diferença conta uma vez. Voltar o progresso em até 10 minutos é correção e não aparece. A tela mostra primeiro o que já está no aparelho e baixa um ano por vez ao chegar no fim da lista.
+
+### Tags e Estatísticas
+A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`), sem spoilers. As Estatísticas são contadas a partir da lista (`LocalStats`), e cada barra abre um `StatsGroup`, que usa a mesma regra da contagem.
+
+### Ícone dos conectores
+Sem imagem escolhida, `SiteIcons` pede o ícone direto ao site cadastrado, sem serviço de terceiros, e guarda em `files/site-icons`. SVG fica de fora.
+
 ### Contas
 Cada conta tem os próprios dados locais (notas especiais, rascunhos, fila de envio, estilo do perfil, filtros recentes). Ao trocar de conta, os da conta que saiu vão para a tabela `account_stash` e os da que entrou voltam; o cache do AniList é apagado. A fila só é enviada depois de conferir que o token atual é da conta dona dela (`FlushGuard`).
 
 ### Atualizações
 Ao abrir, o app lê `GET /repos/Vicente-PIlonetto/Listonatha/releases` (no máximo a cada 6 h; sem internet usa a última lista). Só releases publicadas contam (sem rascunho e sem pré-release), com tag `v1.2.3`. Até 3 versões atrás: aviso que dá para adiar (uma vez por dia). Mais que isso: tela que só sai atualizando. O APK baixado só é instalado se tiver a mesma assinatura, `versionCode` maior e, quando as notas da release têm uma linha `SHA-256: <hash>`, o mesmo hash.
+
+Os passos de cada versão, do código às notas, estão em [LANCAMENTO.md](LANCAMENTO.md), e o que mudou em cada uma, no [CHANGELOG](../CHANGELOG.md).
 
 Publicar uma versão: anexe o APK de release (assinado com a chave da seção abaixo) e coloque nas notas `SHA-256: ` + a saída de `sha256sum Listonatha.apk`. Para testar o aviso no celular, compile com `-PtestVersionName=1.0.0` (bloqueio) ou uma versão 1–3 releases atrás (aviso).
 
