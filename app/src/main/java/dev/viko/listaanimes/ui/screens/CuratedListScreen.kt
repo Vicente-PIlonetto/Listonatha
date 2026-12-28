@@ -217,7 +217,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         text = { Text(t("A lista e as notas saem do aparelho. As obras continuam na sua lista do AniList.")) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; scope.launch { c.curation.delete(id); nav.back() } }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Cancelar")) } },
-        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        containerColor = p.background, shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -344,7 +344,7 @@ private fun EditableItems(
                 item, if (list.ranked) i + 1 else null, done = false, score = scores[item.mediaId],
                 modifier = Modifier
                     .then(if (isDragged) Modifier.zIndex(1f).graphicsLayer { translationY = drag.offset(item.mediaId); shadowElevation = 12f } else Modifier.animateItem())
-                    .background(if (isDragged) p.surfaceAlt else p.background)
+                    .background(if (isDragged) p.surfaceSolid else if (p.backdrop != null) androidx.compose.ui.graphics.Color.Transparent else p.background)
                     .semantics {
                         customActions = listOfNotNull(
                             if (i > 0) CustomAccessibilityAction(t("Mover para cima")) { moveTo(i, i - 1); onCommit(items); true } else null,
@@ -389,7 +389,7 @@ fun ListDetailsDialog(title: String, description: String, ranked: Boolean, new: 
         },
         confirmButton = { TextButton(onClick = { onSave(t1, d1, r1); onDismiss() }, enabled = t1.isNotBlank()) { Text(if (new) t("Criar") else t("Salvar")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        containerColor = p.background, shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -407,6 +407,6 @@ private fun NoteDialog(title: String, note: String, onDismiss: () -> Unit, onSav
         },
         confirmButton = { TextButton(onClick = { onSave(n); onDismiss() }) { Text(t("Salvar")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-        containerColor = AppTheme.palette.background, shape = RoundedCornerShape(12.dp),
+        containerColor = AppTheme.palette.background, shape = RoundedCornerShape(8.dp),
     )
 }

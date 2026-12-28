@@ -189,8 +189,8 @@ fun CustomizeProfileScreen(nav: Nav) {
                     val sel = style.mediaBanner == m.banner
                     AsyncImage(
                         m.banner, m.title(dev.viko.listaanimes.ui.components.LocalSettings.current.titleLanguage), contentScale = ContentScale.Crop,
-                        modifier = Modifier.width(180.dp).height(64.dp).clip(RoundedCornerShape(12.dp))
-                            .border(if (sel) 3.dp else 0.dp, p.accent, RoundedCornerShape(12.dp))
+                        modifier = Modifier.width(180.dp).height(64.dp).clip(RoundedCornerShape(8.dp))
+                            .border(if (sel) 3.dp else 0.dp, p.accent, RoundedCornerShape(8.dp))
                             .background(p.surfaceAlt).clickable { update(style.copy(bannerSource = BannerSource.MEDIA, mediaBanner = m.banner)) },
                     )
                 }
@@ -215,9 +215,9 @@ fun CustomizeProfileScreen(nav: Nav) {
                 val sel = bg == style.animatedBg
                 Column(Modifier.width(104.dp).pressable(onClick = { update(style.copy(animatedBg = bg)) })) {
                     Box(
-                        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(8.dp))
                             .background(androidx.compose.ui.graphics.Color(0xFF14161C))
-                            .border(if (sel) 3.dp else 0.dp, p.accent, RoundedCornerShape(12.dp)),
+                            .border(if (sel) 3.dp else 0.dp, p.accent, RoundedCornerShape(8.dp)),
                     ) { AnimatedBackground(bg, cols, Modifier.fillMaxSize()) }
                     Text(bg.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.accent else p.textSecondary, modifier = Modifier.padding(top = 4.dp))
                 }
@@ -236,7 +236,7 @@ fun CustomizeProfileScreen(nav: Nav) {
 private fun AniListUploadHint(text: String, open: () -> Unit) {
     val p = AppTheme.palette
     Row(
-        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surfaceAlt)
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
             .clickable(onClick = open).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

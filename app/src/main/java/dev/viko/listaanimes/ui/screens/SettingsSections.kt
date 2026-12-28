@@ -179,7 +179,7 @@ fun ContentSection() {
         OutlinedTextField(
             q, { q = it }, singleLine = true, placeholder = { Text(t("Bloquear gênero ou tag")) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(8.dp),
         )
         val all = gt
         if (q.isNotBlank() && all != null) {

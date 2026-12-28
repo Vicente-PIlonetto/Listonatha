@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -137,7 +138,7 @@ fun PlusOneButton(
     Box(
         Modifier
             .bounceOn(current)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(if (enabled) accent else AppTheme.palette.surfaceAlt)
             .pressable(
                 onClick = { if (enabled) { tick(); onIncrement() } },
@@ -279,8 +280,8 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val fg by androidx.compose.animation.animateColorAsState(if (selected) p.accent else p.textSecondary, label = "pillfg")
     Row(
         modifier
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, border, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, border, RoundedCornerShape(4.dp))
             .background(bgc)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -295,7 +296,7 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 /**
- * Seletor segmentado (ex.: Anime | Mangá). A pílula de fundo desliza com mola;
+ * Abas em texto (ex.: Anime | Mangá), com um traço embaixo da escolhida que desliza com mola;
  * [position] permite seguir o arraste de um pager (página + fração).
  */
 @Composable
@@ -306,31 +307,30 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
     val target = position ?: selected.toFloat()
     val animated by androidx.compose.animation.core.animateFloatAsState(target, if (position != null) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(0.75f, 400f), label = "seg")
     val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(3.dp)) {
-        // Pílula interpolada entre as opções.
+    Box(modifier) {
+        Row {
+            options.forEachIndexed { i, o ->
+                val near = 1f - kotlin.math.abs(animated - i).coerceIn(0f, 1f)
+                Box(
+                    Modifier.height(40.dp)
+                        .onGloballyPositioned { lc -> widths[i] = lc.size.width; offsets[i] = lc.positionInParent().x.toInt() }
+                        .clip(RoundedCornerShape(4.dp))
+                        .selectable(selected = i == selected, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) }
+                        .padding(end = 24.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Text(o, style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.lerp(p.textTertiary, p.text, near)) }
+            }
+        }
+        // Traço interpolado entre as opções, só na largura do texto.
         val i0 = animated.toInt().coerceIn(0, options.lastIndex)
         val i1 = (i0 + 1).coerceAtMost(options.lastIndex)
         val f = animated - i0
         val x = offsets[i0] + (offsets[i1] - offsets[i0]) * f
-        val w = widths[i0] + (widths[i1] - widths[i0]) * f
+        val w = widths[i0] + (widths[i1] - widths[i0]) * f - with(density) { 24.dp.toPx() }
         if (w > 0) Box(
-            Modifier.graphicsLayer { translationX = x }
-                .width(with(density) { w.toDp() }).height(32.dp)
-                .clip(RoundedCornerShape(16.dp)).background(p.accent),
+            Modifier.align(Alignment.BottomStart).graphicsLayer { translationX = x }
+                .width(with(density) { w.toDp() }).height(2.dp).background(p.accent),
         )
-        Row {
-            options.forEachIndexed { i, o ->
-                val near = 1f - kotlin.math.abs(animated - i).coerceIn(0f, 1f)
-                val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
-                val c = androidx.compose.ui.graphics.lerp(p.textSecondary, onAccent, near)
-                Box(
-                    Modifier.height(32.dp)
-                        .onGloballyPositioned { lc -> widths[i] = lc.size.width; offsets[i] = lc.positionInParent().x.toInt() }
-                        .clip(RoundedCornerShape(16.dp)).clickable { onSelect(i) }.padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(o, style = MaterialTheme.typography.labelLarge, color = c) }
-            }
-        }
     }
 }
 
@@ -349,7 +349,7 @@ fun EmptyState(text: String, modifier: Modifier = Modifier) {
 fun MessageBar(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
     val p = AppTheme.palette
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(8.dp))
             .background(p.accent.copy(alpha = 0.12f)).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -426,7 +426,7 @@ fun StatusHeader(status: dev.viko.listaanimes.domain.ListStatus, kind: dev.viko.
         Spacer(Modifier.width(10.dp))
         Text(status.label(kind), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
             Text("$count", style = Mono.style(12), color = p.textSecondary)
         }
         Spacer(Modifier.weight(1f))
@@ -473,7 +473,7 @@ fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null, co
     val p = AppTheme.palette
     // Com capa escolhida (#145), ela aparece larga acima do nome.
     if (cover != null) ListCoverImage(
-        cover, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp))
+        cover, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {}
     Row(
@@ -486,7 +486,7 @@ fun CustomListHeader(name: String, count: Int, onClick: (() -> Unit)? = null, co
         Spacer(Modifier.width(10.dp))
         Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp)) {
             Text("$count", style = Mono.style(12), color = p.textSecondary)
         }
     }

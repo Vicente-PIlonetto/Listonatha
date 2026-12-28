@@ -209,8 +209,8 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         val (icon, label) = seloLook(selo)
                         Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                                .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(1.dp, p.accent, RoundedCornerShape(12.dp))),
+                            Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
+                                .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(1.dp, p.accent, RoundedCornerShape(8.dp))),
                             contentAlignment = Alignment.Center,
                         ) {
                             val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
@@ -221,7 +221,7 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
                 }
             }
         },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -272,7 +272,7 @@ fun FavCharacterRow(list: List<dev.viko.listaanimes.data.repo.FavCharacter>, onC
     ) {
         items(list.size, key = { list[it].id }) { i ->
             val ch = list[i]
-            Column(Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick = { onClick(ch.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(76.dp).clip(RoundedCornerShape(8.dp)).pressable(onClick = { onClick(ch.id) }), horizontalAlignment = Alignment.CenterHorizontally) {
                 AsyncImage(ch.image, ch.name, contentScale = ContentScale.Crop,
                     modifier = Modifier.size(68.dp).clip(RoundedCornerShape(34.dp)).background(p.surfaceAlt))
                 Text(ch.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,

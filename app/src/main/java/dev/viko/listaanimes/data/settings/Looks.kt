@@ -26,6 +26,7 @@ enum class Look(
     PAPEL(t("Papel"), t("Claro e sóbrio, em grafite. Para ler de dia."), ThemeMode.LIGHT, Accent.BRANCO, mimiEggs = false),
     PLUS(t("Aurora"), t("OLED+ verde: o destaque tinge cartões e textos."), ThemeMode.OLED_PLUS, Accent.VERDE, requires = Selo.APOIADOR),
     POKE(t("Poke"), t("Roxo, com a Poke na abertura, no ícone e no carregamento."), ThemeMode.DARK, Accent.ROXO, poke = true),
+    VYTRA("Vytra UI", t("Azul-noite, cantos retos e cartões com transparência."), ThemeMode.DARK, Accent.VYTRA, mimiEggs = false),
     /** Preto puro com o cinza lavanda #DAD8E5, com a Shikai na abertura, a Pernida no carregamento e a Orihime no ícone. */
     BLEACH(t("Bleach"), t("Preto e lavanda, com a Shikai na abertura, a Pernida e a Orihime no ícone."), ThemeMode.OLED, Accent.BLEACH, mimiEggs = false, bleach = true);
 

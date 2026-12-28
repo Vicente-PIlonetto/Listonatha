@@ -196,7 +196,7 @@ fun YouScreen(nav: Nav) {
                         StatTile(t("Volumes"), pr?.volumesRead?.toString(), androidx.compose.material.icons.Icons.Outlined.CollectionsBookmark, Modifier.weight(1f))
                     }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -209,7 +209,7 @@ fun YouScreen(nav: Nav) {
                         }
                     }
                     if (pr != null) Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
                             .clickable { nav.stats(pr.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -274,7 +274,7 @@ fun YouScreen(nav: Nav) {
 private fun StatTile(label: String, value: String?, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
     val p = AppTheme.palette
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.material3.Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
@@ -508,7 +508,7 @@ private fun BioCard(profile: Profile?) {
     val about = profile?.about.orEmpty()
     val canEdit = c.auth.token() != null && profile != null
     if (about.isBlank() && !canEdit) return
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).padding(16.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Sobre mim"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (canEdit) androidx.compose.material3.IconButton(onClick = { editing = true }, modifier = Modifier.size(32.dp)) {
@@ -608,7 +608,7 @@ private fun FavCharactersDialog(
             items(chars.size, key = { chars[it].id }) { i ->
                 val ch = chars[i]
                 val on = ch.id !in hidden
-                val shape = RoundedCornerShape(12.dp)
+                val shape = RoundedCornerShape(8.dp)
                 // #147: ao marcar, a foto dá um pulinho e o check aparece; ao desmarcar, o contrário. Menos movimento = troca direta.
                 val dur = if (still) 0 else 220
                 val fade by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.35f, androidx.compose.animation.core.tween(dur), label = "fc-alpha")
@@ -694,7 +694,7 @@ fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
         androidx.compose.ui.graphics.Color(0xFF1D7BFF), pop,
     )
     Box(
-        modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(8.dp))
             .drawBehind {
                 val tt = if (still) 0.8f else t.value
                 drawRect(androidx.compose.ui.graphics.Color(0xFF07060B))

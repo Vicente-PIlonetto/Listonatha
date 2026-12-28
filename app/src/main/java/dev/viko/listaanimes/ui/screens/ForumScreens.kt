@@ -376,7 +376,7 @@ private fun ForumCategoryGrid(onPick: (Int) -> Unit) {
                 cats.chunked(2)[r].forEachIndexed { j, (id, name) ->
                     // Cartão plano: ícone e nome, sem degradê nem ícone gigante girado ao fundo.
                     Row(
-                        Modifier.weight(1f).padding(vertical = 5.dp).clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt)
+                        Modifier.weight(1f).padding(vertical = 5.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
                             .clickable { onPick(id) }.padding(horizontal = 14.dp, vertical = 16.dp).enterAnimation(r),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

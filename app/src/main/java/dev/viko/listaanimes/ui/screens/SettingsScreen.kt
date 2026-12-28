@@ -213,6 +213,13 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             dev.viko.listaanimes.data.settings.Look.current(s),
                         ) { l -> scope.launch { c.settings.applyLook(l) } }
                     }
+                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência do Vytra")) {
+                        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
+                        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
+                            t("No preto puro e no alto contraste os cartões ficam sólidos."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        )
+                    }
                     Group(null) {
                         dev.viko.listaanimes.ui.components.LinkRow(
                             t("Personalizar tudo"),
@@ -230,6 +237,13 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                         if (s.theme == ThemeMode.OLED_PLUS && dev.viko.listaanimes.domain.Selo.APOIADOR in themeSelos)
                             SwitchRow(t("Vazar a cor no fundo"), s.plusBleed) { v -> scope.launch { c.settings.setPlusBleed(v) } }
                         SwitchRow(t("Página da obra na cor da capa"), s.detailTint) { v -> scope.launch { c.settings.setDetailTint(v) } }
+                    }
+                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência do Vytra")) {
+                        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
+                        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
+                            t("No preto puro e no alto contraste os cartões ficam sólidos."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        )
                     }
                     Group(t("Cor de destaque")) {
                         if (s.materialYou && Build.VERSION.SDK_INT >= 31) {
@@ -551,11 +565,11 @@ private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, cur
 private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, sysDark: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = AppTheme.palette
     val dark = when (l.theme) { ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> sysDark; else -> true }
-    val bg = when (l.theme) { ThemeMode.LIGHT -> androidx.compose.ui.graphics.Color(0xFFF6F4EF); ThemeMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161616); ThemeMode.SYSTEM -> if (sysDark) androidx.compose.ui.graphics.Color(0xFF161616) else androidx.compose.ui.graphics.Color(0xFFF6F4EF); else -> androidx.compose.ui.graphics.Color.Black }
+    val bg = if (l == dev.viko.listaanimes.data.settings.Look.VYTRA) androidx.compose.ui.graphics.Color(0xFF10141C) else when (l.theme) { ThemeMode.LIGHT -> androidx.compose.ui.graphics.Color(0xFFF6F4EF); ThemeMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161616); ThemeMode.SYSTEM -> if (sysDark) androidx.compose.ui.graphics.Color(0xFF161616) else androidx.compose.ui.graphics.Color(0xFFF6F4EF); else -> androidx.compose.ui.graphics.Color.Black }
     val accent = androidx.compose.ui.graphics.Color(if (dark) l.accent.dark else l.accent.light)
     val ink = if (l.theme == ThemeMode.OLED_PLUS) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFECE8E1), accent, 0.35f) else if (dark) androidx.compose.ui.graphics.Color(0xFFECE8E1) else androidx.compose.ui.graphics.Color(0xFF1F1D1A)
     val card = if (l.theme == ThemeMode.OLED_PLUS) accent.copy(alpha = 0.16f) else ink.copy(alpha = 0.07f)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     Column(modifier.clip(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().height(130.dp).clip(shape).background(bg)
@@ -648,7 +662,7 @@ private fun AccentPicker(selected: dev.viko.listaanimes.data.settings.Accent, on
     val dark = AppTheme.palette.background.luminance() < 0.5f
     val p = AppTheme.palette
     Column(Modifier.padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp))) {
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp))) {
             dev.viko.listaanimes.data.settings.Accent.entries.forEach { a ->
                 val color = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
                 val sel = a == selected
@@ -817,7 +831,7 @@ private fun LauncherTile(name: String, selected: Boolean) {
         }.getOrNull()
     }
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(Modifier.size(52.dp).clip(shape).background(p.surfaceAlt).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
         if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize())
     }
@@ -835,7 +849,7 @@ private fun OrihimeTile(accent: dev.viko.listaanimes.data.settings.Accent, dark:
     val fg = dev.viko.listaanimes.R.drawable.ic_orihime_fg
     val bg = remember(name) { ctx.resources.getIdentifier("ic_${name}_bg", "color", ctx.packageName) }
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(
         Modifier.size(52.dp).clip(shape)
             .background(if (bg != 0) androidx.compose.ui.res.colorResource(bg) else p.surfaceAlt)
@@ -859,7 +873,7 @@ private fun MiniIcon(a: dev.viko.listaanimes.data.settings.Accent, dark: Boolean
     val bg = androidx.compose.ui.graphics.Color(if (dark) 0xFF1B1A18 else 0xFFF6F4EF)
     val line = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(Modifier.size(52.dp).clip(shape).background(bg).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head_outline), null, Modifier.size(36.dp),
@@ -881,7 +895,7 @@ private fun mimiIconBg(a: dev.viko.listaanimes.data.settings.Accent, dark: Boole
 private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.compose.ui.graphics.Color, selected: Boolean, outline: Boolean = false) {
     val p = AppTheme.palette
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(
         Modifier.size(52.dp).clip(shape)
             .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(start, end)))
@@ -969,7 +983,7 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
         androidx.compose.material3.OutlinedTextField(
             query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar serviço")) },
             leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), shape = RoundedCornerShape(8.dp),
         )
         val cols = 3
         shown.chunked(cols).forEach { row ->
@@ -982,9 +996,9 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
                     }
                     val border by androidx.compose.animation.animateColorAsState(if (on) p.accent else p.divider, label = "svc-border")
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                             .background(if (on) p.accent.copy(alpha = 0.12f) else p.surfaceAlt)
-                            .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(14.dp))
+                            .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(8.dp))
                             .pressable(onClick = { onToggle(sv) })
                             .semantics { selected = on }
                             .padding(vertical = 12.dp, horizontal = 6.dp),
@@ -993,19 +1007,19 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
                         Box(Modifier.size(44.dp)) {
                             val logo = logos[sv.lowercase()]
                             val logoBg = logo?.second?.let { h -> runCatching { Color(android.graphics.Color.parseColor(h)) }.getOrNull() }
-                            if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+                            if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)))
                             else if (logo?.first != null) Box(
-                                Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(logoBg ?: p.background).padding(8.dp),
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(logoBg ?: p.background).padding(8.dp),
                                 contentAlignment = Alignment.Center,
                             ) { coil3.compose.AsyncImage(logo.first, null, Modifier.fillMaxSize()) }
-                            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.background), contentAlignment = Alignment.Center) {
+                            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(p.background), contentAlignment = Alignment.Center) {
                                 Text(sv.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = p.accent)
                             }
                             androidx.compose.animation.AnimatedVisibility(
                                 on, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp),
                                 enter = androidx.compose.animation.scaleIn(), exit = androidx.compose.animation.scaleOut(),
                             ) {
-                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(p.accent), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(8.dp)).background(p.accent), contentAlignment = Alignment.Center) {
                                     Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(14.dp))
                                 }
                             }
@@ -1028,7 +1042,7 @@ private fun ScorePreviewHero(primary: ScoreSystem, secondary: ScoreSystem?) {
     val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "nota")
     val shift by inf.animateFloat(initialValue = 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(6000), androidx.compose.animation.core.RepeatMode.Reverse), label = "luz")
     Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .background(p.surfaceAlt)
             .drawBehind {
                 drawCircle(
@@ -1063,7 +1077,7 @@ private fun ScoreSystemGrid(options: List<ScoreSystem?>, current: ScoreSystem?, 
                     val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.96f, label = "escala")
                     Column(
                         Modifier.weight(1f).graphicsLayer { scaleX = lift; scaleY = lift }
-                            .clip(RoundedCornerShape(14.dp)).background(bg).border(1.5.dp, line, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(8.dp)).background(bg).border(1.5.dp, line, RoundedCornerShape(8.dp))
                             .pressable(onClick = { onPick(sys) }).semantics { selected = on }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
@@ -1092,7 +1106,7 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
     val scope = rememberCoroutineScope()
     // Prévia
     Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .background(p.surfaceAlt).padding(18.dp),
     ) {
         Text(t("Prévia"), style = MaterialTheme.typography.labelMedium, color = p.textTertiary)
@@ -1104,7 +1118,7 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
             dev.viko.listaanimes.domain.ListStatus.displayOrder.forEach { st ->
                 val col = dev.viko.listaanimes.ui.theme.statusColor(st)
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     dev.viko.listaanimes.ui.components.StatusIcon(st, dev.viko.listaanimes.domain.MediaKind.ANIME, col, 16.dp)

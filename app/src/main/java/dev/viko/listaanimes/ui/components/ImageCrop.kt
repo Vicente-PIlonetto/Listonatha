@@ -138,7 +138,7 @@ fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, onDone
                                 onDone(ok)
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Text(t("Usar")) }
                 }

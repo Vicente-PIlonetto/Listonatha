@@ -29,7 +29,7 @@ object AppIcon {
     private const val MIMI_COR = ".Icon_mimi_cor"
 
     private fun all() = (Accent.entries.filter { it.iconBase == it }.flatMap { a -> listOf(false, true).flatMap { d -> listOf(alias(a, d), alias(a, d, colored = true)) } } +
-        dev.viko.listaanimes.domain.IconRules.orihimeAliases(Accent.entries.map { it.name.lowercase() }) + CCL + POKE + MIMI + MIMI_COR).distinct()
+        dev.viko.listaanimes.domain.IconRules.orihimeAliases(Accent.entries.map { it.orihimeIcon.name.lowercase() }) + CCL + POKE + MIMI + MIMI_COR).distinct()
 
     /** O alias de lançador ligado agora (null se nenhum ou mais de um). */
     fun activeAlias(context: Context): String? {
@@ -71,7 +71,7 @@ object AppIcon {
         val pm = context.packageManager
         val target = when {
             poke -> POKE; ccl -> CCL
-            orihime -> dev.viko.listaanimes.domain.IconRules.orihimeAlias(accent.name.lowercase(), dark)
+            orihime -> dev.viko.listaanimes.domain.IconRules.orihimeAlias(accent.orihimeIcon.name.lowercase(), dark)
             mimi -> dev.viko.listaanimes.domain.IconRules.mimiAlias(colored)
             else -> alias(accent, dark, colored)
         }

@@ -146,7 +146,7 @@ private fun AchievementCard(a: Achievement, modifier: Modifier) {
     val l = look(a.id)
     val col = if (a.unlocked) tierColor(a) else p.textTertiary
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(12.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -216,7 +216,7 @@ fun AchievementToastHost(unlocked: kotlinx.coroutines.flow.SharedFlow<List<Achie
 private fun AchievementToast(a: Achievement) {
     val l = look(a.id)
     val col = tierColor(a)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth()
             .shadow(10.dp, shape)

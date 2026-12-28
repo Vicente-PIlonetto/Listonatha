@@ -199,7 +199,7 @@ fun SocialScreen(nav: Nav) {
                     // Escrever um status.
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).enterAnimation(1)
-                            .clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).clickable { compose = true }
+                            .clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).clickable { compose = true }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -225,7 +225,7 @@ private fun SocialShortcut(
 ) {
     val p = AppTheme.palette
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
@@ -387,7 +387,7 @@ private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
     Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
         Text(
             label, style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -469,7 +469,7 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
         tabs.forEachIndexed { i, (icon, label) ->
             val sel = i == selected
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                     .background(if (sel) p.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable(onClickLabel = label) { onSelect(i) }.padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -674,11 +674,11 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     if (mine) TextButton(onClick = { nav.customize() }) { Text(t("Personalizar"), color = p.accent) }
                     // Só ícone: o texto "Seguindo" não cabia ao lado do nome. O nome do botão fica para leitores de tela.
                     else if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
-                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
                     ) { Icon(Icons.Filled.HowToReg, t("Seguindo"), tint = p.accent) }
                     else androidx.compose.material3.FilledIconButton(
-                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Icon(Icons.Outlined.PersonAddAlt1, t("Seguir")) }
                 },
@@ -692,7 +692,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             Spacer(Modifier.height(12.dp))
             val pt = dev.viko.listaanimes.i18n.I18n.locale
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp))
                     .then(if (vm.secret) Modifier else Modifier.pressable(onClick = { nav.stats(pr.id) }))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
@@ -852,7 +852,7 @@ private fun AffinityCard(aff: Pair<Int?, Int>?, name: String, onOpen: () -> Unit
     val p = AppTheme.palette
     val pct = aff?.first
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .background(p.surfaceAlt).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

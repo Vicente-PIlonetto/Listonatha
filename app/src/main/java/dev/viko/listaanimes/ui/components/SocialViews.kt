@@ -196,7 +196,7 @@ fun ActivityRow(
     val base = p.surfaceAlt
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(8.dp))
             .drawBehind {
                 drawRect(base)
                 if (m != null) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tint.copy(alpha = 0.22f), tint.copy(alpha = 0.04f))))
@@ -277,7 +277,7 @@ fun ReplyBar(
         if (suggestions.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
             suggestions.forEach { u ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
                         val (t2, c2) = dev.viko.listaanimes.data.repo.ChatRules.applyMention(value.text, value.selection.start, u.name)
                         value = androidx.compose.ui.text.input.TextFieldValue(t2, androidx.compose.ui.text.TextRange(c2))
                     }.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -296,7 +296,7 @@ fun ReplyBar(
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = value, onValueChange = { value = it }, placeholder = { Text(placeholder) },
-                maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(22.dp),
+                maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp),
             )
             IconButton(
                 enabled = value.text.isNotBlank() && !sending,

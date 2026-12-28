@@ -217,7 +217,7 @@ private fun WeekList(vm: ScheduleViewModel, nav: Nav) {
             var index = 0
             days.forEach { g ->
                 val i0 = index++
-                item(key = "d-${g.day}", contentType = "day") { Box(Modifier.enterAnimation(i0)) { DayBanner(g.day, today, g.rows) } }
+                item(key = "d-${g.day}", contentType = "day") { Box(Modifier.enterAnimation(i0)) { DayHeader(g.day, today, g.rows.size) } }
                 g.rows.forEach { row ->
                     val i = index++
                     item(key = row.id, contentType = "ep") {
@@ -331,7 +331,7 @@ private fun DayCell(
 ) {
     val p = AppTheme.palette
     val first = items.firstOrNull()?.media
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     // Escolhido: cresce um pouco e a capa fica mais forte; sem contorno.
     val sel by androidx.compose.animation.core.animateFloatAsState(if (isSelected) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "sel")
     Box(
@@ -404,64 +404,38 @@ private fun AiringRow(row: AiringWithMedia, mine: Boolean, markMine: Boolean, la
     }
 }
 
-/** Cabeçalho do dia: banner de um anime do dia, com a data e "Hoje"/"Amanhã"/dia da semana. */
+/** Cabeçalho do dia: "Hoje", a data e quantos episódios. */
 @Composable
-private fun DayBanner(day: LocalDate, today: LocalDate, rows: List<AiringUi>) {
+private fun DayHeader(day: LocalDate, today: LocalDate, count: Int) {
     val p = AppTheme.palette
-    val pick = rows.firstOrNull { it.banner != null && !it.adult } ?: rows.firstOrNull()
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp).fillMaxWidth().height(96.dp).clip(shape).background(p.surfaceAlt)) {
-        coil3.compose.AsyncImage(
-            pick?.banner ?: pick?.cover, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(Modifier.fillMaxSize().background(DAY_SCRIM))
-        Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.Bottom) {
-            Text(
-                day.format(DAY_SHORT),
-                style = Mono.style(13), color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(dayLabel(day, today), style = MaterialTheme.typography.headlineSmall, color = androidx.compose.ui.graphics.Color.White)
-        }
-        Text(
-            "${rows.size}", style = Mono.style(13, androidx.compose.ui.text.font.FontWeight.SemiBold), color = p.background,
-            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(p.accent).padding(horizontal = 8.dp, vertical = 2.dp),
-        )
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+        val label = dayLabel(day, today)
+        Text(label, style = MaterialTheme.typography.titleLarge, color = if (day == today) p.accent else p.text)
+        Spacer(Modifier.width(10.dp))
+        // Do terceiro dia em diante o próprio nome já traz a data.
+        val near = kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(today, day)) <= 1
+        Text(if (near) day.format(DAY_SHORT) else "", style = Mono.style(13), color = p.textSecondary, modifier = Modifier.weight(1f).padding(bottom = 3.dp))
+        Text(t("{0} ep.", count), style = Mono.style(13), color = p.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
     }
 }
 
-private val DAY_SCRIM = androidx.compose.ui.graphics.Brush.horizontalGradient(
-    0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f), 0.7f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
-)
 private val DAY_SHORT: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM", PT)
 
-/** Episódio na semana: horário à esquerda, cartão com a capa, título e episódio. */
+/** Episódio na semana: horário, capa, título e quanto falta. */
 @Composable
 private fun AiringCard(row: AiringUi, onClick: () -> Unit) {
     val p = AppTheme.palette
     val left = row.airingAt - nowEpoch()
-    val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(row.color)
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(row.time, style = Mono.style(13), color = if (left <= 0) p.textTertiary else p.textSecondary, modifier = Modifier.width(50.dp))
-        Row(
-            Modifier.weight(1f).height(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                .background(p.surfaceAlt).clickable(onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            coil3.compose.AsyncImage(
-                row.cover, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.width(72.dp).fillMaxSize().background(tint.copy(alpha = 0.3f)).adultBlur(row.adult),
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(row.time, style = Mono.style(14), color = if (left <= 0) p.textTertiary else p.text, modifier = Modifier.width(54.dp))
+        Cover(row.cover, 40.dp, placeholder = row.color, adult = row.adult)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(row.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (left > 0) t("EP {0} em {1}", row.episode, countdown(left)) else t("EP {0} disponível", row.episode),
+                style = Mono.style(12), color = if (left <= 0 && row.mine) p.accent else p.textSecondary, modifier = Modifier.padding(top = 2.dp),
             )
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(row.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (left > 0) t("EP {0} em {1}", row.episode, countdown(left)) else t("EP {0} disponível", row.episode),
-                    style = Mono.style(12), color = if (left <= 0 && row.mine) p.accent else p.textSecondary,
-                )
-            }
-            if (row.mine && row.markMine) Box(Modifier.padding(end = 12.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent))
         }
+        if (row.mine && row.markMine) Text(t("na lista"), style = MaterialTheme.typography.labelSmall, color = p.textTertiary)
     }
 }

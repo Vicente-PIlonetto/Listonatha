@@ -38,11 +38,20 @@ enum class Accent(val label: String, val light: Long, val dark: Long) {
     /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
     BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
     /** Cinza lavanda do tema Bleach (#DAD8E5); no claro, um lavanda escuro para ter contraste. */
-    BLEACH(t("Lavanda"), 0xFF5E5A78, 0xFFDAD8E5);
+    BLEACH(t("Lavanda"), 0xFF5E5A78, 0xFFDAD8E5),
+    /** Azul do Vytra UI; com ele, o app usa a paleta inteira do Vytra (ver vytraPalette). */
+    VYTRA("Vytra", 0xFF2F6EA8, 0xFF8BBCEA);
 
     /** Só as cores com ícone próprio de contorno; as outras usam o ícone do [iconBase]. */
-    val iconBase: Accent get() = if (this == BLEACH) BRANCO else this
+    val iconBase: Accent get() = when (this) { BLEACH -> BRANCO; VYTRA -> AZUL; else -> this }
+
+    /** Cor do ícone da Orihime: o Vytra não tem um próprio. */
+    val orihimeIcon: Accent get() = if (this == VYTRA) AZUL else this
 }
+
+/** Transparência dos cartões no tema Vytra. */
+@Serializable
+enum class Glass(val label: String) { OFF(t("Nenhuma")), LIGHT(t("Leve")), STRONG(t("Forte")) }
 
 @Serializable
 data class Settings(
@@ -98,6 +107,8 @@ data class Settings(
     val detailTint: Boolean = true,
     /** OLED+: a cor de destaque vaza também no fundo (quase preto, tingido), como no Material You. */
     val plusBleed: Boolean = false,
+    /** Tema Vytra: quanto do fundo aparece através dos cartões. */
+    val vytraGlass: Glass = Glass.LIGHT,
     /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
     val spoilerGuard: Boolean = true,
     // Acessibilidade.
@@ -206,6 +217,7 @@ class SettingsRepository(private val context: Context) {
         val detailTint = booleanPreferencesKey("detail_tint")
         val newYearSeen = intPreferencesKey("new_year_seen")
         val plusBleed = booleanPreferencesKey("plus_bleed")
+        val vytraGlass = stringPreferencesKey("vytra_glass")
         val spoilerGuard = booleanPreferencesKey("spoiler_guard")
         val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
         val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
@@ -285,6 +297,7 @@ class SettingsRepository(private val context: Context) {
             coverColors = p[K.coverColors] ?: true,
             detailTint = p[K.detailTint] ?: true,
             plusBleed = p[K.plusBleed] ?: false,
+            vytraGlass = Glass.entries.firstOrNull { it.name == p[K.vytraGlass] } ?: Glass.LIGHT,
             spoilerGuard = p[K.spoilerGuard] ?: true,
             reduceMotion = p[K.reduceMotion] ?: false,
             textScale = p[K.textScale] ?: 1f,
@@ -439,6 +452,7 @@ class SettingsRepository(private val context: Context) {
     /** Último ano em que a animação de ano novo já apareceu. */
     suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
     suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
+    suspend fun setVytraGlass(v: Glass) = context.dataStore.edit { it[K.vytraGlass] = v.name }
     suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
     suspend fun setSpoilerGuard(v: Boolean) = context.dataStore.edit { it[K.spoilerGuard] = v }
     suspend fun setReduceMotion(v: Boolean) = context.dataStore.edit { it[K.reduceMotion] = v }
@@ -580,6 +594,7 @@ class SettingsRepository(private val context: Context) {
         it[K.coverColors] = s.coverColors
         it[K.detailTint] = s.detailTint
         it[K.plusBleed] = s.plusBleed
+        it[K.vytraGlass] = s.vytraGlass.name
         it[K.spoilerGuard] = s.spoilerGuard
         it[K.reduceMotion] = s.reduceMotion
         it[K.textScale] = s.textScale

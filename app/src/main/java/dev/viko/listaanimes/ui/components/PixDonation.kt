@@ -75,7 +75,7 @@ private fun PixDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, textAlign = TextAlign.Center,
                 )
                 // O QR fica sempre preto no branco, para qualquer câmera ler.
-                if (matrix != null) Box(Modifier.size(220.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp)) {
+                if (matrix != null) Box(Modifier.size(220.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(10.dp)) {
                     Canvas(Modifier.size(200.dp)) {
                         val cell = size.width / matrix.width
                         for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
@@ -95,7 +95,7 @@ private fun PixDialog(onDismiss: () -> Unit) {
             }) { Text(if (copied) t("Código copiado") else t("Copiar código Pix"), color = p.accent) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Fechar"), color = p.textSecondary) } },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         containerColor = p.background,
     )
 }

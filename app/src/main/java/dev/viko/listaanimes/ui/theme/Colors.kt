@@ -68,6 +68,7 @@ fun Palette.tinted(tint: Color, amount: Float = 0.09f): Palette = copy(
     background = tint.copy(alpha = amount).compositeOver(background),
     surfaceAlt = tint.copy(alpha = amount + 0.07f).compositeOver(background),
     divider = tint.copy(alpha = 0.14f).compositeOver(divider),
+    solid = null, backdrop = null,
 )
 
 @Composable

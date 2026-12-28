@@ -256,7 +256,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
                         Spacer(Modifier.height(12.dp))
                         OutlinedTextField(
                             value = d.summary, onValueChange = { vm.update(d.copy(summary = it.replace("\n", " "))); savedAt = System.currentTimeMillis() },
-                            label = { Text(t("Resumo")) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                            label = { Text(t("Resumo")) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp),
                             supportingText = { Counter(summaryCounter(check), ok = check.summaryOk) },
                             isError = check.summaryExcess > 0, maxLines = 3,
                             keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
@@ -275,7 +275,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
                 }
                 // Texto: campo grande, letra confortável para escrever no celular.
                 Box(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (body.text.isEmpty()) Text(
@@ -323,7 +323,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
                 Button(
                     onClick = vm::publish,
                     enabled = check.canPublish && !publishing,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 ) { Text(if (publishing) t("Publicando…") else t("Publicar")) }
             }
@@ -336,7 +336,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
         text = { Text(t("A review será removida do AniList. Não dá para desfazer.")) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text(t("Apagar")) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Cancelar")) } },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -345,7 +345,7 @@ private fun ReviewEditor(vm: ReviewEditorViewModel, nav: Nav, initial: ReviewDra
 private fun RulesCard(check: ReviewRules.Check) {
     val p = AppTheme.palette
     val ok = androidx.compose.ui.graphics.Color(0xFF4CB782)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RuleLine(t("Resumo"), "${check.summaryLength}/${ReviewRules.SUMMARY_MAX}", check.summaryOk,
             (check.summaryLength / ReviewRules.SUMMARY_MIN.toFloat()).coerceAtMost(1f), if (check.summaryOk) ok else p.accent)
         RuleLine(t("Texto"), "${check.bodyLength}/${ReviewRules.BODY_MIN}", check.bodyOk,
@@ -370,7 +370,7 @@ private fun RuleLine(label: String, value: String, ok: Boolean, fraction: Float,
 @Composable
 private fun ScoreCard(score: Int, myScore: Int?, onChange: (Int) -> Unit) {
     val p = AppTheme.palette
-    Column(Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Nota da review"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             androidx.compose.material3.IconButton(onClick = { onChange((score - 1).coerceAtLeast(0)) }, modifier = Modifier.size(36.dp)) {

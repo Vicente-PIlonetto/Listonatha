@@ -125,7 +125,7 @@ fun ScorePickerSheet(
                 Button(
                     onClick = { onSave(picked) },
                     enabled = skipLabel == null || picked.raw > 0,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 ) { Text(t("Salvar")) }
             }

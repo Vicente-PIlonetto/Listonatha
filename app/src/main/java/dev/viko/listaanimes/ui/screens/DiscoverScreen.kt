@@ -133,7 +133,7 @@ fun DiscoverScreen(nav: Nav) {
             dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai }))
             Spacer(Modifier.width(12.dp))
             if (pager.currentPage < 2) Row(
-                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(p.surfaceAlt)
+                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt)
                     .clickable { nav.search(kind) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -252,7 +252,7 @@ private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: M
                         val f = 1f - (kotlin.math.abs(off).coerceIn(0f, 1f) * 0.08f)
                         scaleX = f; scaleY = f
                     }
-                    .clip(RoundedCornerShape(20.dp)).background(tint.copy(alpha = 0.3f))
+                    .clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = 0.3f))
                     .pressable(onClick = { onClick(m, k) }),
             ) {
                 coil3.compose.AsyncImage(
@@ -393,7 +393,7 @@ private fun HentaiPage(nav: Nav) {
                 androidx.compose.material3.IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, t("Buscar hentai")) }
             } else {
                 Row(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp),
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = p.textSecondary, modifier = Modifier.size(18.dp))

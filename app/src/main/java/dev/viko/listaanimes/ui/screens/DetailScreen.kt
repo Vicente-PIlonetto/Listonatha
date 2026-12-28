@@ -269,7 +269,7 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     // Paleta tingida calculada uma vez; a entrada da cor anima só no desenho do fundo
     // (ler reveal.value dentro de drawBehind não recompõe a tela).
     val tinted = remember(tint, p, s.detailTint) { if (s.detailTint) p.tinted(tint, 0.10f) else p }
-    val baseBg = p.background
+    val base = p
 
     // Durante a transição de abrir, só o cabeçalho (a capa voando, o título): o resto entra logo depois.
     // Montar tudo no primeiro quadro custava 60–110 ms e travava o começo da animação.
@@ -294,8 +294,9 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
     CompositionLocalProvider(dev.viko.listaanimes.ui.theme.LocalPalette provides tinted, dev.viko.listaanimes.ui.components.LocalQuickEnter provides true) {
     LazyColumn(
         Modifier.fillMaxSize().drawBehind {
-            drawRect(baseBg)
-            drawRect(tinted.background.copy(alpha = reveal.value))
+            with(base) { drawBackdrop() }
+            // Com a página na cor da obra, a cor dela cobre o fundo do tema.
+            if (tinted !== base) drawRect(tinted.background.copy(alpha = reveal.value))
         },
         state = listState,
     ) {
@@ -495,7 +496,7 @@ private fun InfoChip(text: String, accent: Boolean = false) {
     if (text.isBlank()) return
     val p = AppTheme.palette
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(if (accent) p.accent.copy(alpha = 0.2f) else p.surfaceAlt)
+        Modifier.clip(RoundedCornerShape(8.dp)).background(if (accent) p.accent.copy(alpha = 0.2f) else p.surfaceAlt)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) { Text(text, style = MaterialTheme.typography.labelMedium, color = if (accent) p.accent else p.textSecondary, maxLines = 1) }
 }
@@ -510,15 +511,16 @@ private fun Actions(
     val p = AppTheme.palette
     var addMenu by remember { mutableStateOf(false) }
     Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).enterAnimation(2).fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).padding(16.dp),
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).enterAnimation(2).fillMaxWidth(),
     ) {
+        dev.viko.listaanimes.ui.components.ThinDivider()
+        Spacer(Modifier.height(14.dp))
         if (entry == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Fora da sua lista"), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
                 Box {
                     androidx.compose.material3.Button(
-                        onClick = { addMenu = true }, shape = RoundedCornerShape(12.dp),
+                        onClick = { addMenu = true }, shape = RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Text(t("Adicionar")) }
                     androidx.compose.material3.DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
@@ -535,7 +537,7 @@ private fun Actions(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sc = dev.viko.listaanimes.ui.theme.statusColor(entry.status)
                 Row(
-                    Modifier.clip(RoundedCornerShape(12.dp)).background(sc.copy(alpha = 0.18f)).clickable(onClick = onEdit)
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(sc.copy(alpha = 0.18f)).clickable(onClick = onEdit)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -557,7 +559,7 @@ private fun Actions(
             }
             media.total?.takeIf { it > 0 }?.let { total ->
                 Spacer(Modifier.height(12.dp))
-                dev.viko.listaanimes.ui.components.ProgressBar(entry.progress / total.toFloat(), p.accent, height = 6.dp)
+                dev.viko.listaanimes.ui.components.ProgressBar(entry.progress / total.toFloat(), p.accent, height = 3.dp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -574,6 +576,8 @@ private fun Actions(
                 if (media.isFavourite) t("Favorito") else t("Favoritar"), onFavourite, active = media.isFavourite,
             )
         }
+        Spacer(Modifier.height(10.dp))
+        dev.viko.listaanimes.ui.components.ThinDivider()
     }
 }
 
@@ -581,7 +585,7 @@ private fun Actions(
 private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
     val p = AppTheme.palette
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).pressable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(8.dp)).pressable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = if (active) p.accent else p.text, modifier = Modifier.size(22.dp).bounceOn(active))
@@ -696,7 +700,7 @@ private const val TAGS_SHOWN = 12
 private fun TagChip(name: String, rank: Int, onClick: () -> Unit) {
     val p = AppTheme.palette
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, style = MaterialTheme.typography.labelMedium, color = p.textSecondary)
@@ -712,7 +716,7 @@ private fun FilterChip(text: String, accent: Boolean, onClick: () -> Unit) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = if (accent) p.accent else p.textSecondary,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp))
+        modifier = Modifier.clip(RoundedCornerShape(8.dp))
             .background(if (accent) p.accent.copy(alpha = 0.15f) else p.surfaceAlt)
             .pressable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
     )
@@ -798,7 +802,7 @@ private fun ExternalAppRow(
 @Composable
 private fun <T> RowsCard(items: List<T>, row: @Composable (T) -> Unit) {
     val p = AppTheme.palette
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)) {
         items.forEachIndexed { i, item ->
             if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 0.5.dp, color = p.divider)
             row(item)
@@ -1000,7 +1004,7 @@ private fun FriendsPanel(list: List<dev.viko.listaanimes.data.repo.FriendEntry>,
             Box {
                 dev.viko.listaanimes.ui.components.Avatar(f.user.avatar, 42.dp)
                 f.status?.let { st ->
-                    Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(RoundedCornerShape(10.dp)).background(p.background), contentAlignment = Alignment.Center) {
+                    Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(RoundedCornerShape(8.dp)).background(p.background), contentAlignment = Alignment.Center) {
                         dev.viko.listaanimes.ui.components.StatusIcon(st, kind, dev.viko.listaanimes.ui.theme.statusColor(st), 16.dp)
                     }
                 }
@@ -1233,13 +1237,13 @@ private fun WatchOrderButton(kind: MediaKind, onClick: () -> Unit) {
         ).value
     }
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.22f), p.accent.copy(alpha = 0.06f))))
             .pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.accent),
+            Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)).background(p.accent),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

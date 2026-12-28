@@ -113,7 +113,7 @@ fun ListCoverPicker(
             items(choices, key = { it.url }) { ch ->
                 AsyncImage(
                     ch.url, t("Usar esta imagem"), contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(if (ch.wide) 1.6f else 2f / 3f).clip(RoundedCornerShape(10.dp))
+                    modifier = Modifier.fillMaxWidth().aspectRatio(if (ch.wide) 1.6f else 2f / 3f).clip(RoundedCornerShape(8.dp))
                         .background(p.surfaceAlt).pressable(onClick = { onPick(ListCover(url = ch.url, mediaId = ch.mediaId)); onDismiss() }),
                 )
             }

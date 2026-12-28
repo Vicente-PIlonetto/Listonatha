@@ -287,7 +287,7 @@ private fun StaffLinksRow(links: List<dev.viko.listaanimes.domain.StaffLinks.Lin
                     ?.let { d -> runCatching { d.toBitmap(72, 72).asImageBitmap() }.getOrNull() }
             }
             Row(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).pressable(onClick = {
+                Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).pressable(onClick = {
                     // Abre no app oficial quando instalado; senão, no que o Android escolher (navegador).
                     val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(l.url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { ctx.startActivity(if (pkg != null) android.content.Intent(i).setPackage(pkg) else i) }.onFailure { runCatching { ctx.startActivity(i) } }

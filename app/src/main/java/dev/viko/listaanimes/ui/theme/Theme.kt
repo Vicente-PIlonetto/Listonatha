@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import dev.viko.listaanimes.R
 import dev.viko.listaanimes.data.settings.ThemeMode
 import dev.viko.listaanimes.data.settings.Accent
+import dev.viko.listaanimes.data.settings.Glass
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -50,7 +53,40 @@ data class Palette(
     val background: Color,
     /** Só para recompor quem usa cores de status quando a opção de daltonismo muda. */
     val colorblind: Boolean = false,
-)
+    /** Versão sem transparência de [surfaceAlt], para o que fica por cima de outro conteúdo (menus, cartão arrastado). */
+    val solid: Color? = null,
+    /** Tom do alto do fundo, que aparece através dos cartões (tema Vytra com transparência). */
+    val backdrop: Color? = null,
+    val barAlpha: Float = 1f,
+) {
+    val surfaceSolid: Color get() = solid ?: surfaceAlt
+
+    /** Fundo das telas: a cor do tema ou, com transparência, o tom do alto descendo até ela. */
+    fun DrawScope.drawBackdrop() {
+        drawRect(background)
+        backdrop?.let { drawRect(Brush.verticalGradient(0f to it, 0.7f to background)) }
+    }
+}
+
+/** Paleta do Vytra UI. No preto puro (OLED) não há tom de fundo para aparecer: os cartões ficam sólidos. */
+fun vytraPalette(dark: Boolean, black: Boolean, glass: Glass): Palette {
+    val base = if (dark) Palette(
+        accent = Color(0xFF8BBCEA), text = Color(0xFFF1F5F9), textSecondary = Color(0xFFAEB9CB), textTertiary = Color(0xFF8A96AB),
+        divider = Color(0xFF2A3344), surfaceAlt = Color(0xFF1A1F29), background = Color(0xFF10141C),
+    ) else Palette(
+        accent = Color(0xFF2A6399), text = Color(0xFF10141C), textSecondary = Color(0xFF465163), textTertiary = Color(0xFF657186),
+        divider = Color(0xFFCBD5E1), surfaceAlt = Color(0xFFE2E9F1), background = Color(0xFFEEF2F7),
+    )
+    if (dark && black) return base.copy(background = Color.Black, surfaceAlt = Color(0xFF11151C), divider = Color(0xFF222A37))
+    if (glass == Glass.OFF) return base
+    val strong = glass == Glass.STRONG
+    return base.copy(
+        solid = base.surfaceAlt,
+        surfaceAlt = if (dark) Color(0xFF9CC3EA).copy(alpha = if (strong) 0.12f else 0.08f) else Color.White.copy(alpha = if (strong) 0.45f else 0.6f),
+        backdrop = if (dark) (if (strong) Color(0xFF1C2A40) else Color(0xFF182233)) else (if (strong) Color(0xFFCFE0F1) else Color(0xFFDCE8F4)),
+        barAlpha = if (strong) 0.82f else 0.92f,
+    )
+}
 
 private val LightPalette = Palette(
     accent = Color(0xFFA4502F),
@@ -79,18 +115,18 @@ private fun scheme(p: Palette, dark: Boolean, onAccentOverride: Color? = null): 
     val onAccent = onAccentOverride ?: if (dark) Color(0xFF161616) else Color.White
     return base.copy(
         primary = p.accent, onPrimary = onAccent,
-        primaryContainer = p.surfaceAlt, onPrimaryContainer = p.text,
+        primaryContainer = p.surfaceSolid, onPrimaryContainer = p.text,
         secondary = p.textSecondary, onSecondary = p.background,
-        secondaryContainer = p.surfaceAlt, onSecondaryContainer = p.text,
+        secondaryContainer = p.surfaceSolid, onSecondaryContainer = p.text,
         tertiary = p.textSecondary, onTertiary = p.background,
-        tertiaryContainer = p.surfaceAlt, onTertiaryContainer = p.text,
+        tertiaryContainer = p.surfaceSolid, onTertiaryContainer = p.text,
         background = p.background, onBackground = p.text,
         surface = p.background, onSurface = p.text,
-        surfaceVariant = p.surfaceAlt, onSurfaceVariant = p.textSecondary,
+        surfaceVariant = p.surfaceSolid, onSurfaceVariant = p.textSecondary,
         surfaceTint = p.background,
         surfaceDim = p.background, surfaceBright = p.background,
         surfaceContainerLowest = p.background, surfaceContainerLow = p.background,
-        surfaceContainer = p.background, surfaceContainerHigh = p.surfaceAlt, surfaceContainerHighest = p.surfaceAlt,
+        surfaceContainer = p.background, surfaceContainerHigh = p.surfaceSolid, surfaceContainerHighest = p.surfaceSolid,
         inverseSurface = p.text, inverseOnSurface = p.background, inversePrimary = p.accent,
         outline = p.textTertiary, outlineVariant = p.divider,
         error = if (dark) Color(0xFFE08A7E) else Color(0xFFA33B2E),
@@ -143,7 +179,10 @@ fun buildPalette(
     oled: Boolean,
     plus: Boolean = false,
     bleed: Boolean = false,
+    glass: Glass = Glass.OFF,
 ): Palette {
+    val dynamic = materialYou && android.os.Build.VERSION.SDK_INT >= 31
+    if (accent == Accent.VYTRA && !dynamic && !plus) return vytraPalette(dark, oled, glass)
     var p = if (materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
         fromDynamic(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
     } else {
@@ -185,14 +224,16 @@ fun ListaAnimesTheme(
     highContrast: Boolean = false,
     colorblind: Boolean = false,
     bold: Boolean = false,
+    glass: Glass = Glass.OFF,
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
     val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
     val plus = mode == ThemeMode.OLED_PLUS
-    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind) {
-        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { b ->
+    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, glass) {
+        // Alto contraste: sem transparência.
+        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed, if (highContrast) Glass.OFF else glass).let { b ->
             // Alto contraste: textos de apoio quase na cor do texto e divisórias bem visíveis.
             if (!highContrast) b.copy(colorblind = colorblind) else b.copy(
                 text = if (dark) Color.White else Color.Black,

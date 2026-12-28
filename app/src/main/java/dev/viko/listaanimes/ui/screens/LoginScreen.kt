@@ -91,7 +91,7 @@ fun LoginScreen() {
             Button(
                 onClick = { startLogin(ctx, c) },
                 enabled = c.auth.hasClientId,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
                 modifier = Modifier.fillMaxWidth().height(54.dp).enterAnimation(2),
             ) { Text(t("Entrar com AniList"), style = MaterialTheme.typography.titleMedium) }
@@ -113,7 +113,7 @@ fun LoginScreen() {
             saved.forEach { a ->
                 Spacer(Modifier.height(10.dp))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)
                         .clickable { c.auth.switchTo(a, null, null, null); scope.launch { runCatching { c.lists.fullSync() } } }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,7 +129,7 @@ fun LoginScreen() {
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text(t("Visitante (debug)")) },
-                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp))
                     TextButton(enabled = name.isNotBlank(), onClick = { c.auth.enterGuest(name) }) { Text(t("Abrir")) }
                 }
             }

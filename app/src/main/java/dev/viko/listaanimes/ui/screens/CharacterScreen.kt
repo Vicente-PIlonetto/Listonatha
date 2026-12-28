@@ -152,7 +152,7 @@ fun CharacterScreen(nav: Nav, id: Int) {
                     )
                 }
                 Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-                    if (ch == null) Box(Modifier.size(120.dp, 170.dp).clip(RoundedCornerShape(12.dp)).shimmer())
+                    if (ch == null) Box(Modifier.size(120.dp, 170.dp).clip(RoundedCornerShape(8.dp)).shimmer())
                     else CharacterPhoto(ch.id, ch.image, ch.name)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f).enterAnimation(1)) {
@@ -182,19 +182,19 @@ fun CharacterScreen(nav: Nav, id: Int) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 facts.forEach { (k, v) ->
-                    Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(k, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                         Text(v, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 shikai?.let { (value, _) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Column(Modifier.clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text("Shikai", style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
                             Text(value, style = MaterialTheme.typography.bodyMedium)
                         }
                         Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick = {
+                            Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).pressable(onClick = {
                                 flipped = !flipped
                                 if (flipped) eggScope.launch { eggC.settings.foundEgg(dev.viko.listaanimes.domain.Egg.SAKANADE) }
                             }),
@@ -293,7 +293,7 @@ private fun DescriptionBlock(text: String) {
 private fun LinkChip(text: String, icon: ImageVector, onClick: () -> Unit) {
     val p = AppTheme.palette
     Row(
-        Modifier.clip(RoundedCornerShape(12.dp)).background(p.accent.copy(alpha = 0.15f)).pressable(onClick = onClick)
+        Modifier.clip(RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.15f)).pressable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -328,7 +328,7 @@ private fun CharacterPhoto(id: Int, image: String?, name: String) {
     val eggC = dev.viko.listaanimes.ui.nav.LocalContainer.current
     val egg = remember(id) { id == EGG_CHARACTER && runCatching { ctx.assets.list("secret")?.contains(EGG_ASSET.substringAfter('/')) == true }.getOrDefault(false) }
     var pressed by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     androidx.compose.animation.Crossfade(
         targetState = egg && pressed, animationSpec = androidx.compose.animation.core.tween(200), label = "foto",
         modifier = Modifier.size(120.dp, 170.dp).clip(shape).background(p.surfaceAlt)

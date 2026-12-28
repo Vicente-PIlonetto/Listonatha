@@ -279,7 +279,7 @@ private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boo
     val col = dev.viko.listaanimes.ui.theme.statusColor(st)
     val bg by androidx.compose.animation.animateColorAsState(if (selected) col.copy(alpha = 0.2f) else p.surfaceAlt, label = "tabbg")
     Row(
-        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(bg)
+        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(bg)
             .pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -302,7 +302,7 @@ private fun StalledCard(
     val p = AppTheme.palette
     val s = LocalSettings.current
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt)) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Parados há mais de um mês"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text("${rows.size}", style = dev.viko.listaanimes.ui.theme.Mono.style(13), color = p.textSecondary)

@@ -70,6 +70,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -322,7 +323,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
         // As abas reservam o espaço dela com um padding fixo (veja screen()).
         // Na horizontal, os botões do Android e o recorte da câmera ficam na lateral: nada da tela vai para baixo deles.
         Box(
-            Modifier.fillMaxSize().background(p.background).windowInsetsPadding(
+            Modifier.fillMaxSize().drawBehind { with(p) { drawBackdrop() } }.windowInsetsPadding(
                 WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
             ),
         ) {
@@ -379,7 +380,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 ) {
                     Column {
                         ThinDivider()
-                        NavigationBar(containerColor = p.background, tonalElevation = 0.dp) {
+                        NavigationBar(containerColor = p.background.copy(alpha = p.barAlpha), tonalElevation = 0.dp) {
                             tabs.forEach { t ->
                                 val selected = route == t.route
                                 NavigationBarItem(
@@ -437,7 +438,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 text = { Text(t("Aqui as notas aparecem em {0}. Quer usar o mesmo sistema do AniList? As notas não mudam, só o jeito de mostrar.", settingsNow.primaryScore.label)) },
                 confirmButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.setPrimaryScore(offer) } }) { Text(t("Usar {0}", offer.label)) } },
                 dismissButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.keepMyScore() } }) { Text(t("Manter como está")) } },
-                containerColor = p.background, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                containerColor = p.background, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             )
         }
         rateAfter?.let { m ->
@@ -687,7 +688,7 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
         if (o != null) last = o
         val shown = last ?: return@AnimatedVisibility
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(start = 16.dp, end = 4.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text(shown.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))

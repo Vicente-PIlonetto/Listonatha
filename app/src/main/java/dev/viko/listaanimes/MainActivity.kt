@@ -114,8 +114,15 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
-            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme) {
-                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
+            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, settings.highContrast) {
+                val black = settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS
+                val vytra = settings.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !settings.materialYou && !(dark && black)
+                val bg = if (vytra) when {
+                    // Com transparência, as barras do sistema deixam ver o tom do fundo.
+                    settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
+                    dark -> 0xFF10141C.toInt()
+                    else -> 0xFFEEF2F7.toInt()
+                } else if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
                 val style = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
@@ -126,7 +133,7 @@ class MainActivity : ComponentActivity() {
             dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
             ListaAnimesTheme(
                 theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
-                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText,
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, glass = settings.vytraGlass,
             ) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {

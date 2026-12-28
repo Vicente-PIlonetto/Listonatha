@@ -96,7 +96,7 @@ fun TranslateChip(original: String, onText: (String) -> Unit, modifier: Modifier
     var state by remember(original) { mutableStateOf(0) } // 0 original, 1 traduzindo, 2 traduzido, 3 erro
     var cached by remember(original) { mutableStateOf<String?>(null) }
     Row(
-        modifier.clip(RoundedCornerShape(10.dp)).background(p.accent.copy(alpha = 0.14f))
+        modifier.clip(RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.14f))
             .pressable(onClick = {
                 when (state) {
                     1 -> {}
