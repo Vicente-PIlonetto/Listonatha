@@ -179,7 +179,7 @@ fun EntryEditorSheet(
                 if (!isNew) TextButton(onClick = { confirmRemove = true }) { Text(t("Remover da lista"), color = p.textSecondary) }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    onClick = { onSave(e, special) },
+                    onClick = { onSave(e, special) }, modifier = Modifier.buttonGlow(),
                     shape = RoundedCornerShape(4.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = p.text, contentColor = p.background),
                 ) { Text(t("Salvar")) }
@@ -296,7 +296,7 @@ fun CustomListsPicker(
     Spacer(Modifier.height(18.dp))
     Text(t("Listas personalizadas"), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
     Spacer(Modifier.height(8.dp))
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
             .background(if (shown.isEmpty()) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.10f))
@@ -305,7 +305,7 @@ fun CustomListsPicker(
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.layout.Box(
-            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(p.accent.copy(alpha = 0.16f)),
+            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(p.accent.copy(alpha = 0.16f)),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.accent) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -418,7 +418,7 @@ private fun CustomListsSheet(
             if (creating) Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     newName, { newName = it.take(50); error = null }, singleLine = true, placeholder = { Text(t("Nome da lista")) },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp)) }
                 if (media != null) androidx.compose.foundation.layout.Row(
@@ -457,8 +457,8 @@ private fun CustomListsSheet(
             }
             androidx.compose.material3.Button(
                 onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp).buttonGlow(),
+                shape = themeShape(),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent),
             ) { Text(t("Pronto")) }
         }

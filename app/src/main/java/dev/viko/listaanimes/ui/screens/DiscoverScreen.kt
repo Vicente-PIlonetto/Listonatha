@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun DiscoverScreen(nav: Nav) {
             dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { hentai }))
             Spacer(Modifier.width(12.dp))
             if (pager.currentPage < 2) Row(
-                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(p.surfaceAlt)
+                Modifier.weight(1f).height(38.dp).panel(6.dp)
                     .clickable { nav.search(kind) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -167,7 +168,7 @@ private fun DiscoverPage(nav: Nav, pageKind: MediaKind) {
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = loading && sections != null, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 val trending = sections?.firstOrNull { it.key == "trending" }?.items.orEmpty()
-                if (trending.isNotEmpty()) item(key = "hero") { Box(Modifier.enterAnimation(0, distance = 40.dp)) { HeroCarousel(trending.take(8), kind) { m, k -> nav.detail(m.id, k) } } }
+                if (trending.isNotEmpty() && !s.minimal) item(key = "hero") { Box(Modifier.enterAnimation(0, distance = 40.dp)) { HeroCarousel(trending.take(8), kind) { m, k -> nav.detail(m.id, k) } } }
                 if (sections == null) item {
                     Column {
                         dev.viko.listaanimes.ui.components.SkeletonBox(null, 220.dp, Modifier.padding(20.dp), radius = 20.dp)
@@ -193,7 +194,7 @@ private fun DiscoverPage(nav: Nav, pageKind: MediaKind) {
                 val list = sections
                 if (list == null && !loading) item { EmptyState(LOAD_ERROR) }
                 list.orEmpty().forEachIndexed { si, sec ->
-                    if (sec.items.isEmpty() || sec.key == "trending") return@forEachIndexed
+                    if (sec.items.isEmpty() || (sec.key == "trending" && !s.minimal)) return@forEachIndexed
                     item(key = "sec-${sec.key}") {
                         Column(Modifier.enterAnimation(si)) {
                         SectionHeader(sec.title, action = t("ver tudo"), onAction = { seeAll(nav, sec, kind, country, formats) })
@@ -252,7 +253,7 @@ private fun HeroCarousel(items: List<dev.viko.listaanimes.domain.Media>, kind: M
                         val f = 1f - (kotlin.math.abs(off).coerceIn(0f, 1f) * 0.08f)
                         scaleX = f; scaleY = f
                     }
-                    .clip(RoundedCornerShape(20.dp)).background(tint.copy(alpha = 0.3f))
+                    .clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = 0.3f))
                     .pressable(onClick = { onClick(m, k) }),
             ) {
                 coil3.compose.AsyncImage(
@@ -376,6 +377,7 @@ private fun HentaiPage(nav: Nav) {
     val kind by vm.kind.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val p = AppTheme.palette
+    val minimal = LocalSettings.current.minimal
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val nearEnd by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= grid.layoutInfo.totalItemsCount - 6 } == true } }
     androidx.compose.runtime.LaunchedEffect(nearEnd) { if (nearEnd && items.isNotEmpty() && q.isNotBlank()) vm.more() }
@@ -393,7 +395,7 @@ private fun HentaiPage(nav: Nav) {
                 androidx.compose.material3.IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, t("Buscar hentai")) }
             } else {
                 Row(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(horizontal = 12.dp),
+                    Modifier.weight(1f).height(40.dp).panel(8.dp).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = p.textSecondary, modifier = Modifier.size(18.dp))
@@ -415,7 +417,7 @@ private fun HentaiPage(nav: Nav) {
             dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = sectionsLoading && sections != null, onRefresh = { vm.loadSections() }, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     val trending = sections?.firstOrNull { it.key == "trending" }?.items.orEmpty()
-                    if (trending.isNotEmpty()) item(key = "hero") { Box(Modifier.enterAnimation(0, distance = 40.dp)) { HeroCarousel(trending.take(8), kind, "hentai") { m, k -> nav.detail(m.id, k) } } }
+                    if (trending.isNotEmpty() && !minimal) item(key = "hero") { Box(Modifier.enterAnimation(0, distance = 40.dp)) { HeroCarousel(trending.take(8), kind, "hentai") { m, k -> nav.detail(m.id, k) } } }
                     if (sections == null) item {
                         Column {
                             dev.viko.listaanimes.ui.components.SkeletonBox(null, 220.dp, Modifier.padding(20.dp), radius = 20.dp)
@@ -426,7 +428,7 @@ private fun HentaiPage(nav: Nav) {
                         }
                     }
                     sections.orEmpty().forEachIndexed { si, sec ->
-                        if (sec.items.isEmpty() || sec.key == "trending") return@forEachIndexed
+                        if (sec.items.isEmpty() || (sec.key == "trending" && !minimal)) return@forEachIndexed
                         item(key = "hsec-${kind.name}-${sec.key}") {
                             Column(Modifier.enterAnimation(si)) {
                                 SectionHeader(sec.title, action = t("ver tudo"), onAction = { nav.browse("h-${sec.key}", kind) })

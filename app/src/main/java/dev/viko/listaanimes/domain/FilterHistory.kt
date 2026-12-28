@@ -13,8 +13,9 @@ object FilterHistory {
         if (f.activeCount == 0) list else (listOf(f) + list.filter { it != f }).take(MAX)
 
     /** "Action + Romance · TV · Popularidade". */
-    fun label(f: SearchFilters, sortLabel: (SearchSort) -> String = { it.label }, hiddenLabel: String? = null): String = listOfNotNull(
+    fun label(f: SearchFilters, sortLabel: (SearchSort) -> String = { it.label }, hiddenLabel: String? = null, excludedLabel: (String) -> String = { "-$it" }): String = listOfNotNull(
         (f.genres.sorted() + f.tags.sorted()).takeIf { it.isNotEmpty() }?.joinToString(" + "),
+        (f.excludedGenres.sorted() + f.excludedTags.sorted()).takeIf { it.isNotEmpty() }?.joinToString(", ")?.let(excludedLabel),
         f.formats.sorted().takeIf { it.isNotEmpty() }?.joinToString(", "),
         f.sort.takeIf { it != SearchSort.RELEVANCE }?.let(sortLabel),
         hiddenLabel?.takeIf { f.hideOnList },

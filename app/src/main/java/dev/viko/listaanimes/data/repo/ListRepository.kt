@@ -97,6 +97,7 @@ class ListRepository(
         settings.setViewerId(viewer.id)
         flushGuard.markVerified(auth?.token())
         flush()
+        settings.setAccountScore(dev.viko.listaanimes.domain.score.ScoreSystem.fromAniList(viewer.mediaListOptions?.scoreFormat?.rawValue))
         val s = settings.current()
         if (s.titleLanguageFromAccount) {
             settings.setTitleLanguage(TitleLanguage.fromAniList(viewer.options?.titleLanguage?.rawValue), fromAccount = true)
@@ -344,6 +345,11 @@ class ListRepository(
         val after = ProgressRules.applyStatus(base, media, status, today(), now())
         saveKeepingSpecial(after)
         if (offer) offerUndo(before, sp, after)
+    }
+
+    /** Marca ou desmarca uma obra como privada, sem mexer no resto. */
+    suspend fun setPrivate(mediaId: Int, on: Boolean) {
+        db.entries().get(mediaId)?.takeIf { it.isPrivate != on }?.let { saveKeepingSpecial(it.copy(isPrivate = on)) }
     }
 
     /** Marca (ou desmarca) como privadas no AniList todas as entradas 18+ da conta. Devolve quantas mudaram. */

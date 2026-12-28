@@ -44,6 +44,8 @@ fun MediaCore.toMedia(): Media = Media(
     startYear = startDate?.year,
     startDate = startDate?.year?.let { y -> y * 10000 + (startDate.month ?: 0) * 100 + (startDate.day ?: 0) },
     isAdult = isAdult == true,
+    tags = tags.orEmpty().filterNotNull()
+        .filter { (it.rank ?: 0) >= dev.viko.listaanimes.domain.TAG_MIN_RANK && it.isMediaSpoiler != true && it.isGeneralSpoiler != true }.map { it.name },
 )
 
 fun EntryFields.toEntry(kind: MediaKind): ListEntry = ListEntry(

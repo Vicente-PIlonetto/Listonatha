@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,8 @@ fun QuickStatusSheet(
     onOpen: () -> Unit,
     onScore: (() -> Unit)? = null,
     progress: Int? = null,
+    isPrivate: Boolean = false,
+    onPrivate: ((Boolean) -> Unit)? = null,
 ) {
     val s = LocalSettings.current
     val p = AppTheme.palette
@@ -95,6 +99,10 @@ fun QuickStatusSheet(
             }
             ThinDivider(Modifier.padding(vertical = 6.dp))
             if (current != null && onScore != null) Option(Icons.Outlined.StarOutline, t("Dar nota"), p.accent, false, onClick = onScore)
+            if (current != null && onPrivate != null) Option(
+                if (isPrivate) Icons.Outlined.Lock else Icons.Outlined.LockOpen, if (isPrivate) t("Privado: só você vê") else t("Marcar como privado"),
+                if (isPrivate) p.accent else p.textSecondary, isPrivate,
+            ) { onPrivate(!isPrivate) }
             Option(Icons.AutoMirrored.Outlined.OpenInNew, t("Abrir"), p.textSecondary, false, onClick = onOpen)
             if (current != null) Option(Icons.Outlined.Delete, t("Remover da lista"), p.textSecondary, false, onClick = onRemove)
         }

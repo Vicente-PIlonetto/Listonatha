@@ -1,8 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +48,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
@@ -85,9 +83,13 @@ import dev.viko.listaanimes.ui.components.ListCoverImage
 import dev.viko.listaanimes.ui.components.ListCoverPicker
 import dev.viko.listaanimes.ui.components.LocalSettings
 import dev.viko.listaanimes.ui.components.MarkdownView
+import dev.viko.listaanimes.ui.components.ScoreSize
+import dev.viko.listaanimes.ui.components.ScoreView
 import dev.viko.listaanimes.ui.components.SectionHeader
 import dev.viko.listaanimes.ui.components.TopBar
+import dev.viko.listaanimes.ui.components.dragToReorder
 import dev.viko.listaanimes.ui.components.pressable
+import dev.viko.listaanimes.ui.components.rememberDragListState
 import dev.viko.listaanimes.ui.nav.LocalContainer
 import dev.viko.listaanimes.ui.nav.Nav
 import dev.viko.listaanimes.ui.theme.AppTheme
@@ -103,6 +105,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
     val scope = rememberCoroutineScope()
     val curation by c.curation.curation.collectAsStateWithLifecycle(null)
     val completed by c.curation.completedIds.collectAsStateWithLifecycle(emptySet())
+    val scores by c.curation.scores.collectAsStateWithLifecycle(emptyMap())
     val cur = curation ?: return
     val list = cur.list(id)
     if (list == null) {
@@ -114,6 +117,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         return
     }
     var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
     var coverPicker by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -125,6 +129,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         TopBar(list.title, onBack = { if (editing) editing = false else nav.back() }, actions = {
             if (editing) IconButton(onClick = { editing = false }) { Icon(Icons.Outlined.Check, t("Concluir")) }
             else {
+                IconButton(onClick = { adding = true }) { Icon(Icons.Outlined.Add, t("Adicionar obras")) }
                 if (list.items.isNotEmpty()) LayoutToggle(list.grid) { change { it.copy(grid = !it.grid) } }
                 IconButton(onClick = { editing = true }, enabled = list.items.isNotEmpty()) { Icon(Icons.Outlined.Edit, t("Reordenar e editar notas")) }
                 Box {
@@ -141,22 +146,32 @@ fun CuratedListScreen(nav: Nav, id: String) {
         var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
         val noted = list.items.filter { it.note.isNotBlank() }
         if (noted.isEmpty() && tab == 1) tab = 0
+        // Lista misturada: dá para ver só um tipo. A posição no ranking continua a da lista inteira.
+        val groups = remember(list.items) { CurationRules.groups(list) }
+        var only by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<dev.viko.listaanimes.domain.TitleGroup?>(null) }
+        if (only != null && only !in groups) only = null
+        val shown = remember(list.items, only) { list.items.withIndex().filter { (_, v) -> only == null || CurationRules.groupOf(v.kind, v.isAdult) == only } }
         val header: @Composable () -> Unit = {
             CuratedHeader(list, CurationRules.progress(list, completed))
             if (noted.isNotEmpty() && !editing) CuratedTabs(tab, listOf(t("Obras"), t("Notas ({0})", noted.size))) { tab = it }
+            if (groups.size > 1 && !editing && tab == 0) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dev.viko.listaanimes.ui.components.Pill(t("Tudo"), only == null, { only = null })
+                groups.forEach { g -> dev.viko.listaanimes.ui.components.Pill(groupLabel(g), only == g, { only = g }) }
+            }
         }
         when {
             tab == 1 && !editing -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item(key = "header") { header() }
                 itemsIndexed(noted, key = { _, it -> it.mediaId }) { _, it ->
-                    ItemRow(it, CurationRules.rank(list, list.items.indexOf(it)), it.mediaId in completed, Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
+                    ItemRow(it, CurationRules.rank(list, list.items.indexOf(it)), it.mediaId in completed, scores[it.mediaId], Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
                 }
             }
             list.items.isEmpty() -> Column(Modifier.fillMaxSize()) {
                 header()
-                EmptyState(t("Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\"."))
+                EmptyState(t("Esta lista ainda não tem obras."))
+                TextButton(onClick = { adding = true }, Modifier.align(Alignment.CenterHorizontally)) { Text(t("Adicionar obras")) }
             }
-            editing -> EditableItems(list, header, onCommit = { items -> change { it.copy(items = items) } }, onNote = { noteFor = it }, onRemove = { m -> change { CurationRules.remove(it, m) } })
+            editing -> EditableItems(list, scores, header, onCommit = { items -> change { it.copy(items = items) } }, onNote = { noteFor = it }, onRemove = { m -> change { CurationRules.remove(it, m) } })
             list.grid -> {
                 // Grade de pôsteres, quatro por linha (cinco em telas largas), só as capas; o número do ranking
                 // fica num selo embaixo de cada capa e a obra concluída ganha um visto.
@@ -168,7 +183,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) { header() }
-                    itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
+                    itemsIndexed(shown, key = { _, v -> v.value.mediaId }) { _, (i, it) ->
                         Column(Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.border(1.dp, p.divider, RoundedCornerShape(6.dp))) {
                                 Cover(it.cover, cell, placeholder = it.coverColor, adult = it.isAdult)
@@ -177,11 +192,14 @@ fun CuratedListScreen(nav: Nav, id: String) {
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(p.accent).padding(2.dp),
                                 )
                             }
-                            CurationRules.rank(list, i)?.let { n ->
-                                Text(
-                                    "$n", style = Mono.style(11, FontWeight.SemiBold), color = p.textSecondary,
-                                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt).padding(horizontal = 7.dp, vertical = 1.dp),
-                                )
+                            val rank = CurationRules.rank(list, i)
+                            val score = scores[it.mediaId]
+                            if (rank != null || score != null) Row(
+                                Modifier.width(cell).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = if (rank != null && score != null) Arrangement.SpaceBetween else Arrangement.Center,
+                            ) {
+                                if (rank != null) Text("$rank", style = Mono.style(12, FontWeight.SemiBold), color = p.textTertiary)
+                                if (score != null) ScoreView(score.first, score.second, s.primaryScore, null, ScoreSize.Small)
                             }
                         }
                     }
@@ -189,13 +207,18 @@ fun CuratedListScreen(nav: Nav, id: String) {
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item(key = "header") { header() }
-                itemsIndexed(list.items, key = { _, it -> it.mediaId }) { i, it ->
-                    ItemRow(it, CurationRules.rank(list, i), it.mediaId in completed, Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
+                itemsIndexed(shown, key = { _, v -> v.value.mediaId }) { _, (i, it) ->
+                    ItemRow(it, CurationRules.rank(list, i), it.mediaId in completed, scores[it.mediaId], Modifier.animateItem().pressable(onClick = { nav.detail(it.mediaId) }, scaleTo = 0.98f))
                 }
             }
         }
     }
 
+    if (adding) CuratedAddPanel(
+        list.items.mapTo(HashSet()) { it.mediaId },
+        onToggle = { m -> change { l -> if (l.items.any { it.mediaId == m.id }) CurationRules.remove(l, m.id) else CurationRules.add(l, CurationRules.snapshot(m)) } },
+        onDismiss = { adding = false },
+    )
     if (details) ListDetailsDialog(list.title, list.description, list.ranked, onDismiss = { details = false }) { title, desc, ranked ->
         change { CurationRules.edit(it, title, desc, ranked) }
     }
@@ -212,7 +235,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         text = { Text(t("A lista e as notas saem do aparelho. As obras continuam na sua lista do AniList.")) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; scope.launch { c.curation.delete(id); nav.back() } }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Cancelar")) } },
-        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        containerColor = p.background, shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -242,7 +265,7 @@ private fun CuratedHeader(list: CuratedList, progress: Pair<Int, Int>) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (list.ranked) Text(
                     t("Ranking"), style = MaterialTheme.typography.labelMedium, color = p.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.surfaceAlt).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.panel(6.dp).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 Spacer(Modifier.weight(1f))
                 // Quanto da lista você já concluiu, como o "visto" das listas de filmes.
@@ -286,7 +309,7 @@ private fun RankBadge(n: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ItemRow(item: CuratedItem, rank: Int?, done: Boolean, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, leading: (@Composable () -> Unit)? = null) {
+private fun ItemRow(item: CuratedItem, rank: Int?, done: Boolean, score: Pair<Int, Int?>?, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, leading: (@Composable () -> Unit)? = null) {
     val p = AppTheme.palette
     val s = LocalSettings.current
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +327,10 @@ private fun ItemRow(item: CuratedItem, rank: Int?, done: Boolean, modifier: Modi
                 item.note, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = p.textSecondary,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            // Com os botões de edição à direita, a nota fica embaixo do título para ele não espremer.
+            if (score != null && trailing != null) Box(Modifier.padding(top = 4.dp)) { ScoreView(score.first, score.second, s.primaryScore, null, ScoreSize.Small) }
         }
+        if (score != null && trailing == null) Box(Modifier.padding(start = 12.dp)) { ScoreView(score.first, score.second, s.primaryScore, null, ScoreSize.Small) }
         trailing?.invoke()
     }
 }
@@ -315,58 +341,35 @@ private fun ItemRow(item: CuratedItem, rank: Int?, done: Boolean, modifier: Modi
  */
 @Composable
 private fun EditableItems(
-    list: CuratedList, header: @Composable () -> Unit,
+    list: CuratedList, scores: Map<Int, Pair<Int, Int?>>, header: @Composable () -> Unit,
     onCommit: (List<CuratedItem>) -> Unit, onNote: (CuratedItem) -> Unit, onRemove: (Int) -> Unit,
 ) {
     val p = AppTheme.palette
     val state = rememberLazyListState()
-    var items by remember(list.items) { mutableStateOf(list.items) }
-    var dragging by remember { mutableStateOf<Int?>(null) }
-    var offset by remember { mutableFloatStateOf(0f) }
+    var items by remember { mutableStateOf(list.items) }
     fun moveTo(from: Int, to: Int) {
         if (from !in items.indices || to !in items.indices) return
         items = items.toMutableList().apply { add(to, removeAt(from)) }
     }
-    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    val drag = rememberDragListState(state, firstItem = 1, onMove = ::moveTo)
+    // Obra tirada ou nota escrita: vale a lista gravada, menos com uma linha na mão.
+    LaunchedEffect(list.items) { if (drag.dragging == null) items = list.items }
+    LazyColumn(state = state, modifier = Modifier.fillMaxSize().dragToReorder(drag, handle = 56.dp, onMove = ::moveTo, onDrop = { onCommit(items) }), contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "header") { header() }
         itemsIndexed(items, key = { _, it -> it.mediaId }) { i, item ->
-            val isDragged = dragging == item.mediaId
+            val isDragged = drag.dragging == item.mediaId
             ItemRow(
-                item, if (list.ranked) i + 1 else null, done = false,
+                item, if (list.ranked) i + 1 else null, done = false, score = scores[item.mediaId],
                 modifier = Modifier
-                    .then(if (isDragged) Modifier.zIndex(1f).graphicsLayer { translationY = offset; shadowElevation = 12f } else Modifier.animateItem())
-                    .background(if (isDragged) p.surfaceAlt else p.background)
+                    .then(if (isDragged) Modifier.zIndex(1f).graphicsLayer { translationY = drag.offset(item.mediaId); shadowElevation = 12f } else Modifier.animateItem())
+                    .background(if (isDragged) p.surfaceSolid else if (p.backdrop != null) androidx.compose.ui.graphics.Color.Transparent else p.background)
                     .semantics {
                         customActions = listOfNotNull(
                             if (i > 0) CustomAccessibilityAction(t("Mover para cima")) { moveTo(i, i - 1); onCommit(items); true } else null,
                             if (i < items.lastIndex) CustomAccessibilityAction(t("Mover para baixo")) { moveTo(i, i + 1); onCommit(items); true } else null,
                         )
                     },
-                leading = {
-                    Icon(
-                        Icons.Outlined.DragHandle, t("Arrastar para reordenar"), tint = p.textTertiary,
-                        modifier = Modifier.size(40.dp).padding(8.dp).pointerInput(item.mediaId) {
-                            detectDragGestures(
-                                onDragStart = { dragging = item.mediaId; offset = 0f },
-                                onDragEnd = { dragging = null; offset = 0f; onCommit(items) },
-                                onDragCancel = { dragging = null; offset = 0f; items = list.items },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    offset += amount.y
-                                    val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.mediaId } ?: return@detectDragGestures
-                                    val center = info.offset + offset + info.size / 2f
-                                    // Passou do meio da vizinha: troca de lugar e compensa o deslocamento.
-                                    val target = state.layoutInfo.visibleItemsInfo.firstOrNull {
-                                        it.key is Int && it.key != item.mediaId && center > it.offset && center < it.offset + it.size
-                                    } ?: return@detectDragGestures
-                                    val from = items.indexOfFirst { it.mediaId == item.mediaId }
-                                    val to = items.indexOfFirst { it.mediaId == target.key }
-                                    if (from >= 0 && to >= 0) { moveTo(from, to); offset += info.offset - target.offset }
-                                },
-                            )
-                        },
-                    )
-                },
+                leading = { Icon(Icons.Outlined.DragHandle, t("Arrastar para reordenar"), tint = p.textTertiary, modifier = Modifier.size(40.dp).padding(8.dp)) },
                 trailing = {
                     IconButton(onClick = { onNote(item) }) { Icon(Icons.Outlined.EditNote, t("Nota")) }
                     IconButton(onClick = { onRemove(item.mediaId) }) { Icon(Icons.Outlined.Close, t("Tirar da lista")) }
@@ -404,7 +407,7 @@ fun ListDetailsDialog(title: String, description: String, ranked: Boolean, new: 
         },
         confirmButton = { TextButton(onClick = { onSave(t1, d1, r1); onDismiss() }, enabled = t1.isNotBlank()) { Text(if (new) t("Criar") else t("Salvar")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        containerColor = p.background, shape = RoundedCornerShape(8.dp),
     )
 }
 
@@ -422,6 +425,6 @@ private fun NoteDialog(title: String, note: String, onDismiss: () -> Unit, onSav
         },
         confirmButton = { TextButton(onClick = { onSave(n); onDismiss() }) { Text(t("Salvar")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-        containerColor = AppTheme.palette.background, shape = RoundedCornerShape(12.dp),
+        containerColor = AppTheme.palette.background, shape = RoundedCornerShape(8.dp),
     )
 }

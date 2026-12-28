@@ -224,3 +224,24 @@ query AchievementStats($id: Int!) {
     }
   }
 }
+
+# O AniList só devolve mensagens com o destinatário exato (userId): as dos dois lados vêm em separado, e as que
+# mandei para todo mundo não dá para pedir.
+query Conversation($page: Int!, $me: Int!, $other: Int!) {
+  received: Page(page: $page, perPage: 25) {
+    pageInfo { hasNextPage }
+    activities(type: MESSAGE, userId: $me, messengerId: $other, sort: [ID_DESC]) { ...ActivityFields ... on MessageActivity { replies { ...ReplyFields } } }
+  }
+  sent: Page(page: $page, perPage: 25) {
+    pageInfo { hasNextPage }
+    activities(type: MESSAGE, userId: $other, messengerId: $me, sort: [ID_DESC]) { ...ActivityFields ... on MessageActivity { replies { ...ReplyFields } } }
+  }
+}
+
+query Inbox($me: Int!) {
+  Page(page: 1, perPage: 50) { activities(type: MESSAGE, userId: $me, sort: [ID_DESC]) { ...ActivityFields } }
+}
+
+mutation SendMessage($to: Int!, $text: String!) {
+  SaveMessageActivity(recipientId: $to, message: $text, private: true) { ...ActivityFields }
+}

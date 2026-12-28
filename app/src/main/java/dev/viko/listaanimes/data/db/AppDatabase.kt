@@ -14,7 +14,7 @@ import dev.viko.listaanimes.domain.Media
         ReviewEntity::class, AiringEntity::class, CacheBlob::class, NotifiedEpisode::class,
         AccountStash::class, ProgressEvent::class, ListActivityEntity::class, ActivitySyncState::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "lista-animes.db").addMigrations(*MIGRATIONS).build()
 
         /** v2: coluna isAdult (obras 18+). */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -66,6 +66,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v7: tags da obra (filtro da lista e Estatísticas). Vazias até a próxima sincronização. */
+        val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `media` ADD COLUMN `tags` TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         /** v4: histórico de atividades de lista do AniList, por conta (Annual Recap e histórico de episódios). */
         val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -74,5 +81,8 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `activity_sync` (`accountId` INTEGER NOT NULL, `oldestAt` INTEGER, `newestAt` INTEGER, `reachedEnd` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`accountId`))")
             }
         }
+
+        /** Todas, em ordem: quem pulou versões passa por cada uma. */
+        val MIGRATIONS get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }

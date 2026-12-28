@@ -2,6 +2,7 @@ package dev.viko.listaanimes.data.repo
 
 import dev.viko.listaanimes.data.settings.SettingsRepository
 import dev.viko.listaanimes.domain.Achievement
+import dev.viko.listaanimes.domain.AchievementId
 import dev.viko.listaanimes.domain.AchievementInput
 import dev.viko.listaanimes.domain.Achievements
 import dev.viko.listaanimes.domain.Egg
@@ -24,12 +25,16 @@ class AchievementWatcher(
     private val _unlocked = MutableSharedFlow<List<Achievement>>(extraBufferCapacity = 8)
     val unlocked: SharedFlow<List<Achievement>> = _unlocked
     private var remote: AchievementInput? = null
+    /** De quem são os números de [remote]. */
+    private var account: Int? = null
     private val lock = Mutex()
 
     /** Baixa os números públicos da conta (depois de sincronizar) e verifica. */
     suspend fun refresh() {
         val id = settings.viewerIdNow() ?: return
-        remote = runCatching { social.achievementInput(id) }.getOrNull() ?: return
+        val base = runCatching { social.achievementInput(id) }.getOrNull() ?: return
+        remote = base.copy(followers = runCatching { social.followCounts(id).first }.getOrNull())
+        account = id
         check()
     }
 
@@ -43,6 +48,8 @@ class AchievementWatcher(
             streak = days?.let { Achievements.longestStreak(it) },
             selos = runCatching { perks() }.getOrDefault(emptySet()),
         ))
+        val owner = account
+        if (owner != null && now.any { it.id == AchievementId.PLATINUM && it.unlocked }) settings.addPlatinum(owner)
         val seen = settings.achievementsSeen()
         val levels = now.associate { it.id to it.level }
         if (seen == null) { settings.setAchievementsSeen(levels); return@withLock }

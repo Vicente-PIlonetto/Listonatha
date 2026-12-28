@@ -33,6 +33,11 @@ class CurationRepository(
         rows.filter { it.entry.status == ListStatus.COMPLETED || it.entry.status == ListStatus.REPEATING }.map { it.entry.mediaId }.toSet()
     }
 
+    /** Minhas notas por obra: valor de 0 a 100 e a posição da nota especial, se houver. Só quem tem nota. */
+    val scores: Flow<Map<Int, Pair<Int, Int?>>> = lists.observeAll().map { rows ->
+        rows.filter { it.entry.scoreRaw > 0 }.associate { it.entry.mediaId to (it.entry.scoreRaw to it.special?.position) }
+    }
+
     suspend fun create(title: String, description: String): String {
         val id = UUID.randomUUID().toString()
         settings.editCuration { CurationRules.create(it, id, title, description, now()) }

@@ -22,8 +22,10 @@ data class SearchFilters(
     val genres: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
     val hideOnList: Boolean = false,
+    val excludedGenres: Set<String> = emptySet(),
+    val excludedTags: Set<String> = emptySet(),
 ) {
-    val activeCount: Int get() = listOf(sort != SearchSort.RELEVANCE, formats.isNotEmpty(), genres.isNotEmpty(), tags.isNotEmpty(), hideOnList).count { it }
+    val activeCount: Int get() = listOf(sort != SearchSort.RELEVANCE, formats.isNotEmpty(), genres.isNotEmpty(), tags.isNotEmpty(), hideOnList, excludedGenres.isNotEmpty(), excludedTags.isNotEmpty()).count { it }
 
     /** Relevância só existe com texto; sem texto, cai para popularidade. */
     fun sortKeys(hasText: Boolean): List<String> = sort.key?.let { listOf(it) }

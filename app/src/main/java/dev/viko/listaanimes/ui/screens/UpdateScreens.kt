@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
@@ -167,9 +169,9 @@ fun UpdateRequiredScreen(d: UpdateDecision.Required) {
             InstallStatus(state)
             Button(
                 onClick = update, enabled = state !is InstallView.Downloading,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp).buttonGlow(state !is InstallView.Downloading),
                 colors = ButtonDefaults.buttonColors(containerColor = p.accent),
-                shape = RoundedCornerShape(6.dp),
+                shape = dev.viko.listaanimes.ui.components.themeShape(6.dp),
             ) { Text(if (state is InstallView.Ready) t("Instalar") else t("Atualizar")) }
         }
     }
@@ -211,8 +213,8 @@ internal fun AutoBlockerNotice(force: Boolean = false) {
     if (!force && !dev.viko.listaanimes.domain.AutoBlocker.mayBlock(android.os.Build.MANUFACTURER, android.os.Build.VERSION.SDK_INT)) return
     val ctx = LocalContext.current
     Column(
-        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(AppTheme.palette.surfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.padding(top = 8.dp).fillMaxWidth()
+            .panel(6.dp).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(t("Celular Samsung?"), style = MaterialTheme.typography.labelLarge)
         Text(

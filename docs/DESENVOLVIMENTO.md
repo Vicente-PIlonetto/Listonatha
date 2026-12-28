@@ -145,11 +145,39 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 ### Backup
 *Você > Configurações > Backup* exporta um JSON (pelo seletor de arquivos do Android) com o que só existe no app: notas especiais, sistemas de nota, meus serviços, rascunhos de review e configurações. Importar substitui esses dados. Desde a v1.5.0 (formato 2) o arquivo guarda a conta e a versão do app; restaurar um backup de outra conta pede confirmação.
 
+### Histórico de episódios
+`ProgressTimeline` junta as marcações do app (`progress_event`, hora exata) com as atividades do AniList (`list_activity`), sem repetir: numa mesma obra, o que está nos dois lugares com até 7 dias de diferença conta uma vez. Voltar o progresso em até 10 minutos é correção e não aparece. A tela mostra primeiro o que já está no aparelho e baixa um ano por vez ao chegar no fim da lista.
+
+### Tags e Estatísticas
+A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`), sem spoilers. As Estatísticas são contadas a partir da lista (`LocalStats`), e cada barra abre um `StatsGroup`, que usa a mesma regra da contagem. Tag, gênero, formato e status chegam na lista como filtro ligado (`ListFilter.from`); nota e duração continuam como grupo.
+
+### Primeiros passos
+`Onboarding.shouldShow` decide se aparecem: só na primeira abertura, sem conta neste aparelho. O passo atual fica nas preferências `ui`, porque trocar de idioma reabre o app. Para ver de novo, use as ferramentas de teste.
+
+### Modo minimalista
+`Settings.shown()` devolve as configurações com os enfeites desligados, sem apagar as escolhas; é o que `LocalSettings` entrega. As telas de configuração usam `LocalChosenSettings`. Cartões somem por `Palette.flat`, em `Modifier.panel()`.
+
+### Estilo colorido
+`AppTheme.palette` devolve uma variação da paleta conforme a posição na composição (`Palette.at`). Itens em fila usam `AppTheme.paletteAt(i)`, para vizinhos não repetirem a cor. O contraste das 8 cores é coberto por `ColorfulTest`.
+
+### Postagens e imagens
+`ComposeScreen` escreve status e tópicos; as regras ficam em `ComposeRules`. O AniList só aceita endereços de imagem, então `ImageHost` regrava a foto (sem local nem dados da câmera) e envia ao catbox.moe, depois do aviso na tela.
+
+### Forma e brilho do Vytra
+O Vytra é um estilo (`Settings.vytraStyle`), não uma paleta: `Palette.vytraStyled()` aplica borda, luz e transparência sobre as cores de qualquer tema. O tema Vytra UI liga o estilo e usa as cores próprias (`vytraColors`).
+
+Cartões usam `Modifier.panel()`; botões cheios, `themeShape()` com `Modifier.buttonGlow()` (ou `glow()` fora do `Button` do Material). Nos outros temas eles não mudam nada. A luz é desenhada uma vez por formato e cor, em `HaloCache`, e esticada como 9-patch: sombra refeita em cada cartão trava a rolagem. A força da luz vem de `Palette.glow` e acompanha a opção de transparência.
+
+### Ícone dos conectores
+Sem imagem escolhida, `SiteIcons` pede o ícone direto ao site cadastrado, sem serviço de terceiros, e guarda em `files/site-icons`. SVG fica de fora.
+
 ### Contas
 Cada conta tem os próprios dados locais (notas especiais, rascunhos, fila de envio, estilo do perfil, filtros recentes). Ao trocar de conta, os da conta que saiu vão para a tabela `account_stash` e os da que entrou voltam; o cache do AniList é apagado. A fila só é enviada depois de conferir que o token atual é da conta dona dela (`FlushGuard`).
 
 ### Atualizações
 Ao abrir, o app lê `GET /repos/Vicente-PIlonetto/Listonatha/releases` (no máximo a cada 6 h; sem internet usa a última lista). Só releases publicadas contam (sem rascunho e sem pré-release), com tag `v1.2.3`. Até 3 versões atrás: aviso que dá para adiar (uma vez por dia). Mais que isso: tela que só sai atualizando. O APK baixado só é instalado se tiver a mesma assinatura, `versionCode` maior e, quando as notas da release têm uma linha `SHA-256: <hash>`, o mesmo hash.
+
+Os passos de cada versão, do código às notas, estão em [LANCAMENTO.md](LANCAMENTO.md), e o que mudou em cada uma, no [CHANGELOG](../CHANGELOG.md).
 
 Publicar uma versão: anexe o APK de release (assinado com a chave da seção abaixo) e coloque nas notas `SHA-256: ` + a saída de `sha256sum Listonatha.apk`. Para testar o aviso no celular, compile com `-PtestVersionName=1.0.0` (bloqueio) ou uma versão 1–3 releases atrás (aviso).
 
@@ -172,7 +200,7 @@ RELEASE_KEY_PASSWORD=...
 ### Build no GitHub (`.github/workflows/release.yml`)
 - **Tag `v*`** (ex.: `git tag v1.6.0-beta3 && git push origin v1.6.0-beta3`): roda os testes, gera o APK assinado e confere a versão (igual à tag), o certificado (digest acima) e os sprites da Poke. Cria um release em **rascunho** (pré-release se a tag tiver `-`) com o `Listonatha.apk` e a linha `SHA-256:`. Escreva as notas e publique.
 - **Manual** (Actions → *Release APK* → *Run workflow*, escolhendo a branch): mesmo build, entregue como artefato. Opcional: um nome de teste (`1.6.0-test30`).
-- Segredos do repositório: `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, `LOCAL_PROPERTIES` (client ID do AniList, links, PIX, email dos relatórios) e `PRIVATE_FILES_1..3` (tar.gz em base64 de `app/src/main/assets/secret` e `app/src/secret`, dividido por causa do limite de 48 KB por segredo). Ao mudar um arquivo privado, gere as partes de novo e atualize os segredos (se passar de 3 partes, acrescente `P4` no workflow).
+- Segredos do repositório: `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, `LOCAL_PROPERTIES` (client ID do AniList, links, PIX, email dos relatórios) e `PRIVATE_FILES_1..6` (dois pacotes tar.gz em base64, divididos por causa do limite de 48 KB por segredo: 1 a 3 com as imagens de `app/src/main/assets/secret` e `app/src/secret`, 4 a 6 com o áudio de `app/src/main/assets/secret`). Ao mudar um arquivo privado, gere as partes de novo e atualize os segredos (se passar de 6 partes, acrescente `P7` no workflow).
 
 ## Histórico de atividades (Annual Recap e histórico de episódios)
 

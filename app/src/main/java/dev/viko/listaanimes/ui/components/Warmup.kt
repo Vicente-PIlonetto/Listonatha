@@ -21,4 +21,7 @@ object Warmup {
         if (!active) return
         withTimeoutOrNull(maxMs) { done.first { it } }
     }
+
+    /** Antes do primeiro movimento: cada aba montada para a tela por 40 a 80 ms, e isso aparecia como travada na abertura. */
+    suspend fun settle() = await(1_500)
 }

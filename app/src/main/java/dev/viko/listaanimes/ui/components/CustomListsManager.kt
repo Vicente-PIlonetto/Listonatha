@@ -109,8 +109,8 @@ fun PanelButton(text: String, enabled: Boolean = true, icon: androidx.compose.ui
     val p = AppTheme.palette
     androidx.compose.material3.Button(
         onClick = onClick, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp).buttonGlow(enabled),
+        shape = themeShape(),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent),
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
@@ -125,7 +125,7 @@ internal fun CoverStack(covers: List<dev.viko.listaanimes.data.db.EntryWithMedia
     val shown = covers.take(3)
     Box(Modifier.width(size + (size * 0.45f) * 2).height(size * 1.42f)) {
         if (shown.isEmpty()) Box(
-            Modifier.size(size, size * 1.42f).clip(RoundedCornerShape(8.dp)).background(p.surfaceAlt),
+            Modifier.size(size, size * 1.42f).panel(8.dp),
             contentAlignment = Alignment.Center,
         ) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, null, tint = p.textTertiary) }
         // A da frente por cima: desenha de trás para frente.
@@ -316,7 +316,7 @@ fun CustomListsManager(
             text = { Text(t("A lista e as notas saem do aparelho. As obras continuam na sua lista do AniList.")) },
             confirmButton = { TextButton(onClick = { deletingCurated = null; scope.launch { c.curation.delete(l.id) } }) { Text(t("Apagar"), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { deletingCurated = null }) { Text(t("Cancelar")) } },
-            containerColor = p.background, shape = RoundedCornerShape(12.dp),
+            containerColor = p.background, shape = RoundedCornerShape(8.dp),
         )
     }
 
@@ -419,7 +419,7 @@ fun CustomListMembers(kind: MediaKind, name: String, onDismiss: () -> Unit) {
             query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar na sua lista")) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, t("Limpar")) } }) else null,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -490,12 +490,12 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
             val (k, n) = lists[i]
             val inside = byList[k to n].orEmpty()
             Column(
-                Modifier.width(150.dp).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                Modifier.width(150.dp).panel(8.dp)
                     .pressable({ open = k to n }).padding(12.dp),
             ) {
                 // Capa escolhida (#145); sem ela, até 3 capas sobrepostas, como uma pilha.
                 val cover = curation?.customListCovers?.get(dev.viko.listaanimes.domain.CurationRules.customListKey(k, n))
-                if (cover != null) ListCoverImage(cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))) {}
+                if (cover != null) ListCoverImage(cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))) {}
                 else androidx.compose.foundation.layout.Box(Modifier.height(66.dp).fillMaxWidth()) {
                     inside.take(3).forEachIndexed { j, e ->
                         Cover(e.media?.coverMedium ?: e.media?.coverLarge, 44.dp, Modifier.padding(start = (j * 26).dp), placeholder = e.media?.coverColor, adult = e.media?.isAdult == true)
@@ -512,11 +512,11 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
         items(curated.size, key = { "cur-" + curated[it].id }) { i ->
             val l = curated[i]
             Column(
-                Modifier.width(150.dp).clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                Modifier.width(150.dp).panel(8.dp)
                     .pressable({ nav?.curated(l.id) }).padding(12.dp),
             ) {
-                ListCoverImage(l.cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))) {
-                    CoverMosaic(l.items.map { it.cover }, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)))
+                ListCoverImage(l.cover, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))) {
+                    CoverMosaic(l.items.map { it.cover }, Modifier.height(66.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)))
                 }
                 Text(l.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                 Text(t("Curadoria · {0} obras", l.items.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -524,8 +524,8 @@ fun CustomListsSection(entries: List<dev.viko.listaanimes.data.db.EntryWithMedia
         }
         item(key = "new") {
             Column(
-                Modifier.width(150.dp).height(if (lists.isEmpty() && curated.isEmpty()) 96.dp else 128.dp).clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, p.divider, RoundedCornerShape(16.dp)).pressable({ if (nav != null) creating = true else manage = true }).padding(12.dp),
+                Modifier.width(150.dp).height(if (lists.isEmpty() && curated.isEmpty()) 96.dp else 128.dp).clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, p.divider, RoundedCornerShape(8.dp)).pressable({ if (nav != null) creating = true else manage = true }).padding(12.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -604,6 +604,6 @@ fun NewListDialog(onDismiss: () -> Unit, onAniList: (MediaKind, String) -> Unit,
             }) { Text(t("Criar")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancelar")) } },
-        containerColor = p.background, shape = RoundedCornerShape(12.dp),
+        containerColor = p.background, shape = RoundedCornerShape(8.dp),
     )
 }

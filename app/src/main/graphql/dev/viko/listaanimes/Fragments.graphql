@@ -21,6 +21,7 @@ fragment MediaCore on Media {
   isAdult
   nextAiringEpisode { episode airingAt }
   startDate { year month day }
+  tags { name rank isMediaSpoiler isGeneralSpoiler }
 }
 
 fragment EntryFields on MediaList {

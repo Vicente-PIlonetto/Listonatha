@@ -37,7 +37,7 @@ class AppContainer(private val context: Context) {
     val reviews = ReviewRepository(db, api, settings)
     val notifications = NotificationRepository(db, api, settings, json)
     val backup = BackupManager(context, db, settings)
-    val social = dev.viko.listaanimes.data.repo.SocialRepository(api)
+    val social = dev.viko.listaanimes.data.repo.SocialRepository(api, db)
     val dataExport by lazy { dev.viko.listaanimes.data.backup.DataExport(context, db, settings, backup, social, json) }
     val selos = dev.viko.listaanimes.data.repo.SelosRepository(settings)
     val activityHistory = dev.viko.listaanimes.data.repo.ActivityHistoryRepository(db, api, viewerId = { settings.viewerIdNow() })
@@ -55,7 +55,7 @@ class AppContainer(private val context: Context) {
     )
     val downloads = dev.viko.listaanimes.data.update.UpdateDownloads(context, appScope)
     /** Selos da conta logada (nome vem do perfil em cache). */
-    private val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
+    val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
     /** Exclusivos liberados para esta conta: selos do selos.json, ou tudo para a conta do desenvolvedor. */
     val myPerks = kotlinx.coroutines.flow.combine(selos.selosOf(myName), myName) { s, n -> dev.viko.listaanimes.domain.Perks.of(s, n) }
     val achievements by lazy {

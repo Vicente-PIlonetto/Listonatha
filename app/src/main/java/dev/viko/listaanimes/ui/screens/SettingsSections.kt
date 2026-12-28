@@ -179,7 +179,7 @@ fun ContentSection() {
         OutlinedTextField(
             q, { q = it }, singleLine = true, placeholder = { Text(t("Bloquear gênero ou tag")) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(8.dp),
         )
         val all = gt
         if (q.isNotBlank() && all != null) {
@@ -223,6 +223,7 @@ private val LIBS = listOf(
     Lib("Apollo Kotlin", "MIT", "https://github.com/apollographql/apollo-kotlin/blob/main/LICENSE"),
     Lib("OkHttp", "Apache 2.0", "https://square.github.io/okhttp/#license"),
     Lib("Coil", "Apache 2.0", "https://github.com/coil-kt/coil/blob/main/LICENSE.txt"),
+    Lib("ML Kit Language ID", "Google APIs Terms of Service", "https://developers.google.com/ml-kit/terms"),
     Lib("ML Kit Translation", "Google APIs Terms of Service", "https://developers.google.com/ml-kit/terms"),
     Lib("IBM Plex Sans, IBM Plex Mono", "SIL Open Font License 1.1", "https://openfontlicense.org"),
     Lib("Material Symbols", "Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),

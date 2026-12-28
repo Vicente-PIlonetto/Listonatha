@@ -263,6 +263,8 @@ fun ShikaiIntro(onDone: () -> Unit, onFail: () -> Unit, sound: Boolean = true) {
         // Conta como tocada já no começo: recriar a tela não repete a abertura nem o som.
         IntroState.played = true
         if (noMotion) { frame = 0; delay(700); finish(); return@LaunchedEffect }
+        Warmup.settle()
+        if (finished) return@LaunchedEffect
         if (sound) audio.start()
         val start = withFrameNanos { it }
         var held = 0L

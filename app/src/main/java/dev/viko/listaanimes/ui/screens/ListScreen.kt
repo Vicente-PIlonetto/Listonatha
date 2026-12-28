@@ -89,10 +89,30 @@ enum class ListSort(val label: String) {
 data class ListFilter(
     val statuses: Set<ListStatus> = emptySet(),
     val formats: Set<String> = emptySet(),
-    val genres: Set<String> = emptySet(),
+    val genres: dev.viko.listaanimes.domain.TriFilter = dev.viko.listaanimes.domain.TriFilter(),
+    val tags: dev.viko.listaanimes.domain.TriFilter = dev.viko.listaanimes.domain.TriFilter(),
     val year: Int? = null,
+    /** Só as adultas ou só as outras: vem das Estatísticas quando a aba separada está ligada. */
+    val adult: Boolean? = null,
 ) {
-    val active get() = statuses.isNotEmpty() || formats.isNotEmpty() || genres.isNotEmpty() || year != null
+    val active get() = adult != null || statuses.isNotEmpty() || formats.isNotEmpty() || genres.active || tags.active || year != null
+
+    companion object {
+        /** A barra das Estatísticas como filtro ligado, que dá para combinar e tirar. Nota e duração não têm filtro: null. */
+        fun from(g: dev.viko.listaanimes.domain.StatsGroup): ListFilter? {
+            // Gêneros e tags "mais vistos" não contam o que está planejado.
+            val seen = ListStatus.entries.toSet() - ListStatus.PLANNING
+            val one = dev.viko.listaanimes.domain.TriFilter(setOf(g.value))
+            return when (g.type) {
+                dev.viko.listaanimes.domain.StatsGroup.Type.ALL -> ListFilter(adult = g.adult)
+                dev.viko.listaanimes.domain.StatsGroup.Type.TAG -> ListFilter(statuses = seen, tags = one, adult = g.adult)
+                dev.viko.listaanimes.domain.StatsGroup.Type.GENRE -> ListFilter(statuses = seen, genres = one, adult = g.adult)
+                dev.viko.listaanimes.domain.StatsGroup.Type.FORMAT -> ListFilter(formats = setOf(g.value), adult = g.adult)
+                dev.viko.listaanimes.domain.StatsGroup.Type.STATUS -> ListStatus.entries.firstOrNull { it.name == g.value }?.let { ListFilter(statuses = setOf(it), adult = g.adult) }
+                else -> null
+            }
+        }
+    }
 }
 
 object ListLogic {
@@ -100,9 +120,9 @@ object ListLogic {
         val q = query.trim().lowercase()
         return list.filter { row ->
             val m = row.media ?: return@filter false
-            (f.statuses.isEmpty() || row.entry.status in f.statuses) &&
+            (f.adult == null || m.isAdult == f.adult) && (f.statuses.isEmpty() || row.entry.status in f.statuses) &&
                 (f.formats.isEmpty() || m.format in f.formats) &&
-                (f.genres.isEmpty() || m.genres.any { it in f.genres }) &&
+                f.genres.accepts(m.genres) && f.tags.accepts(m.tags) &&
                 (f.year == null || (m.seasonYear ?: m.startYear) == f.year) &&
                 (q.isEmpty() || listOfNotNull(m.titleRomaji, m.titleEnglish, m.titleNative).plus(m.synonyms).any { it.lowercase().contains(q) })
         }
@@ -125,11 +145,11 @@ object ListLogic {
 /** Lista de outra pessoa, só para ver: [system] é o formato de nota que ela usa no AniList. */
 data class OtherList(val userId: Int, val name: String, val system: dev.viko.listaanimes.domain.score.ScoreSystem?)
 
-class ListViewModel(private val c: AppContainer, val kind: MediaKind, private val other: OtherList? = null) : ViewModel() {
+class ListViewModel(private val c: AppContainer, val kind: MediaKind, private val other: OtherList? = null, start: ListFilter = ListFilter()) : ViewModel() {
     private val remote = MutableStateFlow<List<EntryWithMedia>?>(null)
     val entries: kotlinx.coroutines.flow.StateFlow<List<EntryWithMedia>?> =
         if (other == null) c.lists.observe(kind).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null) else remote
-    val filter = MutableStateFlow(ListFilter())
+    val filter = MutableStateFlow(start)
     val sort = MutableStateFlow(ListSort.UPDATED)
     val query = MutableStateFlow("")
     val refreshing = MutableStateFlow(false)
@@ -179,18 +199,18 @@ class ListViewModel(private val c: AppContainer, val kind: MediaKind, private va
 }
 
 @Composable
-fun ListScreen(nav: Nav, kind: MediaKind, other: OtherList? = null) {
-    if (other == null) { ListContent(nav, kind, null); return }
+fun ListScreen(nav: Nav, kind: MediaKind, other: OtherList? = null, group: dev.viko.listaanimes.domain.StatsGroup? = null) {
+    if (other == null) { ListContent(nav, kind, null, group); return }
     // Lista de outra pessoa: as notas aparecem no formato dela, sem dar nota nem +1.
     val s = LocalSettings.current
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSettings provides s.copy(primaryScore = other.system ?: s.primaryScore, secondaryScore = null, gridScore = false),
-    ) { ListContent(nav, kind, other) }
+    ) { ListContent(nav, kind, other, group) }
 }
 
 @Composable
-private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
-    val vm = appViewModel(key = "list-$kind-${other?.userId ?: "eu"}") { ListViewModel(it, kind, other) }
+private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?, opened: dev.viko.listaanimes.domain.StatsGroup?) {
+    val vm = appViewModel(key = "list-$kind-${other?.userId ?: "eu"}-${opened?.encode().orEmpty()}") { ListViewModel(it, kind, other, opened?.let(ListFilter::from) ?: ListFilter()) }
     val listCovers = dev.viko.listaanimes.ui.nav.LocalContainer.current.curation.curation.collectAsStateWithLifecycle(null).value?.customListCovers.orEmpty()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
@@ -199,6 +219,9 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val s = LocalSettings.current
+    // Grupo aberto pelas Estatísticas; dá para tirar e ver a lista inteira.
+    var whole by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val group = opened.takeIf { !whole && it?.let(ListFilter::from) == null }
     var searching by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var filterSheet by remember { mutableStateOf(false) }
@@ -299,7 +322,8 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
         )
         error?.let { MessageBar(it) }
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
-            val all = entries ?: return@AppRefreshBox dev.viko.listaanimes.ui.components.SkeletonRows()
+            val everything = entries ?: return@AppRefreshBox dev.viko.listaanimes.ui.components.SkeletonRows()
+            val all = group?.let { g -> everything.filter { r -> r.media?.let { g.matches(r.entry, it) } == true } } ?: everything
             val filtered = ListLogic.sort(ListLogic.apply(all, filter, query, s.titleLanguage), sort, s.titleLanguage)
             val cols = dev.viko.listaanimes.ui.components.gridColumns()
             // #146: entradas, saídas e trocas de lugar animadas (chaves estáveis); com menos movimento, sem animação.
@@ -307,6 +331,19 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
             val still = remember { dev.viko.listaanimes.ui.components.reducedMotion(ctxA) }
             fun androidx.compose.foundation.lazy.LazyItemScope.anim(): Modifier = if (still) Modifier else Modifier.animateItem()
             LazyColumn(Modifier.fillMaxSize()) {
+                group?.let { g ->
+                    item(key = "group") {
+                        val p = AppTheme.palette
+                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(statsGroupLabel(g, kind), style = MaterialTheme.typography.titleMedium)
+                                Text(t("{0} obras", filtered.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                            }
+                            TextButton(onClick = { whole = true }) { Text(t("Ver a lista inteira"), color = p.accent) }
+                        }
+                    }
+                }
+                if (filter.active) item(key = "filters") { ActiveFilters(filter, kind, filtered.size) { vm.filter.value = it } }
                 if (filtered.isEmpty()) item { EmptyState(if (all.isEmpty()) t("Lista vazia.") else t("Nada encontrado com esses filtros.")) }
                 s.statusOrder.forEach { st ->
                     val group = filtered.filter { it.entry.status == st }
@@ -342,7 +379,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                     }
                 }
                 // Listas personalizadas (só na minha lista): depois das de status, cada uma com as obras marcadas nela.
-                if (other == null) {
+                if (other == null && group == null) {
                     val customNames = filtered.flatMap { it.entry.customLists.orEmpty() }.distinct().sorted()
                     customNames.forEach { name ->
                         val group = filtered.filter { name in it.entry.customLists.orEmpty() }
@@ -384,10 +421,12 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                 FilterGroup(t("Formato"), formats.map { it to Labels.format(it) }, filter.formats) { f ->
                     vm.filter.value = filter.copy(formats = filter.formats.toggle(f))
                 }
-                val genres = all.flatMap { it.media?.genres.orEmpty() }.distinct().sorted()
-                FilterGroup(t("Gênero"), genres.map { it to it }, filter.genres) { g ->
-                    vm.filter.value = filter.copy(genres = filter.genres.toggle(g))
-                }
+                fun counted(values: (EntryWithMedia) -> List<String>) = all.flatMap(values).groupingBy { it }.eachCount().entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).map { it.key to it.value }
+                val genres = remember(all) { counted { it.media?.genres.orEmpty() } }
+                val tags = remember(all) { counted { it.media?.tags.orEmpty() } }
+                dev.viko.listaanimes.ui.components.TriFilterGroup(t("Gêneros"), genres, filter.genres, { vm.filter.value = filter.copy(genres = it) })
+                dev.viko.listaanimes.ui.components.TriFilterGroup(t("Tags"), tags, filter.tags, { vm.filter.value = filter.copy(tags = it) }, search = t("Procurar tag"), limit = 18)
                 val years = all.mapNotNull { it.media?.seasonYear ?: it.media?.startYear }.distinct().sortedDescending()
                 FilterGroup(t("Ano"), years.map { it to it.toString() }, setOfNotNull(filter.year)) { y ->
                     vm.filter.value = filter.copy(year = if (filter.year == y) null else y)
@@ -396,6 +435,28 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?) {
                 TextButton(onClick = { vm.filter.value = ListFilter() }) { Text(t("Limpar filtros"), color = AppTheme.palette.textSecondary) }
             }
         }
+    }
+}
+
+/** O que está filtrando a lista, à vista: tocar tira. */
+@Composable
+private fun ActiveFilters(f: ListFilter, kind: MediaKind, count: Int, onChange: (ListFilter) -> Unit) {
+    val hidden = ListStatus.entries.filter { it !in f.statuses }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            @Composable fun chip(label: String, next: ListFilter) = Pill(label, true, { onChange(next) }, icon = Icons.Default.Close)
+            f.tags.include.forEach { chip(it, f.copy(tags = f.tags.copy(include = f.tags.include - it))) }
+            f.tags.exclude.forEach { chip(t("sem {0}", it), f.copy(tags = f.tags.copy(exclude = f.tags.exclude - it))) }
+            f.genres.include.forEach { chip(it, f.copy(genres = f.genres.copy(include = f.genres.include - it))) }
+            f.genres.exclude.forEach { chip(t("sem {0}", it), f.copy(genres = f.genres.copy(exclude = f.genres.exclude - it))) }
+            f.formats.forEach { chip(Labels.format(it), f.copy(formats = f.formats - it)) }
+            // Todos menos um: uma etiqueta só, em vez de uma por status.
+            if (f.statuses.isNotEmpty() && hidden.size == 1) chip(t("sem {0}", hidden.first().label(kind)), f.copy(statuses = emptySet()))
+            else f.statuses.forEach { chip(it.label(kind), f.copy(statuses = f.statuses - it)) }
+            f.year?.let { chip("$it", f.copy(year = null)) }
+            f.adult?.let { chip(if (it) t("Hentai") else t("sem {0}", t("Hentai")), f.copy(adult = null)) }
+        }
+        Text(t("{0} obras", count), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

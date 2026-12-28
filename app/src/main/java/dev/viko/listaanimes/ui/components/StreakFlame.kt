@@ -81,7 +81,7 @@ fun StreakFlame() {
         }
     }
     Row(
-        Modifier.clip(RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Flame(tier, 22.dp, Modifier.graphicsLayer {
@@ -125,7 +125,7 @@ fun StreakFlame() {
             }
         },
         containerColor = p.background,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
     )
 }
 

@@ -7,7 +7,27 @@ import kotlinx.serialization.Serializable
 @Serializable data class StaffCredit(val name: String, val role: String, val id: Int = 0, val image: String? = null)
 @Serializable data class StudioRef(val id: Int, val name: String)
 @Serializable data class TagRef(val name: String, val rank: Int, val spoiler: Boolean)
-@Serializable data class StreamLink(val site: String, val url: String, val language: String?, val color: String?, val icon: String? = null)
+@Serializable data class StreamLink(val site: String, val url: String, val language: String?, val color: String?, val icon: String? = null, val notes: String? = null)
+
+/** Um serviço na página da obra, com um ou mais links (dublado e legendado, por exemplo). */
+data class StreamGroup(val site: String, val options: List<StreamLink>)
+
+fun streamGroups(links: List<StreamLink>): List<StreamGroup> = links.groupBy { it.site }.map { (site, l) -> StreamGroup(site, l.distinctBy { it.url }) }
+
+/** Nome de cada opção: idioma e observação do AniList. Nomes iguais (ou sem nenhum) ganham número. */
+fun streamLabels(options: List<StreamLink>, language: (String) -> String): List<String> {
+    val names = options.map { o ->
+        val note = o.notes?.trim()?.takeIf { it.isNotEmpty() }?.let { when (it.lowercase()) { "dub" -> dev.viko.listaanimes.i18n.t("Dublado"); "sub" -> dev.viko.listaanimes.i18n.t("Legendado"); else -> it } }
+        listOfNotNull(o.language?.let(language), note).joinToString(" · ")
+    }
+    return names.mapIndexed { i, n ->
+        when {
+            n.isEmpty() -> dev.viko.listaanimes.i18n.t("Link {0}", i + 1)
+            names.count { it == n } > 1 -> "$n ${names.take(i + 1).count { it == n }}"
+            else -> n
+        }
+    }
+}
 @Serializable data class RelationRef(val type: String, val media: Media)
 @Serializable data class CharacterRef(val name: String, val image: String?, val role: String?, val id: Int = 0)
 

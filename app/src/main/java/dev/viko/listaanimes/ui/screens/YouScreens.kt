@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.drawBehind
@@ -150,7 +151,7 @@ fun YouScreen(nav: Nav) {
                 val m = entries.count { it.entry.kind == MediaKind.MANGA }
                 val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
                 dev.viko.listaanimes.ui.components.ProfileHeader(
-                    selos = selos.of(profile?.name),
+                    selos = dev.viko.listaanimes.ui.components.withPlatinum(selos.of(profile?.name), profile?.id),
                     name = profile?.name ?: t("Você"),
                     avatar = dev.viko.listaanimes.ui.components.resolveAvatar(ctx, style, profile?.avatar),
                     banner = dev.viko.listaanimes.ui.components.resolveBanner(ctx, style, profile?.banner),
@@ -196,7 +197,7 @@ fun YouScreen(nav: Nav) {
                         StatTile(t("Volumes"), pr?.volumesRead?.toString(), androidx.compose.material.icons.Icons.Outlined.CollectionsBookmark, Modifier.weight(1f))
                     }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().panel(8.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -209,7 +210,7 @@ fun YouScreen(nav: Nav) {
                         }
                     }
                     if (pr != null) Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt)
+                        Modifier.fillMaxWidth().panel(8.dp)
                             .clickable { nav.stats(pr.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -274,7 +275,7 @@ fun YouScreen(nav: Nav) {
 private fun StatTile(label: String, value: String?, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
     val p = AppTheme.palette
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceAlt).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.panel(8.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.material3.Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
@@ -305,13 +306,23 @@ class HistoryViewModel(c: AppContainer) : ViewModel() {
 
 @Composable
 fun HistoryScreen(nav: Nav) {
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(t("Histórico"), onBack = nav::back)
+        dev.viko.listaanimes.ui.components.Segmented(listOf(t("Episódios"), t("Concluídos")), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        if (tab == 0) EpisodeHistory(nav) else CompletedHistory(nav)
+    }
+}
+
+/** Obras concluídas por mês e as notas especiais. */
+@Composable
+private fun CompletedHistory(nav: Nav) {
     val vm = appViewModel { HistoryViewModel(it) }
     val entries by vm.entries.collectAsStateWithLifecycle()
     val s = LocalSettings.current
     val p = AppTheme.palette
     val pt = dev.viko.listaanimes.i18n.I18n.locale
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Histórico"), onBack = nav::back)
         val all = entries ?: return@Column
         // Tudo acima de A++ (95–100), com ou sem nota especial guardada.
         val specials = all.filter { e -> e.entry.scoreRaw >= 95 && e.media != null }
@@ -406,6 +417,7 @@ fun NotificationsScreen(nav: Nav) {
                     NotificationRow(item) {
                         when {
                             n.media != null -> nav.detail(n.media.id)
+                            n.type == "ACTIVITY_MESSAGE" && n.user != null -> nav.chat(n.user)
                             n.activityId != null -> nav.activity(n.activityId)
                             n.threadId != null -> nav.thread(n.threadId)
                             n.user != null -> nav.profile(n.user.id)
@@ -498,7 +510,7 @@ private fun BioCard(profile: Profile?) {
     val about = profile?.about.orEmpty()
     val canEdit = c.auth.token() != null && profile != null
     if (about.isBlank() && !canEdit) return
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).padding(16.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().panel(8.dp).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Sobre mim"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (canEdit) androidx.compose.material3.IconButton(onClick = { editing = true }, modifier = Modifier.size(32.dp)) {
@@ -598,7 +610,7 @@ private fun FavCharactersDialog(
             items(chars.size, key = { chars[it].id }) { i ->
                 val ch = chars[i]
                 val on = ch.id !in hidden
-                val shape = RoundedCornerShape(12.dp)
+                val shape = RoundedCornerShape(8.dp)
                 // #147: ao marcar, a foto dá um pulinho e o check aparece; ao desmarcar, o contrário. Menos movimento = troca direta.
                 val dur = if (still) 0 else 220
                 val fade by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.35f, androidx.compose.animation.core.tween(dur), label = "fc-alpha")
@@ -684,7 +696,7 @@ fun RecapEntry(nav: Nav, modifier: Modifier = Modifier) {
         androidx.compose.ui.graphics.Color(0xFF1D7BFF), pop,
     )
     Box(
-        modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(8.dp))
             .drawBehind {
                 val tt = if (still) 0.8f else t.value
                 drawRect(androidx.compose.ui.graphics.Color(0xFF07060B))

@@ -1,5 +1,10 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.Pill
+import kotlinx.coroutines.flow.drop
+import androidx.compose.material.icons.outlined.Share
+import dev.viko.listaanimes.ui.components.buttonGlow
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.flow.first
@@ -89,6 +94,7 @@ import dev.viko.listaanimes.domain.MediaKind
 import dev.viko.listaanimes.ui.components.ActivityRow
 import dev.viko.listaanimes.ui.components.Avatar
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MailOutline
 import dev.viko.listaanimes.ui.components.enterAnimation
 import dev.viko.listaanimes.ui.components.pressable
 import dev.viko.listaanimes.ui.components.EmptyState
@@ -120,8 +126,8 @@ import java.util.Locale
 fun ActivityItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 fun ReplyItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 
-class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false) :
-    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, postsOnly) }) {
+class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false, kind: dev.viko.listaanimes.data.repo.FeedKind = if (postsOnly) dev.viko.listaanimes.data.repo.FeedKind.POSTS else dev.viko.listaanimes.data.repo.FeedKind.ALL) :
+    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, kind = kind) }) {
     val message = MutableStateFlow<String?>(null)
 
     fun like(item: ActivityItem) = viewModelScope.launch {
@@ -132,11 +138,7 @@ class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int
         }
     }
 
-    fun post(text: String, onDone: () -> Unit) = viewModelScope.launch {
-        try { c.social.postStatus(text); onDone(); refresh() } catch (e: Exception) {
-            message.value = t("Não foi possível publicar. Tente de novo.")
-        }
-    }
+    init { viewModelScope.launch { c.social.posted.drop(1).collect { if (started) refresh() } } }
 }
 
 @Composable
@@ -163,6 +165,7 @@ fun FeedList(vm: FeedViewModel, nav: Nav, header: @Composable () -> Unit = {}) {
                         onOpen = { nav.activity(a.id) },
                         onLike = { vm.like(a) },
                     )
+                    ThinDivider(Modifier.padding(start = 20.dp, end = 20.dp))
                 }
             }
             if (!loading && items.isEmpty() && error == null) item { EmptyState(t("Nenhuma atividade.")) }
@@ -171,98 +174,47 @@ fun FeedList(vm: FeedViewModel, nav: Nav, header: @Composable () -> Unit = {}) {
     }
 }
 
+/** Social: quem você segue, conversas, todo mundo e o fórum, com o botão de escrever sempre à mão. */
 @Composable
 fun SocialScreen(nav: Nav) {
-    val following = appViewModel(key = "feed-following") { FeedViewModel(it, following = true) }
-    val global = appViewModel(key = "feed-global") { FeedViewModel(it, following = false) }
-    val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
-    var compose by remember { mutableStateOf(false) }
     val p = AppTheme.palette
-    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }.collectAsStateWithLifecycle(initialValue = null)
-    val style by c.settings.profileStyle.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.data.settings.ProfileStyle())
-    val myAvatar = dev.viko.listaanimes.ui.components.resolveAvatar(ctx, style, profile?.avatar)
-    Column(Modifier.fillMaxSize()) {
-        TopBar(t("Social")) {
-            IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
-        }
-        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Global")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
-            FeedList(if (page == 0) following else global, nav) {
-                Column(Modifier.padding(top = 6.dp)) {
-                    // Atalhos grandes: fórum e pessoas.
-                    Row(Modifier.padding(horizontal = 12.dp).enterAnimation(0), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SocialShortcut(t("Fórum"), t("Tópicos e discussões"), Icons.Outlined.Forum, Modifier.weight(1f)) { nav.forum() }
-                        SocialShortcut(t("Pessoas"), t("Buscar e seguir"), Icons.Outlined.PersonSearch, Modifier.weight(1f)) { nav.userSearch() }
-                    }
-                    // Escrever um status.
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).enterAnimation(1)
-                            .clip(RoundedCornerShape(18.dp)).background(p.surfaceAlt).clickable { compose = true }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Avatar(myAvatar, 34.dp, Modifier.clip(androidx.compose.foundation.shape.CircleShape))
-                        Spacer(Modifier.width(12.dp))
-                        Text(t("Escreva um status…"), color = p.textTertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Icon(Icons.Outlined.Edit, null, tint = p.accent, modifier = Modifier.size(20.dp))
+    val pager = androidx.compose.foundation.pager.rememberPagerState { 4 }
+    var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(dev.viko.listaanimes.data.repo.FeedKind.ALL) }
+    val chats = pager.currentPage == 1
+    val forum = pager.currentPage == 3
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(t("Social")) {
+                IconButton(onClick = { nav.userSearch() }) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
+            }
+            dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Conversas"), t("Global"), t("Fórum")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
+                if (page == 1) InboxContent(nav)
+                else if (page == 3) ForumContent(nav, null)
+                else FeedList(appViewModel(key = "feed-$page-$kind") { FeedViewModel(it, following = page == 0, kind = kind) }, nav) {
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        dev.viko.listaanimes.data.repo.FeedKind.entries.forEach { k ->
+                            Pill(
+                                when (k) {
+                                    dev.viko.listaanimes.data.repo.FeedKind.ALL -> t("Tudo")
+                                    dev.viko.listaanimes.data.repo.FeedKind.POSTS -> t("Postagens")
+                                    dev.viko.listaanimes.data.repo.FeedKind.LISTS -> t("Listas")
+                                }, kind == k, { kind = k },
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-    if (compose) PostStatusSheet(onDismiss = { compose = false }) { text ->
-        (if (pager.currentPage == 0) following else global).post(text) { compose = false }
-    }
-}
-
-/** Atalho do Social: cartão plano, ícone na cor de destaque, sem degradê nem marca d'água. */
-@Composable
-private fun SocialShortcut(
-    title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier, onClick: () -> Unit,
-) {
-    val p = AppTheme.palette
-    Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = p.text)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-fun PostStatusSheet(onDismiss: () -> Unit, onPost: (String) -> Unit) {
-    val p = AppTheme.palette
-    var text by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf(false) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp), containerColor = p.background, dragHandle = null,
-    ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Novo status"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Segmented(listOf(t("Escrever"), t("Visualizar")), if (preview) 1 else 0, { preview = it == 1 })
-            }
-            Spacer(Modifier.height(12.dp))
-            if (preview) Box(Modifier.height(200.dp)) { MarkdownView(text) }
-            else OutlinedTextField(text, { text = it }, placeholder = { Text(t("Markdown, img(url), @usuário…")) },
-                minLines = 6, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(4.dp))
-            Spacer(Modifier.height(12.dp))
-            Row {
-                Spacer(Modifier.weight(1f))
-                Button(
-                    enabled = text.isNotBlank(), onClick = { onPost(text) }, shape = RoundedCornerShape(4.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
-                ) { Text(t("Publicar")) }
-            }
+        androidx.compose.material3.ExtendedFloatingActionButton(
+            onClick = { if (chats) nav.userSearch(chat = true) else if (forum) nav.composeThread() else nav.composeStatus() },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).height(44.dp),
+            shape = dev.viko.listaanimes.ui.components.themeShape(), containerColor = p.accent, contentColor = p.background,
+            elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 2.dp),
+        ) {
+            Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (chats) t("Nova conversa") else if (forum) t("Novo tópico") else t("Publicar"), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -344,7 +296,9 @@ fun ActivityScreen(nav: Nav, id: Int) {
     LaunchedEffect(entries.size) { if (entries.isNotEmpty()) listState.animateScrollToItem(entries.size) }
 
     Column(Modifier.fillMaxSize()) {
+        val shareCtx = androidx.compose.ui.platform.LocalContext.current
         TopBar(t("Atividade"), onBack = nav::back) {
+            IconButton(onClick = { dev.viko.listaanimes.ui.components.shareLink(shareCtx, "https://anilist.co/activity/$id") }) { Icon(Icons.Outlined.Share, t("Compartilhar")) }
             if (item?.user?.id != null && item?.user?.id == me) IconButton(onClick = { confirm = { vm.deleteActivity() } }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
         }
         error?.let { MessageBar(it) }
@@ -353,7 +307,8 @@ fun ActivityScreen(nav: Nav, id: Int) {
                 item?.let { a ->
                     ActivityRow(a, expanded = true, onUser = { nav.profile(it.id) }, onMedia = { m, k -> nav.detail(m.id, k) }, onOpen = {}, onLike = vm::likeActivity)
                     ThinDivider()
-                }
+                    if (replies.isEmpty()) EmptyState(t("Nenhuma resposta ainda."))
+                } ?: run { if (error == null) dev.viko.listaanimes.ui.components.SkeletonActivities(1) }
             }
             items(entries, key = { e ->
                 when (e) {
@@ -377,7 +332,7 @@ fun ActivityScreen(nav: Nav, id: Int) {
 }
 
 @Composable
-private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
+internal fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
     val p = AppTheme.palette
     val label = when (d.label) {
         dev.viko.listaanimes.data.repo.DayLabel.TODAY -> t("Hoje")
@@ -387,7 +342,7 @@ private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
     Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
         Text(
             label, style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.panel(8.dp).padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -398,9 +353,10 @@ private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ChatBubble(
+internal fun ChatBubble(
     e: dev.viko.listaanimes.data.repo.ChatEntry.Bubble,
     modifier: Modifier = Modifier,
+    showName: Boolean = true,
     onUser: (UserRef) -> Unit,
     onLike: () -> Unit,
     onDelete: () -> Unit,
@@ -426,13 +382,14 @@ private fun ChatBubble(
                 .combinedClickable(onClick = {}, onDoubleClick = onLike, onLongClick = if (e.mine) onDelete else null)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            if (e.firstOfRun && !e.mine) Text(
+            if (showName && e.firstOfRun && !e.mine) Text(
                 r.user?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = p.accent,
                 modifier = Modifier.clickable { r.user?.let(onUser) },
             )
-            MarkdownView(r.text)
+            dev.viko.listaanimes.ui.components.PostText(r.text)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
+                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, if (r.ofMessage) dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY else dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
+                if (r.isPublic) Text(t("pública") + " ", style = Mono.style(11), color = p.textTertiary)
                 Text(
                     java.time.Instant.ofEpochSecond(r.createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
                         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
@@ -469,7 +426,7 @@ private fun ProfileTabs(selected: Int, onSelect: (Int) -> Unit) {
         tabs.forEachIndexed { i, (icon, label) ->
             val sel = i == selected
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                     .background(if (sel) p.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable(onClickLabel = label) { onSelect(i) }.padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -516,7 +473,7 @@ private fun ReplyRow(r: ReplyItem, mine: Boolean, onUser: (UserRef) -> Unit, onL
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             UserLine(r.user, r.createdAt, onUser)
-            MarkdownView(r.text, Modifier.padding(top = 2.dp))
+            dev.viko.listaanimes.ui.components.PostText(r.text, Modifier.padding(top = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (mine) TextButton(onClick = onDelete) { Text(t("Apagar"), color = p.textTertiary, style = MaterialTheme.typography.labelMedium) }
                 LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
@@ -657,7 +614,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             val mine = pr.id == me
             val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
             dev.viko.listaanimes.ui.components.ProfileHeader(
-                selos = if (vm.secret) emptySet() else selos.of(pr.name),
+                selos = if (vm.secret) emptySet() else dev.viko.listaanimes.ui.components.withPlatinum(selos.of(pr.name), pr.id.takeIf { mine }),
                 name = pr.name,
                 avatar = if (mine) dev.viko.listaanimes.ui.components.resolveAvatar(ctx, myStyle, pr.avatar) else pr.avatar,
                 banner = if (mine) dev.viko.listaanimes.ui.components.resolveBanner(ctx, myStyle, pr.banner) else pr.banner,
@@ -672,15 +629,21 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 },
                 trailing = {
                     if (mine) TextButton(onClick = { nav.customize() }) { Text(t("Personalizar"), color = p.accent) }
+                    else androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 40.dp) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!vm.secret && me != null) androidx.compose.material3.OutlinedIconButton(
+                        onClick = { nav.chat(UserRef(pr.id, pr.name, pr.avatar)) }, shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
+                    ) { Icon(Icons.Outlined.MailOutline, t("Enviar mensagem"), tint = p.accent) }
                     // Só ícone: o texto "Seguindo" não cabia ao lado do nome. O nome do botão fica para leitores de tela.
-                    else if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
-                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                    if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
                     ) { Icon(Icons.Filled.HowToReg, t("Seguindo"), tint = p.accent) }
                     else androidx.compose.material3.FilledIconButton(
-                        onClick = vm::toggleFollow, shape = RoundedCornerShape(12.dp),
+                        onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Icon(Icons.Outlined.PersonAddAlt1, t("Seguir")) }
+                    } }
                 },
                 below = {
                     dev.viko.listaanimes.ui.components.FollowStats(
@@ -692,14 +655,14 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             Spacer(Modifier.height(12.dp))
             val pt = dev.viko.listaanimes.i18n.I18n.locale
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp))
                     .then(if (vm.secret) Modifier else Modifier.pressable(onClick = { nav.stats(pr.id) }))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
-                Stat("${pr.animeCount}", "animes")
+                Stat("${pr.animeCount}", "animes", if (vm.secret) null else ({ nav.userList(pr.id, pr.name, MediaKind.ANIME, pr.scoreSystem) }))
                 Stat("%.1f".format(pt, pr.minutesWatched / 1440.0), t("dias"))
-                Stat("${pr.mangaCount}", t("mangás"))
+                Stat("${pr.mangaCount}", t("mangás"), if (vm.secret) null else ({ nav.userList(pr.id, pr.name, MediaKind.MANGA, pr.scoreSystem) }))
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
@@ -733,7 +696,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size, action2 = t("Ver todos"), onAction2 = { nav.favCharacters(pr.id) }); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
-                    5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else dev.viko.listaanimes.ui.components.PostText(pr.about, Modifier.padding(20.dp)) }
                     6 -> item {
                         if (vm.secret) EmptyState(t("Nada por aqui. Só pirulito."))
                         else {
@@ -750,8 +713,8 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Stat(value: String, label: String, onClick: (() -> Unit)? = null) {
+    Column(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = Mono.style(16, FontWeight.Medium))
         Text(label, style = MaterialTheme.typography.labelSmall, color = AppTheme.palette.textSecondary)
     }
@@ -808,7 +771,7 @@ fun FollowsScreen(nav: Nav, userId: Int, followers: Boolean) {
 }
 
 @Composable
-private fun UserList(vm: UsersViewModel, nav: Nav) {
+private fun UserList(vm: UsersViewModel, nav: Nav, onUser: (UserRef) -> Unit = { nav.profile(it.id) }) {
     val items by vm.items.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -816,18 +779,18 @@ private fun UserList(vm: UsersViewModel, nav: Nav) {
     OnEndReached(state) { vm.nextPage() }
     LazyColumn(Modifier.fillMaxSize(), state = state) {
         error?.let { item { MessageBar(it) } }
-        items(items, key = { it.id }) { u -> UserRow(u) { nav.profile(u.id) } }
+        items(items, key = { it.id }) { u -> UserRow(u) { onUser(u) } }
         if (!loading && items.isEmpty() && error == null) item { EmptyState(t("Ninguém aqui.")) }
     }
 }
 
 @Composable
-fun UserSearchScreen(nav: Nav) {
+fun UserSearchScreen(nav: Nav, chat: Boolean = false) {
     var q by remember { mutableStateOf("") }
     var applied by remember { mutableStateOf("") }
     LaunchedEffect(q) { kotlinx.coroutines.delay(450); applied = q.trim() }
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Buscar usuários"), onBack = nav::back)
+        TopBar(if (chat) t("Nova conversa") else t("Buscar usuários"), onBack = nav::back)
         OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(t("Nome de usuário")) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), shape = RoundedCornerShape(4.dp))
         if (dev.viko.listaanimes.data.repo.SecretProfile.matches(applied)) {
@@ -838,7 +801,7 @@ fun UserSearchScreen(nav: Nav) {
         else {
             val vm = appViewModel(key = "users-$applied") { c -> UsersViewModel(c) { page -> c.social.searchUsers(applied, page) } }
             LaunchedEffect(applied) { vm.start() }
-            UserList(vm, nav)
+            if (chat) UserList(vm, nav) { nav.chat(it) } else UserList(vm, nav)
         }
     }
 }
@@ -852,8 +815,8 @@ private fun AffinityCard(aff: Pair<Int?, Int>?, name: String, onOpen: () -> Unit
     val p = AppTheme.palette
     val pct = aff?.first
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(p.surfaceAlt).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+            .panel(8.dp).pressable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val sweep by androidx.compose.animation.core.animateFloatAsState((pct ?: 0) / 100f, androidx.compose.animation.core.tween(900), label = "afinidade")

@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.nav
 
+import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.animation.core.animateFloat
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.foundation.layout.statusBars
@@ -70,6 +71,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -134,10 +136,12 @@ val LocalContainer = staticCompositionLocalOf<AppContainer> { error("sem contain
 class Nav(private val c: NavHostController) {
     fun back() { c.popBackStack() }
     fun detail(id: Int, coverKey: String? = null) = c.navigate("detail/$id?k=${Uri.encode(coverKey.orEmpty())}")
-    fun list(kind: MediaKind) = c.navigate("list/${kind.name}")
+    /** [group]: só as obras de uma barra das Estatísticas. */
+    fun list(kind: MediaKind, group: dev.viko.listaanimes.domain.StatsGroup? = null) =
+        c.navigate("list/${kind.name}?group=${Uri.encode(group?.encode().orEmpty())}")
     /** Lista de outra pessoa, só para ver, com as notas no formato dela. */
-    fun userList(userId: Int, name: String, kind: MediaKind, system: dev.viko.listaanimes.domain.score.ScoreSystem?) =
-        c.navigate("userlist/$userId/${kind.name}?name=${Uri.encode(name)}&system=${system?.name.orEmpty()}")
+    fun userList(userId: Int, name: String, kind: MediaKind, system: dev.viko.listaanimes.domain.score.ScoreSystem?, group: dev.viko.listaanimes.domain.StatsGroup? = null) =
+        c.navigate("userlist/$userId/${kind.name}?name=${Uri.encode(name)}&system=${system?.name.orEmpty()}&group=${Uri.encode(group?.encode().orEmpty())}")
     fun search(kind: MediaKind) = c.navigate("search/${kind.name}")
     fun browse(preset: String, kind: MediaKind, country: String? = null, formats: List<String> = emptyList()) =
         c.navigate("browse/$preset/${kind.name}?country=${country.orEmpty()}&formats=${formats.joinToString(",")}")
@@ -164,14 +168,20 @@ class Nav(private val c: NavHostController) {
     fun achievements() = c.navigate("achievements")
     fun profileByName(name: String) = c.navigate("profile?name=${Uri.encode(name)}")
     fun activity(id: Int) = c.navigate("activity/$id")
+    /** [title]: endereço de uma obra, já escolhida para enviar. */
+    fun chat(user: dev.viko.listaanimes.data.repo.UserRef, title: String = "") = c.navigate("chat/${user.id}?name=${Uri.encode(user.name)}&title=${Uri.encode(title)}")
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
-    fun userSearch() = c.navigate("users")
+    /** [chat]: tocar na pessoa abre a conversa, e não o perfil. */
+    fun userSearch(chat: Boolean = false) = c.navigate("users?chat=$chat")
     fun stats(userId: Int) = c.navigate("stats/$userId")
     fun curated(id: String) = c.navigate("curated/$id")
     fun recap(year: Int = dev.viko.listaanimes.domain.recap.RecapPeriod.defaultYear(java.time.LocalDate.now())) = c.navigate("recap/$year")
     fun forum(mediaId: Int? = null, title: String? = null) =
         c.navigate("forum?media=${mediaId ?: -1}&title=${Uri.encode(title.orEmpty())}")
     fun thread(id: Int) = c.navigate("thread/$id")
+    fun composeStatus() = c.navigate("compose?thread=false")
+    fun composeThread(mediaId: Int? = null, title: String? = null) =
+        c.navigate("compose?thread=true&media=${mediaId ?: -1}&title=${Uri.encode(title.orEmpty())}")
     fun customize() = c.navigate("customize")
 }
 
@@ -234,9 +244,16 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     if (session == SessionState.LOGGED_OUT) {
         // Sem abas para aquecer: a intro não espera.
         LaunchedEffect(Unit) { dev.viko.listaanimes.ui.components.Warmup.done.value = true }
-        LoginScreen()
+        val ctx = LocalContext.current
+        var first by remember {
+            mutableStateOf(dev.viko.listaanimes.domain.Onboarding.shouldShow(dev.viko.listaanimes.ui.screens.OnboardingStore(ctx).done, loggedOut = true, savedAccounts = c.auth.savedAccounts().size))
+        }
+        if (first) dev.viko.listaanimes.ui.screens.OnboardingScreen { first = false } else LoginScreen()
         return
     }
+    // Quem já tem conta aqui não vê os primeiros passos depois, nem ao sair da conta.
+    val appCtx = LocalContext.current
+    LaunchedEffect(Unit) { dev.viko.listaanimes.ui.screens.OnboardingStore(appCtx).done = true }
     val controller = rememberNavController()
     val nav = remember(controller) { Nav(controller) }
     // ViewModels das abas: os mesmos no aquecimento da abertura e nas abas de verdade (os dados já chegam prontos).
@@ -320,7 +337,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
         // As abas reservam o espaço dela com um padding fixo (veja screen()).
         // Na horizontal, os botões do Android e o recorte da câmera ficam na lateral: nada da tela vai para baixo deles.
         Box(
-            Modifier.fillMaxSize().background(p.background).windowInsetsPadding(
+            Modifier.fillMaxSize().drawBehind { with(p) { drawBackdrop() } }.windowInsetsPadding(
                 WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
             ),
         ) {
@@ -339,7 +356,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars).only(WindowInsetsSides.Vertical)),
                     ) {
                         Spacer(Modifier.weight(1f))
-                        tabs.forEach { t ->
+                        tabs.forEachIndexed { i, t ->
+                                val p = AppTheme.paletteAt(i)
                             val selected = route == t.route
                             androidx.compose.material3.NavigationRailItem(
                                 selected = selected, onClick = { goTab(t.route) },
@@ -347,7 +365,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                 colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
                                     selectedIconColor = p.accent, selectedTextColor = p.accent,
                                     unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
-                                    indicatorColor = p.accent.copy(alpha = 0.16f),
+                                    indicatorColor = if (p.edge != null || p.flat) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
                                 ),
                             )
                         }
@@ -377,8 +395,9 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 ) {
                     Column {
                         ThinDivider()
-                        NavigationBar(containerColor = p.background, tonalElevation = 0.dp) {
-                            tabs.forEach { t ->
+                        NavigationBar(containerColor = p.background.copy(alpha = p.barAlpha), tonalElevation = 0.dp) {
+                            tabs.forEachIndexed { i, t ->
+                                val p = AppTheme.paletteAt(i)
                                 val selected = route == t.route
                                 NavigationBarItem(
                                     selected = selected,
@@ -388,7 +407,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = p.accent, selectedTextColor = p.accent,
                                         unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
-                                        indicatorColor = p.accent.copy(alpha = 0.16f),
+                                        indicatorColor = if (p.edge != null) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
                                     ),
                                 )
                             }
@@ -415,6 +434,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 onRemove = { quick = null; scope.launch { c.lists.remove(m.id) } },
                 onOpen = { quick = null; nav.detail(m.id) },
                 onScore = { quick = null; scoreFor = m },
+                isPrivate = quickRow?.entry?.isPrivate == true,
+                onPrivate = { on -> scope.launch { c.lists.setPrivate(m.id, on) } },
             )
         }
         scoreFor?.let { m ->
@@ -425,6 +446,17 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 subtitle = m.title(settingsNow.titleLanguage),
                 onDismiss = { scoreFor = null },
                 onSave = { picked -> scoreFor = null; scope.launch { c.lists.save(e.copy(scoreRaw = picked.raw), picked.special) } },
+            )
+        }
+        val scoreOffer by c.settings.scoreOffer.collectAsStateWithLifecycle(initialValue = null)
+        scoreOffer?.let { offer ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { scope.launch { c.settings.keepMyScore() } },
+                title = { Text(t("Seu AniList usa {0}", offer.label)) },
+                text = { Text(t("Aqui as notas aparecem em {0}. Quer usar o mesmo sistema do AniList? As notas não mudam, só o jeito de mostrar.", settingsNow.primaryScore.label)) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.setPrimaryScore(offer) } }) { Text(t("Usar {0}", offer.label)) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { scope.launch { c.settings.keepMyScore() } }) { Text(t("Manter como está")) } },
+                containerColor = p.background, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             )
         }
         rateAfter?.let { m ->
@@ -514,19 +546,23 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("discover") { DiscoverScreen(nav) }
     screen("social") { SocialScreen(nav) }
     screen("you") { YouScreen(nav) }
-    screen("list/{kind}") { ListScreen(nav, MediaKind.valueOf(it.arguments!!.getString("kind")!!)) }
+    screen("list/{kind}?group={group}", listOf(navArgument("group") { type = NavType.StringType; defaultValue = "" })) {
+        ListScreen(nav, MediaKind.valueOf(it.arguments!!.getString("kind")!!), group = dev.viko.listaanimes.domain.StatsGroup.decode(it.arguments!!.getString("group")))
+    }
     screen(
-        "userlist/{userId}/{kind}?name={name}&system={system}",
+        "userlist/{userId}/{kind}?name={name}&system={system}&group={group}",
         listOf(
             navArgument("userId") { type = NavType.IntType },
             navArgument("name") { type = NavType.StringType; defaultValue = "" },
             navArgument("system") { type = NavType.StringType; defaultValue = "" },
+            navArgument("group") { type = NavType.StringType; defaultValue = "" },
         ),
     ) {
         val a = it.arguments!!
         ListScreen(
             nav, MediaKind.valueOf(a.getString("kind")!!),
             dev.viko.listaanimes.ui.screens.OtherList(a.getInt("userId"), a.getString("name").orEmpty(), dev.viko.listaanimes.domain.score.ScoreSystem.parse(a.getString("system"))),
+            group = dev.viko.listaanimes.domain.StatsGroup.decode(a.getString("group")),
         )
     }
     screen("detail/{id}?k={k}", listOf(
@@ -599,8 +635,8 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("myReviews") { MyReviewsScreen(nav) }
     screen("history") { HistoryScreen(nav) }
     screen("notifications") { NotificationsScreen(nav) }
-    screen("settings") { SettingsScreen(nav) }
-    screen("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
+    screen("settings") { ChosenSettings { SettingsScreen(nav) } }
+    screen("settings/{section}") { ChosenSettings { SettingsScreen(nav, it.arguments?.getString("section")) } }
     screen("achievements") { dev.viko.listaanimes.ui.screens.AchievementsScreen(nav) }
     screen("profile?id={id}&name={name}", listOf(
         navArgument("id") { type = NavType.IntType; defaultValue = -1 },
@@ -610,12 +646,15 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         val name = it.arguments!!.getString("name")?.takeIf { v -> v.isNotBlank() }
         ProfileScreen(nav, id, name)
     }
+    screen("chat/{id}?name={name}&title={title}", listOf(navArgument("title") { type = NavType.StringType; defaultValue = "" }, navArgument("id") { type = NavType.IntType }, navArgument("name") { type = NavType.StringType; defaultValue = "" })) {
+        dev.viko.listaanimes.ui.screens.ChatScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("name").orEmpty(), it.arguments!!.getString("title").orEmpty().ifBlank { null })
+    }
     screen("activity/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ActivityScreen(nav, it.arguments!!.getInt("id")) }
     screen("follows/{userId}/{followers}", listOf(
         navArgument("userId") { type = NavType.IntType },
         navArgument("followers") { type = NavType.BoolType },
     )) { FollowsScreen(nav, it.arguments!!.getInt("userId"), it.arguments!!.getBoolean("followers")) }
-    screen("users") { UserSearchScreen(nav) }
+    screen("users?chat={chat}", listOf(navArgument("chat") { type = NavType.BoolType; defaultValue = false })) { UserSearchScreen(nav, it.arguments!!.getBoolean("chat")) }
     screen("stats/{userId}", listOf(navArgument("userId") { type = NavType.IntType })) {
         dev.viko.listaanimes.ui.screens.StatsScreen(nav, it.arguments!!.getInt("userId"))
     }
@@ -631,6 +670,14 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         navArgument("title") { type = NavType.StringType; defaultValue = "" },
     )) {
         ForumScreen(nav, it.arguments!!.getInt("media").takeIf { v -> v > 0 }, it.arguments!!.getString("title")?.takeIf { v -> v.isNotBlank() })
+    }
+    screen("compose?thread={thread}&media={media}&title={title}", listOf(
+        navArgument("thread") { type = NavType.BoolType; defaultValue = false },
+        navArgument("media") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("title") { type = NavType.StringType; defaultValue = "" },
+    )) {
+        val a = it.arguments!!
+        dev.viko.listaanimes.ui.screens.ComposeScreen(nav, a.getBoolean("thread"), a.getInt("media").takeIf { v -> v > 0 }, a.getString("title")?.takeIf { v -> v.isNotBlank() })
     }
     screen("thread/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ThreadScreen(nav, it.arguments!!.getInt("id")) }
 }
@@ -670,7 +717,7 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
         if (o != null) last = o
         val shown = last ?: return@AnimatedVisibility
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surfaceAlt).padding(start = 16.dp, end = 4.dp),
+            Modifier.fillMaxWidth().panel(8.dp).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text(shown.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
@@ -678,6 +725,11 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
         }
     }
 }
+
+/** As configurações mostram o que foi escolhido, mesmo no modo minimalista. */
+@Composable
+private fun ChosenSettings(content: @Composable () -> Unit) =
+    CompositionLocalProvider(dev.viko.listaanimes.ui.components.LocalSettings provides dev.viko.listaanimes.ui.components.LocalChosenSettings.current, content = content)
 
 /** Ícone da aba, que pula ao ser escolhido. */
 @Composable
@@ -687,7 +739,9 @@ private fun TabIcon(t: Tab, selected: Boolean) {
     LaunchedEffect(selected) {
         if (selected) { scale.snapTo(0.7f); scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f)) }
     }
-    androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) { s ->
+    androidx.compose.animation.Crossfade(selected, label = "tab", modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }.drawBehind {
+        if (selected && p.glow > 0f) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(p.accent.copy(alpha = p.glow * 0.6f), androidx.compose.ui.graphics.Color.Transparent), radius = 26.dp.toPx()), 26.dp.toPx())
+    }) { s ->
         Icon(if (s) t.selectedIcon else t.icon, null, tint = if (s) p.accent else p.textTertiary)
     }
 }

@@ -22,6 +22,9 @@ data class CuratedItem(
     val note: String = "",
 )
 
+/** Como as listas separam as obras; conteúdo adulto (anime ou mangá) fica à parte. */
+enum class TitleGroup { ANIME, MANGA, HENTAI }
+
 /** Capa escolhida: foto da galeria (arquivo no aparelho) ou capa/banner de uma obra (URL). */
 @Serializable
 data class ListCover(val galleryFile: String? = null, val url: String? = null, val mediaId: Int? = null)
@@ -50,6 +53,9 @@ data class Curation(
 ) {
     fun list(id: String) = lists.firstOrNull { it.id == id }
 }
+
+/** Lugar de uma linha na tela durante o arraste: [index] na lista, topo e altura em pixels. */
+data class DragSlot(val index: Int, val offset: Int, val size: Int)
 
 object CurationRules {
     const val TITLE_MAX = 80
@@ -94,6 +100,20 @@ object CurationRules {
         return l.copy(items = m)
     }
 
+    /**
+     * Para onde vai a linha [from] com o topo em [top]: a última vizinha cujo meio ela já cobriu. Compara a borda que
+     * avança (e não o centro) para linhas de alturas diferentes não ficarem trocando de lugar com o dedo parado.
+     */
+    fun dragTarget(slots: List<DragSlot>, from: Int, top: Float, size: Int): Int {
+        fun mid(s: DragSlot) = s.offset + s.size / 2f
+        return slots.filter { it.index > from && top + size > mid(it) }.maxOfOrNull { it.index }
+            ?: slots.filter { it.index < from && top < mid(it) }.minOfOrNull { it.index }
+            ?: from
+    }
+
+    /** Linhas todas da mesma altura: a posição mais perto de [top]. */
+    fun slot(top: Float, row: Float, count: Int): Int = Math.round(top / row).coerceIn(0, count - 1)
+
     fun setNote(l: CuratedList, mediaId: Int, note: String): CuratedList =
         l.copy(items = l.items.map { if (it.mediaId == mediaId) it.copy(note = note.trim().take(NOTE_MAX)) else it })
 
@@ -102,6 +122,21 @@ object CurationRules {
 
     /** "12 de 20 concluídas": quantas obras da lista estão como completas na lista da conta. */
     fun progress(l: CuratedList, completedIds: Set<Int>): Pair<Int, Int> = l.items.count { it.mediaId in completedIds } to l.items.size
+
+    private fun plain(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    fun groupOf(kind: MediaKind, adult: Boolean): TitleGroup = if (adult) TitleGroup.HENTAI else if (kind == MediaKind.ANIME) TitleGroup.ANIME else TitleGroup.MANGA
+
+    /** Os tipos que a lista tem, na ordem das abas. */
+    fun groups(l: CuratedList): List<TitleGroup> = l.items.map { groupOf(it.kind, it.isAdult) }.distinct().sorted()
+
+    /** Obras para adicionar: as da pessoa que combinam com a busca e, depois, as que o AniList achou. */
+    fun candidates(query: String, mine: List<Media>, found: List<Media>): List<Media> {
+        val words = plain(query).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return mine
+        val own = mine.filter { m -> plain(listOfNotNull(m.titleRomaji, m.titleEnglish, m.titleNative).joinToString(" ")).let { t -> words.all { it in t } } }
+        return (own + found).distinctBy { it.id }
+    }
 
     /** Retrato de uma obra para guardar na lista. */
     fun snapshot(m: Media): CuratedItem = CuratedItem(

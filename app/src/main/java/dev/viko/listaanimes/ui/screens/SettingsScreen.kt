@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.ui.components.Segmented
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.animation.core.animateFloat
@@ -231,6 +232,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             SwitchRow(t("Vazar a cor no fundo"), s.plusBleed) { v -> scope.launch { c.settings.setPlusBleed(v) } }
                         SwitchRow(t("Página da obra na cor da capa"), s.detailTint) { v -> scope.launch { c.settings.setDetailTint(v) } }
                     }
+                    VytraStyleGroup()
                     Group(t("Cor de destaque")) {
                         if (s.materialYou && Build.VERSION.SDK_INT >= 31) {
                             Text(t("A cor vem do papel de parede."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp))
@@ -342,40 +344,30 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.LISTS -> {
-                    Group(t("Exibição")) {
-                        SwitchRow(t("Mostrar listas em grade"), s.gridLayout) { v -> scope.launch { c.settings.setGridLayout(v) } }
-                        SwitchRow(t("Dar nota direto na grade"), s.gridScore) { v -> scope.launch { c.settings.setGridScore(v) } }
-                        SwitchRow(t("Pedir nota ao marcar como completo"), s.askScoreOnComplete) { v -> scope.launch { c.settings.setAskScoreOnComplete(v) } }
+                    ListPreview(s) { v -> scope.launch { c.settings.setGridLayout(v) } }
+                    SwitchRow(t("Dar nota direto na grade"), s.gridScore) { v -> scope.launch { c.settings.setGridScore(v) } }
+                    SwitchRow(t("Pedir nota ao marcar como completo"), s.askScoreOnComplete) { v -> scope.launch { c.settings.setAskScoreOnComplete(v) } }
+                    Group(t("Idioma dos títulos")) {
+                        TitleLanguagePicker(s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
                     }
                     Group(t("Ordem das categorias")) {
                         StatusOrderEditor(
                             s.statusOrder, s.homeHidden,
                             onOrder = { v -> scope.launch { c.settings.setStatusOrder(v) } },
                             onHidden = { v -> scope.launch { c.settings.setHomeHidden(v) } },
-                            onReset = { scope.launch { c.settings.resetStatusOrder() } },
                         )
-                    }
-                    Group(t("Idioma dos títulos")) {
-                        Options(TitleLanguage.entries.map { it to it.label }, s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
+                        if (s.statusOrder != dev.viko.listaanimes.data.settings.DEFAULT_STATUS_ORDER || s.homeHidden != dev.viko.listaanimes.data.settings.DEFAULT_HOME_HIDDEN) {
+                            LinkRow(t("Voltar ao padrão")) { scope.launch { c.settings.resetStatusOrder() } }
+                        }
                     }
                 }
                 SettingsCategory.LANGUAGE -> {
-                    Group(null) {
-                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
-                        Options(
-                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
-                            chosenLang,
-                        ) { l ->
-                            if (l != chosenLang) {
-                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
-                                // Reabre o app no novo idioma.
-                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
-                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                                }
-                                Runtime.getRuntime().exit(0)
-                            }
-                        }
-                    }
+                    val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
+                    Text(
+                        t("O app reabre rapidinho ao trocar."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
+                    LanguageList(chosenLang) { l -> if (l != chosenLang) changeLanguage(ctx, l) }
                 }
                 SettingsCategory.CONTENT -> ContentSection()
                 SettingsCategory.ACCESSIBILITY -> AccessibilitySection(s)
@@ -513,7 +505,7 @@ private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.s
                         val lineColor = androidx.compose.ui.graphics.Color(if (m == ThemeMode.SYSTEM) 0xFF8A857D else l.line)
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor))
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.5f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor.copy(alpha = 0.5f)))
-                        androidx.compose.foundation.layout.Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(if (l.dark) accent.dark else accent.light)))
+                        androidx.compose.foundation.layout.Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(if (l.dark && m != ThemeMode.SYSTEM) accent.dark else accent.light)))
                     }
                 }
                 Text(m.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.text else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
@@ -526,8 +518,28 @@ private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.s
  * Temas prontos em miniatura: cada cartão é a lista do app desenhada nas cores do tema
  * (fundo, capas, linhas de progresso), com o mascote no canto quando o tema tem um.
  */
+/** Estilo Vytra, em qualquer tema: liga e desliga e, ligado, escolhe quanto de transparência e luz. */
 @Composable
-private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, current: dev.viko.listaanimes.data.settings.Look?, onPick: (dev.viko.listaanimes.data.settings.Look) -> Unit) {
+internal fun VytraStyleGroup() {
+    val c = LocalContainer.current
+    val s = LocalSettings.current
+    val scope = rememberCoroutineScope()
+    Group(t("Estilo")) {
+        SwitchRow(t("Minimalista"), s.minimal, sub = t("Só o essencial: sem banners, cartões, brilho e mascotes.")) { v -> scope.launch { c.settings.setMinimal(v) } }
+        SwitchRow(t("Colorido"), s.colorful, sub = t("Cada parte da tela em uma cor diferente.")) { v -> scope.launch { c.settings.setColorful(v) } }
+        if (!s.minimal) SwitchRow(t("Estilo Vytra"), s.vytraStyle, sub = t("Blocos retos, borda fina e luz em volta, na sua cor de destaque.")) { v -> scope.launch { c.settings.setVytraStyle(v) } }
+    }
+    if (s.vytraStyle && !s.minimal) Group(t("Transparência e brilho do Vytra")) {
+        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
+        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
+            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+internal fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, current: dev.viko.listaanimes.data.settings.Look?, onPick: (dev.viko.listaanimes.data.settings.Look) -> Unit) {
     val p = AppTheme.palette
     val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -551,11 +563,11 @@ private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, cur
 private fun LookCard(l: dev.viko.listaanimes.data.settings.Look, sel: Boolean, sysDark: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = AppTheme.palette
     val dark = when (l.theme) { ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> sysDark; else -> true }
-    val bg = when (l.theme) { ThemeMode.LIGHT -> androidx.compose.ui.graphics.Color(0xFFF6F4EF); ThemeMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161616); ThemeMode.SYSTEM -> if (sysDark) androidx.compose.ui.graphics.Color(0xFF161616) else androidx.compose.ui.graphics.Color(0xFFF6F4EF); else -> androidx.compose.ui.graphics.Color.Black }
+    val bg = if (l == dev.viko.listaanimes.data.settings.Look.VYTRA) androidx.compose.ui.graphics.Color(0xFF10141C) else when (l.theme) { ThemeMode.LIGHT -> androidx.compose.ui.graphics.Color(0xFFF6F4EF); ThemeMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161616); ThemeMode.SYSTEM -> if (sysDark) androidx.compose.ui.graphics.Color(0xFF161616) else androidx.compose.ui.graphics.Color(0xFFF6F4EF); else -> androidx.compose.ui.graphics.Color.Black }
     val accent = androidx.compose.ui.graphics.Color(if (dark) l.accent.dark else l.accent.light)
     val ink = if (l.theme == ThemeMode.OLED_PLUS) androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFECE8E1), accent, 0.35f) else if (dark) androidx.compose.ui.graphics.Color(0xFFECE8E1) else androidx.compose.ui.graphics.Color(0xFF1F1D1A)
     val card = if (l.theme == ThemeMode.OLED_PLUS) accent.copy(alpha = 0.16f) else ink.copy(alpha = 0.07f)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     Column(modifier.clip(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().height(130.dp).clip(shape).background(bg)
@@ -648,8 +660,8 @@ private fun AccentPicker(selected: dev.viko.listaanimes.data.settings.Accent, on
     val dark = AppTheme.palette.background.luminance() < 0.5f
     val p = AppTheme.palette
     Column(Modifier.padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp))) {
-            dev.viko.listaanimes.data.settings.Accent.entries.forEach { a ->
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp))) {
+            dev.viko.listaanimes.data.settings.Accent.byTone.forEach { a ->
                 val color = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
                 val sel = a == selected
                 val grow by androidx.compose.animation.core.animateFloatAsState(if (sel) 1.6f else 1f, label = "grow")
@@ -730,7 +742,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial, s.notifyFriendsDone).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de {1} ligadas", it, 5) }
     SettingsCategory.BACKUP -> t("Exportar e importar")
     SettingsCategory.ABOUT -> t("Versão {0}", BuildConfig.VERSION_NAME)
-    SettingsCategory.DEBUG -> t("Notificações, abertura e informações")
+    SettingsCategory.DEBUG -> t("Aberturas, surpresas, avisos e dados")
     SettingsCategory.CUSTOMIZE -> ""
 }
 
@@ -792,7 +804,7 @@ private fun IconPicker(
         if (pokeOk) Tile("Poke", kind == IconKind.POKE, onPoke) { LauncherTile("ic_launcher_poke", kind == IconKind.POKE) }
         if (cclOk) Tile("CCL", kind == IconKind.CCL, onCcl) { LauncherTile("ic_launcher_ccl", kind == IconKind.CCL) }
         // Lavanda (Bleach) não tem ícone de contorno próprio: usa o do branco.
-        val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.entries.filter { it.iconBase == it }
+        val options = listOf<dev.viko.listaanimes.data.settings.Accent?>(null) + dev.viko.listaanimes.data.settings.Accent.byTone.filter { it.iconBase == it }
         options.forEach { a ->
             val sel = kind == IconKind.COLOR && a == selected
             Tile(a?.label ?: t("Destaque"), sel, { onPick(a) }) { MiniIcon(a ?: accent, dark, colored, sel) }
@@ -817,7 +829,7 @@ private fun LauncherTile(name: String, selected: Boolean) {
         }.getOrNull()
     }
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(Modifier.size(52.dp).clip(shape).background(p.surfaceAlt).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
         if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize())
     }
@@ -835,7 +847,7 @@ private fun OrihimeTile(accent: dev.viko.listaanimes.data.settings.Accent, dark:
     val fg = dev.viko.listaanimes.R.drawable.ic_orihime_fg
     val bg = remember(name) { ctx.resources.getIdentifier("ic_${name}_bg", "color", ctx.packageName) }
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(
         Modifier.size(52.dp).clip(shape)
             .background(if (bg != 0) androidx.compose.ui.res.colorResource(bg) else p.surfaceAlt)
@@ -859,7 +871,7 @@ private fun MiniIcon(a: dev.viko.listaanimes.data.settings.Accent, dark: Boolean
     val bg = androidx.compose.ui.graphics.Color(if (dark) 0xFF1B1A18 else 0xFFF6F4EF)
     val line = androidx.compose.ui.graphics.Color(if (dark) a.dark else a.light)
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(Modifier.size(52.dp).clip(shape).background(bg).border(ring, p.accent, shape), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head_outline), null, Modifier.size(36.dp),
@@ -881,7 +893,7 @@ private fun mimiIconBg(a: dev.viko.listaanimes.data.settings.Accent, dark: Boole
 private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.compose.ui.graphics.Color, selected: Boolean, outline: Boolean = false) {
     val p = AppTheme.palette
     val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(
         Modifier.size(52.dp).clip(shape)
             .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(start, end)))
@@ -894,55 +906,6 @@ private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.co
         ) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp))
     }
 }
-
-/**
- * Ordem das categorias (status): vale para o Início e para a lista completa.
- * As setas mudam a posição; o switch diz se a categoria vira aba no Início (pelo menos uma fica).
- */
-@Composable
-private fun StatusOrderEditor(
-    order: List<dev.viko.listaanimes.domain.ListStatus>,
-    hidden: Set<dev.viko.listaanimes.domain.ListStatus>,
-    onOrder: (List<dev.viko.listaanimes.domain.ListStatus>) -> Unit,
-    onHidden: (Set<dev.viko.listaanimes.domain.ListStatus>) -> Unit,
-    onReset: () -> Unit,
-) {
-    val p = AppTheme.palette
-    val shownOnHome = order.count { it !in hidden }
-    Text(
-        t("Vale para o Início e a lista completa. O switch mostra a categoria como aba no Início."),
-        style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-    )
-    order.forEachIndexed { index, st ->
-        val onHome = st !in hidden
-        val col = dev.viko.listaanimes.ui.theme.statusColor(st)
-        val anime = st.label(dev.viko.listaanimes.domain.MediaKind.ANIME)
-        val manga = st.label(dev.viko.listaanimes.domain.MediaKind.MANGA)
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = p.textTertiary, modifier = Modifier.width(18.dp))
-            dev.viko.listaanimes.ui.components.StatusIcon(st, dev.viko.listaanimes.domain.MediaKind.ANIME, col, 20.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(if (anime == manga) anime else "$anime / $manga", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            androidx.compose.material3.IconButton(
-                onClick = { onOrder(order.toMutableList().apply { add(index - 1, removeAt(index)) }) }, enabled = index > 0,
-            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, t("Subir"), tint = if (index > 0) p.text else p.divider) }
-            androidx.compose.material3.IconButton(
-                onClick = { onOrder(order.toMutableList().apply { add(index + 1, removeAt(index)) }) }, enabled = index < order.lastIndex,
-            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, t("Descer"), tint = if (index < order.lastIndex) p.text else p.divider) }
-            Switch(
-                checked = onHome,
-                onCheckedChange = { v -> onHidden(if (v) hidden - st else hidden + st) },
-                enabled = !onHome || shownOnHome > 1,
-                colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.background, uncheckedBorderColor = p.divider, uncheckedTrackColor = p.background, uncheckedThumbColor = p.textTertiary),
-            )
-        }
-    }
-    if (order != dev.viko.listaanimes.data.settings.DEFAULT_STATUS_ORDER || hidden != dev.viko.listaanimes.data.settings.DEFAULT_HOME_HIDDEN) {
-        LinkRow(t("Voltar ao padrão"), onClick = onReset)
-    }
-}
-
 
 /**
  * Seletor de "Meus serviços de streaming": grade com o ícone de cada app (o instalado no celular; sem app,
@@ -969,7 +932,7 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
         androidx.compose.material3.OutlinedTextField(
             query, { query = it }, singleLine = true, placeholder = { Text(t("Buscar serviço")) },
             leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), shape = RoundedCornerShape(8.dp),
         )
         val cols = 3
         shown.chunked(cols).forEach { row ->
@@ -982,9 +945,9 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
                     }
                     val border by androidx.compose.animation.animateColorAsState(if (on) p.accent else p.divider, label = "svc-border")
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                             .background(if (on) p.accent.copy(alpha = 0.12f) else p.surfaceAlt)
-                            .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(14.dp))
+                            .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(8.dp))
                             .pressable(onClick = { onToggle(sv) })
                             .semantics { selected = on }
                             .padding(vertical = 12.dp, horizontal = 6.dp),
@@ -993,19 +956,19 @@ private fun StreamingServicesPicker(services: List<String>, mine: Set<String>, o
                         Box(Modifier.size(44.dp)) {
                             val logo = logos[sv.lowercase()]
                             val logoBg = logo?.second?.let { h -> runCatching { Color(android.graphics.Color.parseColor(h)) }.getOrNull() }
-                            if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+                            if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)))
                             else if (logo?.first != null) Box(
-                                Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(logoBg ?: p.background).padding(8.dp),
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(logoBg ?: p.background).padding(8.dp),
                                 contentAlignment = Alignment.Center,
                             ) { coil3.compose.AsyncImage(logo.first, null, Modifier.fillMaxSize()) }
-                            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.background), contentAlignment = Alignment.Center) {
+                            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(p.background), contentAlignment = Alignment.Center) {
                                 Text(sv.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = p.accent)
                             }
                             androidx.compose.animation.AnimatedVisibility(
                                 on, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp),
                                 enter = androidx.compose.animation.scaleIn(), exit = androidx.compose.animation.scaleOut(),
                             ) {
-                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(p.accent), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(8.dp)).background(p.accent), contentAlignment = Alignment.Center) {
                                     Icon(androidx.compose.material.icons.Icons.Filled.Check, null, tint = p.background, modifier = Modifier.size(14.dp))
                                 }
                             }
@@ -1028,8 +991,8 @@ private fun ScorePreviewHero(primary: ScoreSystem, secondary: ScoreSystem?) {
     val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "nota")
     val shift by inf.animateFloat(initialValue = 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(6000), androidx.compose.animation.core.RepeatMode.Reverse), label = "luz")
     Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(p.surfaceAlt)
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+            .panel(8.dp)
             .drawBehind {
                 drawCircle(
                     androidx.compose.ui.graphics.Brush.radialGradient(listOf(p.accent.copy(alpha = 0.35f), Color.Transparent),
@@ -1063,7 +1026,7 @@ private fun ScoreSystemGrid(options: List<ScoreSystem?>, current: ScoreSystem?, 
                     val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.96f, label = "escala")
                     Column(
                         Modifier.weight(1f).graphicsLayer { scaleX = lift; scaleY = lift }
-                            .clip(RoundedCornerShape(14.dp)).background(bg).border(1.5.dp, line, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(8.dp)).background(bg).border(1.5.dp, line, RoundedCornerShape(8.dp))
                             .pressable(onClick = { onPick(sys) }).semantics { selected = on }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
@@ -1092,8 +1055,8 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
     val scope = rememberCoroutineScope()
     // Prévia
     Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(p.surfaceAlt).padding(18.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+            .panel(8.dp).padding(18.dp),
     ) {
         Text(t("Prévia"), style = MaterialTheme.typography.labelMedium, color = p.textTertiary)
         Spacer(Modifier.height(6.dp))
@@ -1104,7 +1067,7 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
             dev.viko.listaanimes.domain.ListStatus.displayOrder.forEach { st ->
                 val col = dev.viko.listaanimes.ui.theme.statusColor(st)
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     dev.viko.listaanimes.ui.components.StatusIcon(st, dev.viko.listaanimes.domain.MediaKind.ANIME, col, 16.dp)

@@ -39,3 +39,13 @@ mutation SaveThreadComment($threadId: Int!, $parentCommentId: Int, $comment: Str
 }
 
 mutation DeleteThreadComment($id: Int!) { DeleteThreadComment(id: $id) { deleted } }
+
+mutation SaveThread($title: String!, $body: String!, $categories: [Int], $mediaCategories: [Int]) {
+  SaveThread(title: $title, body: $body, categories: $categories, mediaCategories: $mediaCategories) { id }
+}
+
+mutation DeleteThread($id: Int!) { DeleteThread(id: $id) { deleted } }
+
+mutation ToggleThreadSubscription($threadId: Int!, $subscribe: Boolean!) {
+  ToggleThreadSubscription(threadId: $threadId, subscribe: $subscribe) { id isSubscribed }
+}

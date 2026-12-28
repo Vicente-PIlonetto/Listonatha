@@ -30,7 +30,7 @@ data class AchievementInput(
     val selos: Set<Selo> = emptySet(),
 )
 
-enum class AchievementId { ANIME, EPISODES, TIME, CHAPTERS, MANGA, READING, SCORED, PERFECT, GENRES, MOVIES, EXTRAS, FAVOURITES, FOLLOWERS, STREAK, EGGS, EARLY, SUPPORTER }
+enum class AchievementId { ANIME, EPISODES, TIME, CHAPTERS, MANGA, READING, SCORED, PERFECT, GENRES, MOVIES, EXTRAS, FAVOURITES, FOLLOWERS, STREAK, EGGS, EARLY, SUPPORTER, PLATINUM }
 
 /** Segredos do app que contam para a conquista de easter eggs. Nova entrada aqui = conquista com mais um nível possível. */
 enum class Egg(val key: String) {
@@ -74,11 +74,27 @@ object Achievements {
         AchievementId.SUPPORTER to (listOf(1) to { i -> if (Selo.APOIADOR in i.selos) 1 else 0 }),
     )
 
+    /** Selos dados à mão: não contam para a platina, ninguém consegue só usando o app. */
+    private val GIVEN = setOf(AchievementId.EARLY, AchievementId.SUPPORTER)
+
+    /** As conquistas com valor conhecido e, no fim, a platina. */
+    fun evaluate(input: AchievementInput): List<Achievement> = levels(input).let { it + listOfNotNull(platinum(it)) }
+
+    /** Todas no nível máximo. Se falta saber alguma (os segredos dos outros, por exemplo), não aparece. */
+    private fun platinum(list: List<Achievement>): Achievement? {
+        val counted = list.filter { it.id !in GIVEN }
+        val total = defs.count { it.first !in GIVEN }
+        if (counted.size < total) return null
+        val done = counted.count { it.maxed }
+        val level = if (done == total) 1 else 0
+        return Achievement(AchievementId.PLATINUM, done, listOf(total), level, total.takeIf { level == 0 })
+    }
+
     /** Só as conquistas com valor conhecido; as de selo só aparecem para quem tem o selo. */
-    fun evaluate(input: AchievementInput): List<Achievement> = defs.mapNotNull { (id, d) ->
+    private fun levels(input: AchievementInput): List<Achievement> = defs.mapNotNull { (id, d) ->
         val (thresholds, of) = d
         val v = of(input) ?: return@mapNotNull null
-        if ((id == AchievementId.EARLY || id == AchievementId.SUPPORTER) && v == 0) return@mapNotNull null
+        if (id in GIVEN && v == 0) return@mapNotNull null
         val level = thresholds.count { v >= it }
         Achievement(id, v, thresholds, level, thresholds.getOrNull(level))
     }

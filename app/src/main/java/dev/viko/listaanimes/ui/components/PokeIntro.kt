@@ -108,6 +108,7 @@ fun PokeIntro(onDone: () -> Unit, controls: Boolean = false) {
         if (noMotion && !controls) { delay(900); finish(); return@LaunchedEffect }
         // Espera dois quadros desenhados e um respiro: no começo o app ainda está abrindo e a animação engasgaria.
         androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
+        if (!controls) Warmup.settle()
         var last = androidx.compose.runtime.withFrameNanos { it }
         var held = 0f
         while (true) {

@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 fun ConnectorsSection() {
     val c = LocalContainer.current
     val s = LocalSettings.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val p = AppTheme.palette
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<Pair<String?, Connector>?>(null) }
@@ -73,7 +74,10 @@ fun ConnectorsSection() {
             // Imagem própria do conector (#151): tocar no ícone escolhe, troca ou tira.
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).clickable { imageFor = k.name }, contentAlignment = Alignment.Center) {
                 val img = imageOf(k.name)
+                // Sem imagem escolhida, vale o ícone do próprio site.
+                val siteIcon = dev.viko.listaanimes.data.api.rememberSiteIcon(k.template, needed = curation != null && img == null)
                 if (img != null) dev.viko.listaanimes.ui.components.ListCoverImage(img, Modifier.fillMaxSize()) { Icon(Icons.Outlined.Link, null, tint = p.accent) }
+                else if (siteIcon != null) coil3.compose.AsyncImage(siteIcon, t("Escolher imagem"), modifier = Modifier.fillMaxSize())
                 else Icon(Icons.Outlined.AddPhotoAlternate, t("Escolher imagem"), tint = p.accent)
             }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -83,7 +87,7 @@ fun ConnectorsSection() {
                     style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { scope.launch { c.settings.setConnectors(list - k); c.curation.moveConnectorImage(k.name, null) } }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
+            IconButton(onClick = { scope.launch { if (list.none { it != k && Connectors.host(it.template) == Connectors.host(k.template) }) dev.viko.listaanimes.data.api.SiteIcons.forget(ctx, k.template); c.settings.setConnectors(list - k); c.curation.moveConnectorImage(k.name, null) } }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
         }
     }
     Row(
@@ -99,7 +103,7 @@ fun ConnectorsSection() {
         dev.viko.listaanimes.ui.components.ListCoverPicker(
             t("Imagem de {0}", name), emptyList(), imageOf(name) != null,
             onPick = { cover -> scope.launch { c.curation.setConnectorImage(name, cover) } }, onDismiss = { imageFor = null },
-            aspect = 1f, outWidth = 256, hint = t("Aparece no lugar da letra em \"Abrir em\". Fica só neste aparelho, nesta conta."),
+            aspect = 1f, outWidth = 256, hint = t("Sem imagem escolhida, aparece o ícone do site. A imagem fica só neste aparelho, nesta conta."),
         )
     }
 

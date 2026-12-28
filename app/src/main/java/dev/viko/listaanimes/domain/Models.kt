@@ -68,6 +68,9 @@ data class FuzzyDate(val year: Int? = null, val month: Int? = null, val day: Int
     }
 }
 
+/** Abaixo disso a tag é um detalhe da obra, não um jeito de achá-la. */
+const val TAG_MIN_RANK = 60
+
 /** Obra (anime ou mangá) em cache. */
 @Serializable
 @Entity(tableName = "media")
@@ -104,12 +107,17 @@ data class Media(
     val updatedLocally: Long = 0,
     /** Marcada como adulta (18+) no AniList. */
     @androidx.room.ColumnInfo(defaultValue = "0") val isAdult: Boolean = false,
+    /** Tags do AniList que descrevem bem a obra (relevância de [TAG_MIN_RANK]% ou mais) e não contam spoiler. */
+    @androidx.room.ColumnInfo(defaultValue = "[]") val tags: List<String> = emptyList(),
 ) {
     fun title(lang: TitleLanguage): String = when (lang) {
         TitleLanguage.ROMAJI -> titleRomaji ?: titleEnglish ?: titleNative
         TitleLanguage.ENGLISH -> titleEnglish ?: titleRomaji ?: titleNative
         TitleLanguage.NATIVE -> titleNative ?: titleRomaji ?: titleEnglish
     } ?: "#$id"
+
+    /** Página da obra no AniList. */
+    val url: String get() = "https://anilist.co/${if (kind == MediaKind.ANIME) "anime" else "manga"}/$id"
 
     /** Total de episódios (anime) ou capítulos (mangá), se conhecido. */
     val total: Int? get() = if (kind == MediaKind.ANIME) episodes else chapters

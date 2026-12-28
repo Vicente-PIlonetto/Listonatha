@@ -26,18 +26,26 @@ open class PagedViewModel<T>(private val loader: suspend (page: Int) -> Paged<T>
     val done = MutableStateFlow(false)
     private var page = 0
     private var job: Job? = null
-    private var started = false
+    private companion object { const val EMPTY_PAGES = 3 }
+    protected var started = false
+        private set
 
-    fun start() { if (!started) { started = true; refresh() } }
+    fun start() { if (!started) { started = true; load(pulled = false) } }
 
-    fun refresh() {
+    fun refresh() = load(pulled = true)
+
+    /** [pulled]: a pessoa pediu para atualizar. Na primeira carga não: a tela mostra o esqueleto em vez de ficar vazia. */
+    private fun load(pulled: Boolean) {
         job?.cancel()
         job = viewModelScope.launch {
-            refreshing.value = true
+            refreshing.value = pulled
             loading.value = true
             try {
-                val r = loader(1)
-                page = 1
+                var at = 1
+                var r = loader(at)
+                // Página sem nada que o app mostre, mas com mais depois: olha as seguintes antes de dizer que não há nada.
+                while (r.items.isEmpty() && r.hasNext && at < EMPTY_PAGES) r = loader(++at)
+                page = at
                 items.value = r.items
                 done.value = !r.hasNext
                 error.value = null

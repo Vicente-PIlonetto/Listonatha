@@ -46,6 +46,8 @@ sealed interface MdBlock {
     data class Bullet(val marker: String, val text: String) : MdBlock
     data class Spoiler(val text: String) : MdBlock
     data class Image(val url: String, val widthHint: Int?) : MdBlock
+    /** Obra do AniList: link sozinho na linha. */
+    data class Title(val id: Int, val url: String) : MdBlock
     data object Rule : MdBlock
 }
 
@@ -56,6 +58,7 @@ object MarkdownParser {
     private val htmlImg = Regex("(?i)<img[^>]*src=[\"']([^\"']+)[\"'][^>]*>")
     private val htmlLink = Regex("(?is)<a[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>")
     private val htmlTag = Regex("<(?!br)[^>]+>", RegexOption.IGNORE_CASE)
+    private val titleLink = Regex("""(?:\[[^\]]*]\()?(https?://(?:www\.)?anilist\.co/(?:anime|manga)/(\d{1,9})(?:/[^\s)]*)?)\)?""")
     private val br = Regex("(?i)<br\\s*/?>")
     private val mention = Regex("(?<![\\w/@])@([A-Za-z0-9_]{2,20})\\b")
 
@@ -105,8 +108,10 @@ object MarkdownParser {
                     t = t.replace(img, "").trim()
                     if (t.isEmpty()) continue
                 }
+                val title = titleLink.matchEntire(t)
                 when {
                     t.isEmpty() -> flush(center)
+                    title != null -> { flush(center); out += MdBlock.Title(title.groupValues[2].toInt(), title.groupValues[1]) }
                     t.matches(Regex("^(-{3,}|\\*{3,}|_{3,})$")) -> { flush(center); out += MdBlock.Rule }
                     t.startsWith("#") -> {
                         flush(center)
@@ -200,6 +205,7 @@ fun MarkdownView(source: String, modifier: Modifier = Modifier) {
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
                     )
                 }
+                is MdBlock.Title -> TitleCard(b.id, b.url)
                 MdBlock.Rule -> ThinDivider()
             }
         }

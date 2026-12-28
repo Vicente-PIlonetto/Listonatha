@@ -49,6 +49,8 @@ import dev.viko.listaanimes.ui.theme.AppTheme
 import dev.viko.listaanimes.ui.theme.Mono
 
 val LocalSettings = staticCompositionLocalOf { Settings() }
+/** O que a pessoa escolheu, sem o efeito do modo minimalista: só para as telas de configuração. */
+val LocalChosenSettings = staticCompositionLocalOf { Settings() }
 
 /** Estado da minha lista para marcar os cards do Descobrir: mediaId → status. */
 val LocalListStatus = staticCompositionLocalOf<Map<Int, ListStatus>> { emptyMap() }
@@ -290,8 +292,8 @@ private fun GridScoreChip(entry: ListEntry, media: Media, special: Int?) {
     val save = LocalScoreSaver.current
     var picker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box(
-        Modifier.padding(top = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .background(p.surfaceAlt).pressable(onClick = { picker = true }).padding(horizontal = 6.dp, vertical = 2.dp)
+        Modifier.padding(top = 2.dp)
+            .panel(8.dp).pressable(onClick = { picker = true }).padding(horizontal = 6.dp, vertical = 2.dp)
             .bounceOn(entry.scoreRaw),
     ) {
         if (entry.scoreRaw > 0) ScoreView(entry.scoreRaw, special, s.primaryScore, null, ScoreSize.Small)

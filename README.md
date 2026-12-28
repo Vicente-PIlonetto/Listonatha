@@ -58,12 +58,12 @@ The week day by day and a monthly calendar with a cover on each day, for your li
 <tr>
 <td align="center"><img src="docs/img/icons/descobrir.svg" width="56" alt="" /></td>
 <td><b>Discover</b><br/>
-Trending, this season and next, recommendations based on your highest scores, genre and tag filters (isekai, iyashikei and others), recent filters one tap away, and a random pick. Each title shows where to watch and opens the streaming app directly.</td>
+Trending, this season and next, recommendations based on your highest scores, genre and tag filters (isekai, iyashikei and others), recent filters one tap away, genres and tags you can exclude, and a random pick. Each title shows where to watch and opens the streaming app directly.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/estatisticas.svg" width="56" alt="" /></td>
 <td><b>Statistics</b><br/>
-Counts, episodes and chapters, days watched and planned, mean score and score distribution in the scoring system you use, plus statuses, formats and top genres. Works for any public profile.</td>
+Counts, episodes and chapters, days watched and planned, mean score and score distribution in the scoring system you use, plus statuses, formats, top genres and tags. Tap any bar to open those titles. Works for any public profile.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/leitores.svg" width="56" alt="" /></td>
@@ -78,7 +78,7 @@ Friends' activity with likes, replies and posts, any user's full list with their
 <tr>
 <td align="center"><img src="docs/img/icons/historico.svg" width="56" alt="" /></td>
 <td><b>Progress history</b><br/>
-Every episode or chapter you log in the app is recorded with its date. The <i>History</i> section on the title page shows when you watched what.</td>
+A day-by-day diary of episodes and chapters, combining what you log in the app with your AniList activity. Each title page shows when you watched what.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/contas.svg" width="56" alt="" /></td>
@@ -93,7 +93,7 @@ The app tells you when a new version is out and updates itself: it downloads the
 <tr>
 <td align="center"><img src="docs/img/icons/personalizar.svg" width="56" alt="" /></td>
 <td><b>Customization</b><br/>
-Light, dark or black theme, accent color and a matching app icon (or Mimi). Profile banner, special colors, animated backgrounds, bio and favorite characters.</td>
+Ready-made themes (including Vytra UI, with adjustable transparency), light, dark or black, accent color and a matching app icon (or Mimi). Profile banner, special colors, animated backgrounds, bio and favorite characters.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/img/icons/mimi.svg" width="56" alt="" /></td>

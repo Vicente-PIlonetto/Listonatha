@@ -8,6 +8,15 @@ package dev.viko.listaanimes.domain
  * Desligar a aba não apaga nada da lista: as obras só voltam a aparecer misturadas (ou somem, sem o 18+).
  */
 object AdultMode {
+    /** Aba Hentai das Estatísticas. LOCKED: a pessoa vê a aba, mas pediu para não ver 18+ de outras contas. */
+    enum class StatsTab { HIDDEN, LOCKED, SHOWN }
+
+    fun statsTab(showAdult: Boolean, mine: Boolean, othersAdult: Boolean): StatsTab = when {
+        !showAdult -> StatsTab.HIDDEN
+        mine || othersAdult -> StatsTab.SHOWN
+        else -> StatsTab.LOCKED
+    }
+
     fun tabOn(showAdult: Boolean, hentaiTab: Boolean) = showAdult && hentaiTab
 
     /** Filtro de 18+ nas buscas comuns: null = sem filtro (mostra tudo), false = só não adultas. */

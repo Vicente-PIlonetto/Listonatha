@@ -72,6 +72,8 @@ data class BrowseParams(
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val hideOnList: Boolean = false,
+    val excludedGenres: List<String> = emptyList(),
+    val excludedTags: List<String> = emptyList(),
     /** Só obras adultas (aba Hentai). Sem a aba ligada, não traz nada adulto. */
     val adultOnly: Boolean = false,
 )
@@ -97,6 +99,26 @@ class MediaRepository(
     fun <T> observeCache(key: String, ser: KSerializer<T>): Flow<T?> =
         db.cache().observe(key).map { b -> b?.let { runCatching { json.decodeFromString(ser, it.json) }.getOrNull() } }
             .flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    private val cards = java.util.concurrent.ConcurrentHashMap<Int, Media>()
+    private val wanted = mutableSetOf<Int>()
+    private val cardLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Obra citada numa postagem. O que não está no aparelho é pedido junto: uma tela com dez cartões faz um pedido só. */
+    suspend fun card(id: Int): Media? {
+        cards[id]?.let { return it }
+        db.media().get(id)?.let { cards[id] = it; return it }
+        synchronized(wanted) { wanted += id }
+        kotlinx.coroutines.delay(60)
+        cardLock.lock()
+        try {
+            cards[id]?.let { return it }
+            val ids = synchronized(wanted) { (listOf(id) + wanted).distinct().take(50).also { wanted -= it.toSet() } }
+            api.run(api.apollo.query(dev.viko.listaanimes.graphql.MediaCardsQuery(com.apollographql.apollo.api.Optional.present(ids)))).Page?.media.orEmpty()
+                .mapNotNull { it?.mediaCore?.toMedia() }.forEach { cards[it.id] = it }
+        } finally { cardLock.unlock() }
+        return cards[id]
+    }
 
     fun observeMedia(id: Int): Flow<Media?> = db.media().observe(id)
 
@@ -184,7 +206,7 @@ class MediaRepository(
             },
             links = m.externalLinks.orEmpty().filterNotNull()
                 .filter { it.type == ExternalLinkType.STREAMING && it.isDisabled != true && it.url != null }
-                .map { StreamLink(it.site, it.url!!, it.language, it.color, it.icon) },
+                .map { StreamLink(it.site, it.url!!, it.language, it.color, it.icon, it.notes) },
             relations = m.relations?.edges.orEmpty().filterNotNull().mapNotNull { e ->
                 val node = e.node?.mediaCore?.toMedia() ?: return@mapNotNull null
                 RelationRef(e.relationType?.rawValue ?: "OTHER", node)
@@ -271,12 +293,16 @@ class MediaRepository(
         return fresh
     }
 
+    /** Os bloqueados nas configurações mais os excluídos nesta busca. */
+    private fun plus(blocked: Optional<List<String?>?>, excluded: List<String>): Optional<List<String?>?> =
+        if (excluded.isEmpty()) blocked else Optional.present((blocked.getOrNull().orEmpty() + excluded).distinct())
+
     private suspend fun browseRemote(p: BrowseParams, page: Int): BrowsePage {
         val f = contentFilter(p.adultOnly)
         // Aba Hentai pedida com ela desligada (tela em cache, link): não busca nada.
         if (p.adultOnly && (f.adult as? Optional.Present)?.value != true) return BrowsePage(emptyList(), false)
         val d = api.run(api.apollo.query(BrowseQuery(
-            adult = f.adult, genreNotIn = f.genreNotIn, tagNotIn = f.tagNotIn,
+            adult = f.adult, genreNotIn = plus(f.genreNotIn, p.excludedGenres), tagNotIn = plus(f.tagNotIn, p.excludedTags),
             page = page,
             type = if (p.kind == MediaKind.ANIME) MediaType.ANIME else MediaType.MANGA,
             sort = Optional.present(p.sort.map { MediaSort.safeValueOf(it) }),

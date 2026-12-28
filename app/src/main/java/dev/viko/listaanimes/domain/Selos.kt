@@ -18,6 +18,8 @@ enum class Selo(val key: String, val special: Boolean = false, val visible: Bool
     EARLY_SUPPORTER("early_supporter", special = true),
     APOIADOR("apoiador"),
     EARLY_ADOPTER("early_adopter"),
+    /** Todas as conquistas no nível máximo: o app dá sozinho, no perfil de quem conseguiu. */
+    PLATINA("platina"),
     /** Recebe as versões de teste (pré-releases) pelo atualizador do app. */
     TESTER("tester", visible = false),
 }

@@ -57,4 +57,24 @@ class AchievementsTest {
         assertEquals(3, Achievements.longestStreak(days))
         assertEquals(0, Achievements.longestStreak(emptyMap()))
     }
+
+    private val everything = AchievementInput(
+        completedAnime = 99999, episodes = 99999, minutes = 9999999, chapters = 99999, scored = 99999, perfect = 999, eggs = Egg.entries.size,
+        completedManga = 999, genres = 99, movies = 999, extras = 999, favourites = 999, followers = 999, streak = 99,
+    )
+
+    @Test fun platinumComesWithEveryAchievementAtTheTop() {
+        // Selos (early adopter, apoiador) não entram: ninguém consegue esses só usando o app.
+        val a = of(everything, AchievementId.PLATINUM)!!
+        assertTrue(a.maxed); assertEquals(15, a.value)
+    }
+
+    @Test fun oneMissingLevelHoldsThePlatinum() {
+        val a = of(everything.copy(movies = 99), AchievementId.PLATINUM)!!
+        assertFalse(a.unlocked); assertEquals(14, a.value); assertEquals(15, a.next)
+    }
+
+    @Test fun platinumIsLeftOutWhenSomethingIsUnknown() {
+        assertNull(of(everything.copy(eggs = null), AchievementId.PLATINUM))
+    }
 }

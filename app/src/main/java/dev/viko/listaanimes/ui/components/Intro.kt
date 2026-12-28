@@ -50,7 +50,20 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /** A animação de abertura só toca quando o app é carregado na memória. */
-object IntroState { var played = false }
+object IntroState {
+    var played = false
+
+    /** Nome da conta, lido antes da abertura só quando ainda não foi guardado. */
+    var account: String? = null
+
+    /** Sorteio da abertura rara, uma vez por carregamento. */
+    private val roll = kotlin.random.Random.nextInt(dev.viko.listaanimes.domain.Lalala.ODDS)
+    fun lalala(ctx: android.content.Context): Boolean {
+        val ui = ctx.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
+        val saved = if (ui.contains("lalala")) ui.getBoolean("lalala", false) else null
+        return dev.viko.listaanimes.domain.Lalala.plays(dev.viko.listaanimes.domain.Lalala.always(saved, account), roll)
+    }
+}
 
 internal val Wordmark = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
 private const val WORD = "Listonatha"
@@ -67,7 +80,8 @@ private val STARS = listOf(
  * [supporter] null = ainda não se sabe (selos carregando): mostra só o fundo por até 300 ms e então decide, uma vez só.
  */
 @Composable
-fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false, shikai: Boolean = false, sound: Boolean = true) {
+fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false, shikai: Boolean = false, sound: Boolean = true, lalala: Boolean = false) {
+    if (lalala) { LalalaIntro(onDone, sound); return }
     // Shikai falhou (imagem faltando): segue com a abertura que estaria escolhida sem ela.
     var shikaiFailed by remember { mutableStateOf(false) }
     if (shikai && !shikaiFailed) { ShikaiIntro(onDone, onFail = { shikaiFailed = true }, sound = sound); return }
@@ -110,6 +124,7 @@ private fun OutlineIntro(onDone: () -> Unit) {
 
     LaunchedEffect(Unit) {
         if (noMotion) { enter.snapTo(1f); name.snapTo(1f); delay(700); finish(); return@LaunchedEffect }
+        Warmup.settle()
         enter.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
         delay(260)
         repeat(2) { i ->
@@ -181,6 +196,7 @@ private fun SupporterIntro(onDone: () -> Unit) {
             letters.forEach { it.snapTo(1f) }; peek.snapTo(1f); hop.snapTo(1f)
             delay(600); finish(); return@LaunchedEffect
         }
+        Warmup.settle()
         coroutineScope {
             letters.forEachIndexed { i, a -> launch { delay(150L + i * 70L); a.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f)) } }
             launch { delay(1050); peek.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }

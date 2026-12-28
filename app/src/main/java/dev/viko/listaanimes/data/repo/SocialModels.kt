@@ -25,7 +25,8 @@ data class ActivityItem(
     val isPrivate: Boolean = false,
 )
 
-data class ReplyItem(val id: Int, val user: UserRef?, val text: String, val createdAt: Long, val likeCount: Int, val isLiked: Boolean)
+/** [ofMessage]: numa conversa, é a mensagem em si, e não uma resposta embaixo dela (os números são de séries diferentes). */
+data class ReplyItem(val id: Int, val user: UserRef?, val text: String, val createdAt: Long, val likeCount: Int, val isLiked: Boolean, val ofMessage: Boolean = false, val isPublic: Boolean = false)
 
 data class UserProfileData(
     val id: Int,
@@ -120,6 +121,8 @@ data class KindStats(
     val formats: List<Pair<String, Int>>,
     val statuses: List<Pair<ListStatus, Int>>,
     val genres: List<Triple<String, Int, Double>>,
+    /** Só nas montadas a partir da lista. */
+    val tags: List<Pair<String, Int>> = emptyList(),
 )
 
 data class UserStats(val id: Int, val name: String, val anime: KindStats, val manga: KindStats)

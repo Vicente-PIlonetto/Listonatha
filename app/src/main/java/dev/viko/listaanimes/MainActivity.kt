@@ -20,6 +20,7 @@ import dev.viko.listaanimes.ui.components.LocalSettings
 import dev.viko.listaanimes.ui.nav.AppRoot
 import dev.viko.listaanimes.ui.nav.LocalContainer
 import dev.viko.listaanimes.ui.theme.ListaAnimesTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -31,6 +32,13 @@ class MainActivity : ComponentActivity() {
     private var earlyAdopter: Boolean? = null
     private var supporter: Boolean? = null
     private var topSupporter: Boolean? = null
+
+    /** Voltou para o app: busca o que mudou no site ou em outro app. Sem internet, a lista guardada continua valendo, sem aviso. */
+    override fun onStart() {
+        super.onStart()
+        if (container.auth.state.value != dev.viko.listaanimes.data.auth.SessionState.LOGGED_IN || container.auth.guestName != null) return
+        container.appScope.launch { runCatching { container.lists.fullSync(minIntervalSec = 120) } }
+    }
 
     /** O ícone só é trocado ao sair do app: trocar com o app aberto pode fechá-lo em alguns lançadores. */
     override fun onStop() {
@@ -76,9 +84,17 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it; topSupporter = dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it }
         }
+        // Guardado para a próxima abertura: o nome da conta só chega depois do primeiro quadro.
+        lifecycleScope.launch {
+            container.myName.collect { n -> if (n != null) getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("lalala", dev.viko.listaanimes.domain.Lalala.isAlways(n)).apply() }
+        }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
                 if (firstSettings.value == null) {
+                    // Primeira abertura depois de atualizar ou entrar: a abertura precisa do nome da conta, que está no aparelho.
+                    if (!dev.viko.listaanimes.ui.components.IntroState.played && container.auth.state.value != dev.viko.listaanimes.data.auth.SessionState.LOGGED_OUT &&
+                        !getSharedPreferences("ui", MODE_PRIVATE).contains("lalala")
+                    ) dev.viko.listaanimes.ui.components.IntroState.account = kotlinx.coroutines.withTimeoutOrNull(400) { container.myName.first { it != null } }
                     firstSettings.value = s
                     // Só as imagens da abertura escolhida, preparadas fora da tela principal.
                     if (!dev.viko.listaanimes.ui.components.IntroState.played) launch(kotlinx.coroutines.Dispatchers.Default) {
@@ -96,19 +112,30 @@ class MainActivity : ComponentActivity() {
             v.view.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
         }
         super.onCreate(savedInstanceState)
+        // Reaberto pela troca de idioma: sem repetir a abertura.
+        getSharedPreferences("ui", MODE_PRIVATE).let { ui -> if (ui.getBoolean("skip_intro", false)) { ui.edit().remove("skip_intro").apply(); dev.viko.listaanimes.ui.components.IntroState.played = true } }
         // Recriar a tela (tema, rotação) não reabre o link ou atalho que abriu o app.
         if (savedInstanceState == null) handleIntent(intent)
         runCatching { dev.viko.listaanimes.ui.Shortcuts.publish(this) }
         setContent {
             val first = firstSettings.value ?: return@setContent
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = first)
+            val shown = settings.shown()
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
-            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme) {
-                val bg = if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
+            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, shown.vytraStyle, settings.highContrast) {
+                val black = settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS
+                val blue = settings.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !settings.materialYou
+                val bg = if (shown.vytraStyle || (blue && !(dark && black))) when {
+                    // Com transparência, as barras do sistema deixam ver o tom do fundo.
+                    shown.vytraStyle && settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
+                    dark && black -> 0xFF000000.toInt()
+                    blue -> if (dark) 0xFF10141C.toInt() else 0xFFEEF2F7.toInt()
+                    else -> if (dark) 0xFF161616.toInt() else 0xFFF6F4EF.toInt()
+                } else if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
                 val style = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
@@ -119,9 +146,9 @@ class MainActivity : ComponentActivity() {
             dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
             ListaAnimesTheme(
                 theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
-                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText,
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { shown.vytraStyle }, minimal = settings.minimal, colorful = shown.colorful,
             ) {
-                CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
+                CompositionLocalProvider(LocalSettings provides shown, dev.viko.listaanimes.ui.components.LocalChosenSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
                         val update by container.updates.decision.collectAsStateWithLifecycle()
@@ -160,6 +187,7 @@ class MainActivity : ComponentActivity() {
                                 // Pública: não depende de selo, login nem internet.
                                 shikai = settings.introShikai,
                                 sound = settings.introSound,
+                                lalala = androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.IntroState.lalala(this@MainActivity) },
                             )
                         }
                     }

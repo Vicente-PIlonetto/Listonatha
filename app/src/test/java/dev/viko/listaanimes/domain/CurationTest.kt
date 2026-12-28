@@ -61,4 +61,40 @@ class CurationTest {
         assertTrue(CurationRules.decode("{ nada").lists.isEmpty())
         assertTrue(CurationRules.decode(null).lists.isEmpty())
     }
+
+    // ---------- Arrastar para reordenar ----------
+
+    private fun slots(vararg sizes: Int): List<DragSlot> { var y = 0; return sizes.mapIndexed { i, h -> DragSlot(i, y, h).also { y += h } } }
+
+    @Test fun dragStaysUntilHalfOfTheNeighbour() = assertEquals(2, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 2, top = 160f, size = 100))
+    @Test fun dragUpCrossesSeveralPositionsAtOnce() = assertEquals(0, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 3, top = 10f, size = 100))
+    @Test fun dragDownCrossesSeveralPositionsAtOnce() = assertEquals(3, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 0, top = 260f, size = 100))
+    @Test fun dragPastTheEndsStopsAtTheEnds() {
+        assertEquals(0, CurationRules.dragTarget(slots(100, 100, 100), from = 1, top = -900f, size = 100))
+        assertEquals(2, CurationRules.dragTarget(slots(100, 100, 100), from = 1, top = 900f, size = 100))
+    }
+    @Test fun dragWithOneItemStays() = assertEquals(0, CurationRules.dragTarget(slots(100), from = 0, top = 500f, size = 100))
+    /** Linha baixa passando por uma alta: depois de trocar, a mesma posição do dedo não pode trocar de volta. */
+    @Test fun dragDoesNotFlickerBetweenDifferentHeights() {
+        val top = 130f
+        assertEquals(1, CurationRules.dragTarget(slots(80, 240), from = 0, top = top, size = 80))
+        assertEquals(1, CurationRules.dragTarget(slots(240, 80), from = 1, top = top, size = 80))
+    }
+
+    /** Adicionar obras: as da pessoa vêm antes, sem repetir as que o AniList também achou. */
+    @Test fun candidatesPutMyTitlesFirst() {
+        fun m(id: Int, romaji: String, english: String? = null) = Media(id = id, kind = MediaKind.ANIME, titleRomaji = romaji, titleEnglish = english)
+        val mine = listOf(m(1, "Sousou no Frieren", "Frieren: Beyond Journey's End"), m(2, "BLEACH"), m(3, "Pokémon"))
+        assertEquals(listOf(1, 2, 3), CurationRules.candidates("  ", mine, emptyList()).map { it.id })
+        assertEquals(listOf(1, 9), CurationRules.candidates("frieren", mine, listOf(m(9, "Frieren 2"), m(1, "Sousou no Frieren"))).map { it.id })
+        assertEquals("acento e ordem não importam", listOf(3), CurationRules.candidates("pokemon", mine, emptyList()).map { it.id })
+        assertEquals(listOf(1), CurationRules.candidates("journey beyond", mine, emptyList()).map { it.id })
+    }
+
+    @Test fun adultTitlesHaveTheirOwnGroup() {
+        val l = CuratedList("l", "Lista", items = listOf(item(1, MediaKind.MANGA), item(2).copy(isAdult = true), item(3), item(4, MediaKind.MANGA).copy(isAdult = true)))
+        assertEquals(listOf(TitleGroup.ANIME, TitleGroup.MANGA, TitleGroup.HENTAI), CurationRules.groups(l))
+        assertEquals(TitleGroup.HENTAI, CurationRules.groupOf(MediaKind.MANGA, adult = true))
+        assertEquals(TitleGroup.MANGA, CurationRules.groupOf(MediaKind.MANGA, adult = false))
+    }
 }
