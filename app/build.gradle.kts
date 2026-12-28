@@ -23,7 +23,7 @@ android {
         applicationId = "dev.viko.listaanimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
+        versionCode = 26
         // -PtestVersionName=1.0.0 simula uma versão antiga para testar o aviso/bloqueio de atualização no celular.
         versionName = (project.findProperty("testVersionName") as String?) ?: "1.6.0"
         resourceConfigurations += listOf("pt-rBR", "pt")

@@ -13,6 +13,13 @@ class LalalaTest {
         assertEquals(false, Lalala.isAlways("Amendoim007"))
         assertEquals(false, Lalala.isAlways(null))
     }
+    /** Na primeira abertura depois de atualizar, o nome ainda não foi guardado: vale o da conta conectada. */
+    @Test fun alwaysWorksBeforeTheNameIsSaved() {
+        assertTrue(Lalala.always(saved = null, account = "ratoaquatico"))
+        assertTrue(Lalala.always(saved = true, account = null))
+        assertEquals(false, Lalala.always(saved = false, account = "ratoaquatico"))
+        assertEquals(false, Lalala.always(saved = null, account = null))
+    }
     @Test fun syllablesAreInOrderAndDoNotOverlap() {
         assertEquals("LA LA LA LA PI PI PI PI LA LA LA LA PI PI PI PI", Lalala.notes.joinToString(" ") { it.word })
         Lalala.notes.zipWithNext().forEach { (a, b) -> assertTrue(a.startMs + a.ms <= b.startMs) }

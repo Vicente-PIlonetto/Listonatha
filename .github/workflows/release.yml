@@ -66,7 +66,9 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
           } > local.properties
           # Sprites da Poke, imagens dos easter eggs e src/secret: guardados em partes (limite de 48 KB por segredo).
-          printf '%s%s%s%s%s%s' "$P1" "$P2" "$P3" "$P4" "$P5" "$P6" | base64 -d | tar -xz
+          printf '%s%s%s' "$P1" "$P2" "$P3" | base64 -d | tar -xz
+          # O áudio privado vai num pacote à parte.
+          printf '%s%s%s' "$P4" "$P5" "$P6" | base64 -d | tar -xz
           grep -q '^REPORT_EMAIL=.\+' local.properties || { echo "::error::REPORT_EMAIL is missing"; exit 1; }
 
       - name: Unit tests

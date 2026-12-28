@@ -38,6 +38,8 @@ object Lalala {
     }
 
     fun isAlways(name: String?): Boolean = name?.lowercase() == ALWAYS
+    /** [saved] é o que ficou guardado da última vez; sem isso, vale o nome da conta conectada. */
+    fun always(saved: Boolean?, account: String?): Boolean = saved ?: isAlways(account)
     fun plays(always: Boolean, roll: Int): Boolean = always || roll == 0
 
     data class Note(val word: String, val startMs: Int, val ms: Int, val hz: Double) { val pi get() = word == "PI" }

@@ -76,6 +76,7 @@ private fun LalalaDance(music: MediaPlayer, onDone: () -> Unit) {
     // Saiu do app no meio: a música não continua tocando sozinha.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { finish() }
     LaunchedEffect(Unit) {
+        Warmup.settle()
         if (runCatching { music.start() }.isFailure) { finish(); return@LaunchedEffect }
         var last = withFrameNanos { it }
         // O relógio da tela dá a suavidade; a posição da música corrige o atraso aos poucos.
@@ -146,6 +147,7 @@ private fun LalalaSong(onDone: () -> Unit, sound: Boolean) {
     val track = remember { if (sound) lalalaTrack(ctx) else null }
     DisposableEffect(track) { onDispose { track?.let { runCatching { it.stop() }; it.release() } } }
     LaunchedEffect(Unit) {
+        Warmup.settle()
         runCatching { track?.play() }
         val start = withFrameNanos { it }
         while (ms < Lalala.totalMs) withFrameNanos { ms = (it - start) / 1_000_000f }

@@ -20,6 +20,7 @@ import dev.viko.listaanimes.ui.components.LocalSettings
 import dev.viko.listaanimes.ui.nav.AppRoot
 import dev.viko.listaanimes.ui.nav.LocalContainer
 import dev.viko.listaanimes.ui.theme.ListaAnimesTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -90,6 +91,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
                 if (firstSettings.value == null) {
+                    // Primeira abertura depois de atualizar ou entrar: a abertura precisa do nome da conta, que está no aparelho.
+                    if (!dev.viko.listaanimes.ui.components.IntroState.played && container.auth.state.value != dev.viko.listaanimes.data.auth.SessionState.LOGGED_OUT &&
+                        !getSharedPreferences("ui", MODE_PRIVATE).contains("lalala")
+                    ) dev.viko.listaanimes.ui.components.IntroState.account = kotlinx.coroutines.withTimeoutOrNull(400) { container.myName.first { it != null } }
                     firstSettings.value = s
                     // Só as imagens da abertura escolhida, preparadas fora da tela principal.
                     if (!dev.viko.listaanimes.ui.components.IntroState.played) launch(kotlinx.coroutines.Dispatchers.Default) {
