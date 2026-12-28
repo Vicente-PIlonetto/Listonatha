@@ -201,7 +201,8 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?, opened: de
     val error by vm.error.collectAsStateWithLifecycle()
     val s = LocalSettings.current
     // Grupo aberto pelas Estatísticas; dá para tirar e ver a lista inteira.
-    var group by remember(opened) { mutableStateOf(opened) }
+    var whole by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val group = opened.takeIf { !whole }
     var searching by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var filterSheet by remember { mutableStateOf(false) }
@@ -319,7 +320,7 @@ private fun ListContent(nav: Nav, kind: MediaKind, other: OtherList?, opened: de
                                 Text(statsGroupLabel(g, kind), style = MaterialTheme.typography.titleMedium)
                                 Text(t("{0} obras", filtered.size), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                             }
-                            TextButton(onClick = { group = null }) { Text(t("Ver a lista inteira"), color = p.accent) }
+                            TextButton(onClick = { whole = true }) { Text(t("Ver a lista inteira"), color = p.accent) }
                         }
                     }
                 }

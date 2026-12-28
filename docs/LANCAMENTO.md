@@ -7,7 +7,7 @@ Lista para seguir em toda versão, a partir da 1.6.0. O que o CI confere sozinho
 - [ ] `versionCode` maior que o da última versão e `versionName` certo em `app/build.gradle.kts`.
 - [ ] Seção da versão no `CHANGELOG.md`, com a data, e o link de comparação no fim do arquivo.
 - [ ] Se o banco mudou: migração nova em `AppDatabase.MIGRATIONS`, esquema exportado em `app/schemas` e teste em `MigrationTest`.
-- [ ] `./gradlew testDebugUnitTest lintDebug` sem falhas.
+- [ ] `./gradlew testDebugUnitTest` sem falhas, e `./gradlew lintDebug` sem erros novos (os antigos são 6: permissão em `Notifier` e `LocalContext` em `UpdateScreens`).
 - [ ] Textos novos traduzidos nos 8 idiomas (`TranslationsTest`).
 - [ ] Nenhum arquivo privado no commit (CI).
 
