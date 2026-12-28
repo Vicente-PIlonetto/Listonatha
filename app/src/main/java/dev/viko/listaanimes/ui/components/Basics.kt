@@ -78,7 +78,7 @@ fun Cover(url: String?, width: Dp, modifier: Modifier = Modifier, placeholder: S
     val bg = remember(placeholder, p) {
         placeholder?.let { runCatching { Color(android.graphics.Color.parseColor(it)).copy(alpha = 0.25f) }.getOrNull() } ?: p.surfaceAlt
     }
-    Box(modifier.sharedCover(sharedKey).width(width).aspectRatio(2f / 3f).clip(CoverShape).background(bg)) {
+    Box(modifier.sharedCover(sharedKey).width(width).aspectRatio(2f / 3f).clip(if (p.edge != null) themeShape() else CoverShape).background(bg)) {
         AsyncImage(
             model = url,
             contentDescription = null,
@@ -282,9 +282,9 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     Row(
         modifier
             .glow(radius = 4.dp, on = selected)
-            .clip(RoundedCornerShape(4.dp))
-            .border(1.dp, border, RoundedCornerShape(4.dp))
-            .background(bgc)
+            .clip(themeShape(4.dp))
+            .border(1.dp, if (selected || p.edge == null) border else p.edge, themeShape(4.dp))
+            .background(if (p.edge != null && !selected) p.surfaceAlt else bgc)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

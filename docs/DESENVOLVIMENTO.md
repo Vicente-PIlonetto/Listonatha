@@ -151,7 +151,12 @@ Todas começam desligadas. Tipos: episódio novo, obra relacionada, mudança em 
 ### Tags e Estatísticas
 A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`), sem spoilers. As Estatísticas são contadas a partir da lista (`LocalStats`), e cada barra abre um `StatsGroup`, que usa a mesma regra da contagem. Tag, gênero, formato e status chegam na lista como filtro ligado (`ListFilter.from`); nota e duração continuam como grupo.
 
+### Primeiros passos
+`Onboarding.shouldShow` decide se aparecem: só na primeira abertura, sem conta neste aparelho. O passo atual fica nas preferências `ui`, porque trocar de idioma reabre o app. Para ver de novo, use as ferramentas de teste.
+
 ### Forma e brilho do Vytra
+O Vytra é um estilo (`Settings.vytraStyle`), não uma paleta: `Palette.vytraStyled()` aplica borda, luz e transparência sobre as cores de qualquer tema. O tema Vytra UI liga o estilo e usa as cores próprias (`vytraColors`).
+
 Cartões usam `Modifier.panel()`; botões cheios, `themeShape()` com `Modifier.buttonGlow()` (ou `glow()` fora do `Button` do Material). Nos outros temas eles não mudam nada. A força da luz vem de `Palette.glow` e acompanha a opção de transparência.
 
 ### Ícone dos conectores

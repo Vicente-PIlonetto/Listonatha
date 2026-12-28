@@ -50,7 +50,14 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /** A animação de abertura só toca quando o app é carregado na memória. */
-object IntroState { var played = false }
+object IntroState {
+    var played = false
+
+    /** Sorteio da abertura rara, uma vez por carregamento. */
+    private val roll = kotlin.random.Random.nextInt(dev.viko.listaanimes.domain.Lalala.ODDS)
+    fun lalala(ctx: android.content.Context): Boolean =
+        dev.viko.listaanimes.domain.Lalala.plays(ctx.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getBoolean("lalala", false), roll)
+}
 
 internal val Wordmark = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
 private const val WORD = "Listonatha"
@@ -67,7 +74,8 @@ private val STARS = listOf(
  * [supporter] null = ainda não se sabe (selos carregando): mostra só o fundo por até 300 ms e então decide, uma vez só.
  */
 @Composable
-fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false, shikai: Boolean = false, sound: Boolean = true) {
+fun IntroOverlay(supporter: Boolean?, onDone: () -> Unit, poke: Boolean = false, shikai: Boolean = false, sound: Boolean = true, lalala: Boolean = false) {
+    if (lalala) { LalalaIntro(onDone, sound); return }
     // Shikai falhou (imagem faltando): segue com a abertura que estaria escolhida sem ela.
     var shikaiFailed by remember { mutableStateOf(false) }
     if (shikai && !shikaiFailed) { ShikaiIntro(onDone, onFail = { shikaiFailed = true }, sound = sound); return }

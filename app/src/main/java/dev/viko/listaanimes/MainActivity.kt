@@ -83,6 +83,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.myPerks.collect { earlyAdopter = dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER in it; supporter = dev.viko.listaanimes.domain.Selo.APOIADOR in it; topSupporter = dev.viko.listaanimes.domain.Selo.APOIADOR_1 in it }
         }
+        // Guardado para a próxima abertura: o nome da conta só chega depois do primeiro quadro.
+        lifecycleScope.launch {
+            container.myName.collect { n -> if (n != null) getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("lalala", dev.viko.listaanimes.domain.Lalala.isAlways(n)).apply() }
+        }
         lifecycleScope.launch {
             container.settings.settings.collect { s ->
                 if (firstSettings.value == null) {
@@ -103,6 +107,8 @@ class MainActivity : ComponentActivity() {
             v.view.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
         }
         super.onCreate(savedInstanceState)
+        // Reaberto pela troca de idioma: sem repetir a abertura.
+        getSharedPreferences("ui", MODE_PRIVATE).let { ui -> if (ui.getBoolean("skip_intro", false)) { ui.edit().remove("skip_intro").apply(); dev.viko.listaanimes.ui.components.IntroState.played = true } }
         // Recriar a tela (tema, rotação) não reabre o link ou atalho que abriu o app.
         if (savedInstanceState == null) handleIntent(intent)
         runCatching { dev.viko.listaanimes.ui.Shortcuts.publish(this) }
@@ -114,14 +120,14 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
-            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, settings.highContrast) {
+            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, settings.vytraStyle, settings.highContrast) {
                 val black = settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS
-                val vytra = settings.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !settings.materialYou && !(dark && black)
-                val bg = if (vytra) when {
+                val blue = settings.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !settings.materialYou
+                val bg = if (!(dark && black) && (settings.vytraStyle || blue)) when {
                     // Com transparência, as barras do sistema deixam ver o tom do fundo.
-                    settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
-                    dark -> 0xFF10141C.toInt()
-                    else -> 0xFFEEF2F7.toInt()
+                    settings.vytraStyle && settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
+                    blue -> if (dark) 0xFF10141C.toInt() else 0xFFEEF2F7.toInt()
+                    else -> if (dark) 0xFF161616.toInt() else 0xFFF6F4EF.toInt()
                 } else if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
                 val style = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
@@ -133,7 +139,7 @@ class MainActivity : ComponentActivity() {
             dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
             ListaAnimesTheme(
                 theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
-                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, glass = settings.vytraGlass,
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { settings.vytraStyle },
             ) {
                 CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
@@ -174,6 +180,7 @@ class MainActivity : ComponentActivity() {
                                 // Pública: não depende de selo, login nem internet.
                                 shikai = settings.introShikai,
                                 sound = settings.introSound,
+                                lalala = androidx.compose.runtime.remember { dev.viko.listaanimes.ui.components.IntroState.lalala(this@MainActivity) },
                             )
                         }
                     }

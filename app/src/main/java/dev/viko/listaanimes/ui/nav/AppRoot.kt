@@ -238,9 +238,16 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
     if (session == SessionState.LOGGED_OUT) {
         // Sem abas para aquecer: a intro não espera.
         LaunchedEffect(Unit) { dev.viko.listaanimes.ui.components.Warmup.done.value = true }
-        LoginScreen()
+        val ctx = LocalContext.current
+        var first by remember {
+            mutableStateOf(dev.viko.listaanimes.domain.Onboarding.shouldShow(dev.viko.listaanimes.ui.screens.OnboardingStore(ctx).done, loggedOut = true, savedAccounts = c.auth.savedAccounts().size))
+        }
+        if (first) dev.viko.listaanimes.ui.screens.OnboardingScreen { first = false } else LoginScreen()
         return
     }
+    // Quem já tem conta aqui não vê os primeiros passos depois, nem ao sair da conta.
+    val appCtx = LocalContext.current
+    LaunchedEffect(Unit) { dev.viko.listaanimes.ui.screens.OnboardingStore(appCtx).done = true }
     val controller = rememberNavController()
     val nav = remember(controller) { Nav(controller) }
     // ViewModels das abas: os mesmos no aquecimento da abertura e nas abas de verdade (os dados já chegam prontos).

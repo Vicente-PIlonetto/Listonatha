@@ -32,7 +32,7 @@ enum class Look(
 
     /** As configurações batem com este tema? (ícone e Mimi pela interface não contam: dá para trocar sem sair do tema). */
     fun matches(s: Settings): Boolean =
-        s.theme == theme && s.accent == accent && !s.materialYou &&
+        s.theme == theme && s.accent == accent && !s.materialYou && (this != VYTRA || s.vytraStyle) &&
             s.introPoke == poke && s.loaderPoke == poke && s.iconPoke == poke &&
             s.introShikai == bleach && s.loaderPernida == bleach
 

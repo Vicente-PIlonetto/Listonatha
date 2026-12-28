@@ -104,6 +104,7 @@ data class ListFilter(
             val seen = ListStatus.entries.toSet() - ListStatus.PLANNING
             val one = dev.viko.listaanimes.domain.TriFilter(setOf(g.value))
             return when (g.type) {
+                dev.viko.listaanimes.domain.StatsGroup.Type.ALL -> ListFilter(adult = g.adult)
                 dev.viko.listaanimes.domain.StatsGroup.Type.TAG -> ListFilter(statuses = seen, tags = one, adult = g.adult)
                 dev.viko.listaanimes.domain.StatsGroup.Type.GENRE -> ListFilter(statuses = seen, genres = one, adult = g.adult)
                 dev.viko.listaanimes.domain.StatsGroup.Type.FORMAT -> ListFilter(formats = setOf(g.value), adult = g.adult)

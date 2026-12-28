@@ -36,6 +36,13 @@ class ListFilterFromStatsTest {
         }
     }
 
+    @Test fun theTotalOpensEverythingOfThatTab() {
+        assertEquals(listOf(3), ids(ListFilter.from(StatsGroup(StatsGroup.Type.ALL, "", adult = true))!!))
+        assertEquals(listOf(1, 2, 4), ids(ListFilter.from(StatsGroup(StatsGroup.Type.ALL, "", adult = false))!!))
+        assertEquals(ListFilter(), ListFilter.from(StatsGroup(StatsGroup.Type.ALL, "")))
+        assertEquals(StatsGroup(StatsGroup.Type.ALL, "", true), StatsGroup.decode(StatsGroup(StatsGroup.Type.ALL, "", true).encode()))
+    }
+
     @Test fun anotherTagNarrowsTheSameList() {
         val f = ListFilter.from(StatsGroup(StatsGroup.Type.TAG, "Isekai"))!!
         assertEquals(listOf(1), ids(f.copy(tags = f.tags.tap("Magic"))))

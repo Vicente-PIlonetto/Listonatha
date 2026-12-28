@@ -12,15 +12,18 @@ Everything from betas 2 to 4, plus the changes below.
 - Episode and chapter history: a day-by-day diary that combines what you log in the app with your AniList activity, back to the start of your account. Each title page has its own history too (#52).
 - AniList tags in the list filter, with search, several at once, and include or exclude for tags and genres.
 - Exclude genres and tags when searching (part of #69).
-- Tapping a score, status, format, genre, tag or length in Stats opens the matching titles. Tags, genres, formats and statuses open as active filters you can combine or remove. Stats also shows your most watched tags and links to the full list, on other people's profiles too.
+- Tapping a score, status, format, genre, tag or length in Stats opens the matching titles. Tags, genres, formats and statuses open as active filters you can combine or remove. The total opens every title in that tab, for anime, manga and adult content. Stats also shows your most watched tags and links to the full list, on other people's profiles too.
 - Your score next to each title in curated lists.
-- Vytra UI theme, with its own button and card shapes, a glow around them and three transparency levels.
+- Vytra style: Metro-like tiles, a thin border, a glow in your accent color and three transparency levels. It works with any theme and accent color; the Vytra UI theme is the ready-made version in night blue.
+- First steps for new users: language, theme and how the list is shown.
 - Active filters shown at the top of the list.
 - Custom connectors without an image use the site's own icon.
 - The app notices when your AniList score format is different from the one in use and asks once whether to match it.
 
 ### Changed
 - The list syncs when you come back to the app, not only when it opens.
+- New look for the status tabs on the home screen and for the language screen, which now shows each language in its own name.
+- The number of anime and manga on a profile opens that person's list.
 - Accent colors and icons are ordered by hue.
 - Stats, schedule, tabs and the title page have a plainer look, with fewer cards and rounded shapes.
 

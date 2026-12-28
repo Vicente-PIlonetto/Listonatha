@@ -699,9 +699,9 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
-                Stat("${pr.animeCount}", "animes")
+                Stat("${pr.animeCount}", "animes", if (vm.secret) null else ({ nav.userList(pr.id, pr.name, MediaKind.ANIME, pr.scoreSystem) }))
                 Stat("%.1f".format(pt, pr.minutesWatched / 1440.0), t("dias"))
-                Stat("${pr.mangaCount}", t("mangás"))
+                Stat("${pr.mangaCount}", t("mangás"), if (vm.secret) null else ({ nav.userList(pr.id, pr.name, MediaKind.MANGA, pr.scoreSystem) }))
                 Stat("${pr.chaptersRead}", t("capítulos"))
                 if (!vm.secret) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Estatísticas"), tint = p.textTertiary)
             }
@@ -752,8 +752,8 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Stat(value: String, label: String, onClick: (() -> Unit)? = null) {
+    Column(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = Mono.style(16, FontWeight.Medium))
         Text(label, style = MaterialTheme.typography.labelSmall, color = AppTheme.palette.textSecondary)
     }

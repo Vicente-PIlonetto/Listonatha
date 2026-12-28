@@ -74,8 +74,8 @@ class VytraPaletteTest {
 
     @Test fun buttonsAndCardsHaveTheVytraShape() {
         val p = vytraPalette(true, false, Glass.OFF)
-        assertEquals(4.dp, p.corner(8.dp))
-        assertEquals(2.dp, p.corner(2.dp))
+        assertEquals(2.dp, p.corner(8.dp))
+        assertEquals(0.dp, p.corner(0.dp))
         assertEquals("retratos continuam redondos", 32.dp, p.corner(32.dp))
         assertNotNull(p.edge)
     }

@@ -8,11 +8,12 @@ import dev.viko.listaanimes.domain.score.ScoreSystem
  * [adult]: null = todas as obras; true/false = só as adultas ou só as outras (aba separada ligada).
  */
 data class StatsGroup(val type: Type, val value: String, val adult: Boolean? = null) {
-    enum class Type { SCORE, FORMAT, STATUS, GENRE, TAG, LENGTH }
+    enum class Type { ALL, SCORE, FORMAT, STATUS, GENRE, TAG, LENGTH }
 
     fun matches(e: ListEntry, m: Media): Boolean {
         if (adult != null && m.isAdult != adult) return false
         return when (type) {
+            Type.ALL -> true
             Type.SCORE -> scoreParts()?.let { (system, order) -> ScoreBuckets.of(e.scoreRaw, system)?.order == order } == true
             Type.FORMAT -> m.format == value
             Type.STATUS -> e.status.name == value

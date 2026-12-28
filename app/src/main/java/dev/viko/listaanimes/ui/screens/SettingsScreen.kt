@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.ui.unit.em
 import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.ui.components.Segmented
 import androidx.compose.material.icons.outlined.Accessibility
@@ -214,13 +215,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             dev.viko.listaanimes.data.settings.Look.current(s),
                         ) { l -> scope.launch { c.settings.applyLook(l) } }
                     }
-                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência e brilho do Vytra")) {
-                        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
-                        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
-                            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                        )
-                    }
+                    VytraStyleGroup()
                     Group(null) {
                         dev.viko.listaanimes.ui.components.LinkRow(
                             t("Personalizar tudo"),
@@ -239,13 +234,7 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             SwitchRow(t("Vazar a cor no fundo"), s.plusBleed) { v -> scope.launch { c.settings.setPlusBleed(v) } }
                         SwitchRow(t("Página da obra na cor da capa"), s.detailTint) { v -> scope.launch { c.settings.setDetailTint(v) } }
                     }
-                    if (s.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !s.materialYou) Group(t("Transparência e brilho do Vytra")) {
-                        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
-                        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
-                            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                        )
-                    }
+                    VytraStyleGroup()
                     Group(t("Cor de destaque")) {
                         if (s.materialYou && Build.VERSION.SDK_INT >= 31) {
                             Text(t("A cor vem do papel de parede."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(16.dp))
@@ -375,22 +364,12 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.LANGUAGE -> {
-                    Group(null) {
-                        val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
-                        Options(
-                            dev.viko.listaanimes.i18n.AppLanguage.entries.map { it to (if (it == dev.viko.listaanimes.i18n.AppLanguage.SYSTEM) t("Sistema") else it.nativeName) },
-                            chosenLang,
-                        ) { l ->
-                            if (l != chosenLang) {
-                                dev.viko.listaanimes.i18n.I18n.save(ctx, l)
-                                // Reabre o app no novo idioma.
-                                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { i ->
-                                    ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                                }
-                                Runtime.getRuntime().exit(0)
-                            }
-                        }
-                    }
+                    val chosenLang = remember { dev.viko.listaanimes.i18n.I18n.chosen(ctx) }
+                    Text(
+                        t("O app reabre rapidinho ao trocar."), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
+                    LanguageList(chosenLang) { l -> if (l != chosenLang) changeLanguage(ctx, l) }
                 }
                 SettingsCategory.CONTENT -> ContentSection()
                 SettingsCategory.ACCESSIBILITY -> AccessibilitySection(s)
@@ -541,8 +520,26 @@ private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.s
  * Temas prontos em miniatura: cada cartão é a lista do app desenhada nas cores do tema
  * (fundo, capas, linhas de progresso), com o mascote no canto quando o tema tem um.
  */
+/** Estilo Vytra, em qualquer tema: liga e desliga e, ligado, escolhe quanto de transparência e luz. */
 @Composable
-private fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, current: dev.viko.listaanimes.data.settings.Look?, onPick: (dev.viko.listaanimes.data.settings.Look) -> Unit) {
+internal fun VytraStyleGroup() {
+    val c = LocalContainer.current
+    val s = LocalSettings.current
+    val scope = rememberCoroutineScope()
+    Group(t("Estilo")) {
+        SwitchRow(t("Estilo Vytra"), s.vytraStyle, sub = t("Blocos retos, borda fina e luz em volta, na sua cor de destaque.")) { v -> scope.launch { c.settings.setVytraStyle(v) } }
+    }
+    if (s.vytraStyle) Group(t("Transparência e brilho do Vytra")) {
+        Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
+        if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
+            t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+internal fun LookPicker(looks: List<dev.viko.listaanimes.data.settings.Look>, current: dev.viko.listaanimes.data.settings.Look?, onPick: (dev.viko.listaanimes.data.settings.Look) -> Unit) {
     val p = AppTheme.palette
     val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -646,7 +643,9 @@ internal fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onCh
 fun Group(title: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val p = AppTheme.palette
     if (title != null) Text(
-        title, style = MaterialTheme.typography.labelMedium, color = p.textTertiary,
+        // No Vytra, em maiúsculas espaçadas, como os rótulos dos blocos.
+        if (p.edge != null) title.uppercase(dev.viko.listaanimes.i18n.I18n.locale) else title,
+        style = if (p.edge != null) MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em) else MaterialTheme.typography.labelMedium, color = p.textTertiary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
     ) else Spacer(Modifier.height(12.dp))
     Column(Modifier.fillMaxWidth(), content = content)
@@ -745,7 +744,7 @@ private fun summary(k: SettingsCategory, s: dev.viko.listaanimes.data.settings.S
     SettingsCategory.NOTIFICATIONS -> listOf(s.notifyEpisodes, s.notifyRelated, s.notifyDataChange, s.notifySocial, s.notifyFriendsDone).count { it }.let { if (it == 0) t("Desligadas") else t("{0} de {1} ligadas", it, 5) }
     SettingsCategory.BACKUP -> t("Exportar e importar")
     SettingsCategory.ABOUT -> t("Versão {0}", BuildConfig.VERSION_NAME)
-    SettingsCategory.DEBUG -> t("Notificações, abertura e informações")
+    SettingsCategory.DEBUG -> t("Aberturas, surpresas, avisos e dados")
     SettingsCategory.CUSTOMIZE -> ""
 }
 

@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.selection.selectable
 import dev.viko.listaanimes.ui.components.glow
 import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.automirrored.filled.List
@@ -274,22 +276,41 @@ private fun HomeList(nav: Nav, vm: HomeViewModel, kind: MediaKind, list: List<En
     }
 }
 
-/** Aba de status: ícone, nome e quantidade; a escolhida fica na cor do status. */
+/** Aba de status: ícone, nome e quantidade em texto; a escolhida fica na cor do status, com um traço. No Vytra é um bloco. */
 @Composable
 private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boolean, onClick: () -> Unit) {
     val p = dev.viko.listaanimes.ui.theme.AppTheme.palette
     val col = dev.viko.listaanimes.ui.theme.statusColor(st)
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) col.copy(alpha = 0.2f) else p.surfaceAlt, label = "tabbg")
-    Row(
-        Modifier.glow(col, on = selected).panel(8.dp, bg)
-            .pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    if (p.edge != null) { StatusTile(st, kind, count, selected, col, onClick); return }
+    val ink by androidx.compose.animation.animateColorAsState(if (selected) col else p.textSecondary, label = "tabink")
+    androidx.compose.foundation.layout.Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).selectable(selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)) {
+        Row(Modifier.padding(start = 4.dp, end = 10.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            dev.viko.listaanimes.ui.components.StatusIcon(st, kind, ink, 18.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(st.label(kind), style = MaterialTheme.typography.labelLarge, color = ink)
+            Spacer(Modifier.width(6.dp))
+            Text("$count", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = if (selected) col else p.textTertiary)
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(if (selected) col else androidx.compose.ui.graphics.Color.Transparent))
+    }
+}
+
+/** Bloco Metro do Vytra: quantidade grande em cima do nome; o escolhido fica cheio na cor do status. */
+@Composable
+private fun StatusTile(st: ListStatus, kind: MediaKind, count: Int, selected: Boolean, col: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    val p = dev.viko.listaanimes.ui.theme.AppTheme.palette
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) col else p.surfaceAlt, label = "tile")
+    // Preto ou branco, o que tiver mais contraste com a cor do status.
+    val on = if (col.luminance() > 0.18f) androidx.compose.ui.graphics.Color(0xFF10141C) else androidx.compose.ui.graphics.Color.White
+    androidx.compose.foundation.layout.Column(
+        Modifier.glow(col, on = selected).panel(8.dp, bg).selectable(selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .width(108.dp).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        dev.viko.listaanimes.ui.components.StatusIcon(st, kind, if (selected) col else p.textSecondary, 18.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(st.label(kind), style = MaterialTheme.typography.labelLarge, color = if (selected) col else p.text)
-        Spacer(Modifier.width(6.dp))
-        Text("$count", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = if (selected) col else p.textTertiary)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("$count", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light), color = if (selected) on else p.text, modifier = Modifier.weight(1f))
+            dev.viko.listaanimes.ui.components.StatusIcon(st, kind, if (selected) on else col, 18.dp)
+        }
+        Text(st.label(kind), style = MaterialTheme.typography.labelMedium, color = if (selected) on else p.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

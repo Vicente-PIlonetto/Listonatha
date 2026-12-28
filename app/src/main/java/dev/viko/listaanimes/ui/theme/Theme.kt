@@ -67,44 +67,65 @@ data class Palette(
     val glow: Float = 0f,
 ) {
     /** Raio no formato do tema. Acima de 8 dp é retrato ou círculo: não muda. */
-    fun corner(radius: Dp): Dp = if (edge != null && radius <= 8.dp) minOf(radius, 4.dp) else radius
+    fun corner(radius: Dp): Dp = if (edge != null && radius <= 8.dp) minOf(radius, 2.dp) else radius
 
     val surfaceSolid: Color get() = solid ?: surfaceAlt
 
     /** Fundo das telas: a cor do tema ou, com transparência, o tom do alto descendo até ela. */
     fun DrawScope.drawBackdrop() {
         drawRect(background)
-        backdrop?.let { drawRect(Brush.verticalGradient(0f to it, 0.7f to background)) }
+        // Duas luzes nos cantos, como no Vytra UI; os cartões translúcidos deixam elas passarem.
+        backdrop?.let {
+            val far = size.maxDimension * 0.6f
+            drawRect(Brush.radialGradient(listOf(it, background.copy(alpha = 0f)), androidx.compose.ui.geometry.Offset(size.width * 0.1f, size.height * 0.08f), far))
+            drawRect(Brush.radialGradient(listOf(it, background.copy(alpha = 0f)), androidx.compose.ui.geometry.Offset(size.width, size.height * 0.85f), far * 0.8f))
+        }
     }
 }
 
 private fun glowOf(glass: Glass, dark: Boolean) = when (glass) { Glass.OFF -> 0f; Glass.LIGHT -> if (dark) 0.4f else 0.3f; Glass.STRONG -> if (dark) 0.75f else 0.5f }
 
-/** Paleta do Vytra UI. No preto puro (OLED) não há tom de fundo para aparecer: os cartões ficam sólidos e só a luz muda. */
-fun vytraPalette(dark: Boolean, black: Boolean, glass: Glass): Palette {
-    val base = (if (dark) Palette(
-        accent = Color(0xFF8BBCEA), text = Color(0xFFF1F5F9), textSecondary = Color(0xFFAEB9CB), textTertiary = Color(0xFF8A96AB),
-        divider = Color(0xFF2A3344), surfaceAlt = Color(0xFF1A1F29), background = Color(0xFF10141C),
-        edge = Color.White.copy(alpha = 0.14f),
-    ) else Palette(
-        accent = Color(0xFF2A6399), text = Color(0xFF10141C), textSecondary = Color(0xFF465163), textTertiary = Color(0xFF657186),
-        divider = Color(0xFFCBD5E1), surfaceAlt = Color(0xFFE2E9F1), background = Color(0xFFEEF2F7),
-        edge = Color(0xFF10141C).copy(alpha = 0.12f),
-    )).copy(glow = glowOf(glass, dark))
-    if (dark && black) return base.copy(background = Color.Black, surfaceAlt = Color(0xFF11151C), divider = Color(0xFF222A37))
-    if (glass == Glass.OFF) return base
+/** Cores do Vytra UI, sem o estilo (ver [vytraStyled]). */
+private fun vytraColors(dark: Boolean, black: Boolean): Palette = if (dark) Palette(
+    accent = Color(0xFF8BBCEA), text = Color(0xFFF1F5F9), textSecondary = Color(0xFFAEB9CB), textTertiary = Color(0xFF8A96AB),
+    divider = if (black) Color(0xFF222A37) else Color(0xFF2A3344), surfaceAlt = if (black) Color(0xFF11151C) else Color(0xFF1A1F29),
+    background = if (black) Color.Black else Color(0xFF10141C),
+) else Palette(
+    accent = Color(0xFF2A6399), text = Color(0xFF10141C), textSecondary = Color(0xFF465163), textTertiary = Color(0xFF657186),
+    divider = Color(0xFFCBD5E1), surfaceAlt = Color(0xFFE2E9F1), background = Color(0xFFEEF2F7),
+)
+
+/** Tema Vytra UI completo: as cores e o estilo. */
+fun vytraPalette(dark: Boolean, black: Boolean, glass: Glass): Palette = vytraColors(dark, black).vytraStyled(dark, glass)
+
+/**
+ * Estilo Vytra sobre qualquer paleta: cantos retos, borda fina, luz na cor de destaque e transparência.
+ * No preto puro não há tom de fundo para aparecer: os cartões ficam sólidos e só a luz muda.
+ */
+fun Palette.vytraStyled(dark: Boolean, glass: Glass): Palette {
+    val base = copy(edge = (if (dark) Color.White else Color(0xFF10141C)).copy(alpha = if (dark) 0.14f else 0.12f), glow = glowOf(glass, dark))
+    if (glass == Glass.OFF || background == Color.Black) return base
     val strong = glass == Glass.STRONG
     return base.copy(
-        solid = base.surfaceAlt,
-        surfaceAlt = if (dark) Color(0xFF9CC3EA).copy(alpha = if (strong) 0.12f else 0.08f) else Color.White.copy(alpha = if (strong) 0.45f else 0.6f),
-        backdrop = if (dark) (if (strong) Color(0xFF1C2A40) else Color(0xFF182233)) else (if (strong) Color(0xFFCFE0F1) else Color(0xFFDCE8F4)),
+        // O fundo tingido tira contraste do texto de apoio: ele se aproxima do texto principal para compensar.
+        textSecondary = androidx.compose.ui.graphics.lerp(textSecondary, text, 0.25f),
+        solid = surfaceAlt,
+        surfaceAlt = if (dark) androidx.compose.ui.graphics.lerp(Color.White, accent, 0.5f).copy(alpha = if (strong) 0.11f else 0.08f) else Color.White.copy(alpha = if (strong) 0.45f else 0.6f),
+        backdrop = androidx.compose.ui.graphics.lerp(background, accent, if (dark) (if (strong) 0.13f else 0.08f) else (if (strong) 0.12f else 0.08f)),
         barAlpha = if (strong) 0.82f else 0.92f,
     )
 }
 
+/** Paleta das cores fixas do app, sem Material You nem OLED+. */
+fun basePalette(dark: Boolean, accent: Accent, black: Boolean): Palette {
+    if (accent == Accent.VYTRA) return vytraColors(dark, black)
+    val p = (if (dark) DarkPalette else LightPalette).copy(accent = Color(if (dark) accent.dark else accent.light))
+    return if (dark && black) p.copy(background = Color.Black, surfaceAlt = Color(0xFF121212), divider = Color(0xFF222222)) else p
+}
+
 private val VytraShapes = androidx.compose.material3.Shapes(
-    extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(4.dp),
-    large = RoundedCornerShape(8.dp), extraLarge = RoundedCornerShape(8.dp),
+    extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(2.dp), medium = RoundedCornerShape(2.dp),
+    large = RoundedCornerShape(4.dp), extraLarge = RoundedCornerShape(4.dp),
 )
 
 private val LightPalette = Palette(
@@ -198,18 +219,14 @@ fun buildPalette(
     oled: Boolean,
     plus: Boolean = false,
     bleed: Boolean = false,
-    glass: Glass = Glass.OFF,
 ): Palette {
     val dynamic = materialYou && android.os.Build.VERSION.SDK_INT >= 31
-    if (accent == Accent.VYTRA && !dynamic) return vytraPalette(dark, oled, glass)
-    var p = if (materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
+    var p = if (dynamic) {
         fromDynamic(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
-    } else {
-        (if (dark) DarkPalette else LightPalette).copy(accent = Color(if (dark) accent.dark else accent.light))
-    }
-    if (dark && oled) p = p.copy(background = Color.Black, surfaceAlt = Color(0xFF121212), divider = Color(0xFF222222))
+    } else basePalette(dark, accent, oled)
+    if (dynamic && dark && oled) p = p.copy(background = Color.Black, surfaceAlt = Color(0xFF121212), divider = Color(0xFF222222))
     // OLED+: o destaque tinge o resto, como no Material You (fundo continua preto puro).
-    if (dark && plus) {
+    if (dark && plus && (dynamic || accent != Accent.VYTRA)) {
         val a = p.accent
         fun mix(base: Color, amount: Float) = androidx.compose.ui.graphics.lerp(base, a, amount)
         p = p.copy(
@@ -243,16 +260,17 @@ fun ListaAnimesTheme(
     highContrast: Boolean = false,
     colorblind: Boolean = false,
     bold: Boolean = false,
-    glass: Glass = Glass.OFF,
+    /** Estilo Vytra: quanto de transparência e luz; null = estilo desligado. */
+    vytra: Glass? = null,
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
     val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
     val plus = mode == ThemeMode.OLED_PLUS
-    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, glass) {
-        // Alto contraste: sem transparência.
-        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed, if (highContrast) Glass.OFF else glass).let { b ->
+    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, vytra) {
+        // Alto contraste: sem transparência nem luz.
+        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { if (vytra == null) it else it.vytraStyled(dark, if (highContrast) Glass.OFF else vytra) }.let { b ->
             // Alto contraste: textos de apoio quase na cor do texto e divisórias bem visíveis.
             if (!highContrast) b.copy(colorblind = colorblind) else b.copy(
                 text = if (dark) Color.White else Color.Black,

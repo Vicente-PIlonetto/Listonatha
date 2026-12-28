@@ -114,6 +114,7 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
 /** Nome do grupo, no topo da lista aberta por uma barra. */
 fun statsGroupLabel(g: StatsGroup, kind: MediaKind): String = when (g.type) {
     StatsGroup.Type.SCORE -> g.scoreParts()?.let { (system, order) -> ScoreBuckets.axis(system).firstOrNull { it.order == order }?.label }?.let { t("Nota {0}", it) } ?: t("Notas")
+    StatsGroup.Type.ALL -> t("Todas")
     StatsGroup.Type.FORMAT -> Labels.format(g.value)
     StatsGroup.Type.STATUS -> ListStatus.entries.firstOrNull { it.name == g.value }?.label(kind) ?: g.value
     StatsGroup.Type.LENGTH -> if (kind == MediaKind.ANIME) t("{0} episódios", g.value) else t("{0} capítulos", g.value)
@@ -146,11 +147,12 @@ fun StatsScreen(nav: Nav, userId: Int) {
                     val group = g.copy(adult = part.adult)
                     if (mineId == userId) nav.list(part.kind, group) else nav.userList(userId, st.name, part.kind, null, group)
                 }
+                val all = { g: StatsGroup -> if (mineId == userId) nav.list(part.kind, g) else nav.userList(userId, st.name, part.kind, null, g) }
                 PartView(part, open) {
                     // Só a parte desta aba; sem divisão, a lista inteira.
                     val name = if (mineId == userId) t("Ver a lista") else t("Ver a lista de {0}", st.name)
                     dev.viko.listaanimes.ui.components.LinkRow(name, sub = t("Toque numa tag, gênero ou barra abaixo para abrir já filtrada.").takeIf { open != null }) {
-                        if (mineId == userId) nav.list(part.kind) else nav.userList(userId, st.name, part.kind, null)
+                        all(StatsGroup(StatsGroup.Type.ALL, "", part.adult))
                     }
                 }
             }
@@ -163,7 +165,7 @@ fun StatsScreen(nav: Nav, userId: Int) {
 private fun PartView(part: StatsPart, open: ((StatsGroup) -> Unit)?, list: @Composable () -> Unit) {
     val k = part.stats
     val total = k.count
-    Overview(part)
+    Overview(part, open)
     list()
     HBars(t("Tags mais vistas"), k.tags, total, open?.let { o -> { i -> o(StatsGroup(StatsGroup.Type.TAG, k.tags[i].first)) } })
     ScoreChart(part.scores, open)
@@ -177,7 +179,7 @@ private fun PartView(part: StatsPart, open: ((StatsGroup) -> Unit)?, list: @Comp
 
 /** O total em destaque e o resto em linhas de texto, sem blocos. */
 @Composable
-private fun Overview(part: StatsPart) {
+private fun Overview(part: StatsPart, open: ((StatsGroup) -> Unit)?) {
     val locale = dev.viko.listaanimes.i18n.I18n.locale
     val s = LocalSettings.current
     val p = AppTheme.palette
@@ -187,7 +189,11 @@ private fun Overview(part: StatsPart) {
     fun days(minutes: Int) = "%.1f".format(locale, minutes / 1440.0)
     val anime = part.kind == MediaKind.ANIME
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // O total abre a lista desta aba; na de conteúdo adulto, só essas obras.
+        Row(
+            if (open != null) Modifier.pressable(onClick = { open(StatsGroup(StatsGroup.Type.ALL, "")) }) else Modifier,
+            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(n(k.count), style = Mono.style(40, androidx.compose.ui.text.font.FontWeight.SemiBold), color = p.text)
             Text(if (anime) t("animes") else t("mangás"), style = MaterialTheme.typography.titleMedium, color = p.textSecondary, modifier = Modifier.padding(bottom = 8.dp))
         }

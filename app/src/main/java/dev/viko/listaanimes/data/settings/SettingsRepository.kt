@@ -114,6 +114,8 @@ data class Settings(
     val plusBleed: Boolean = false,
     /** Tema Vytra: quanto do fundo aparece através dos cartões. */
     val vytraGlass: Glass = Glass.LIGHT,
+    /** Estilo Vytra (blocos retos, borda e luz) em qualquer tema e cor. */
+    val vytraStyle: Boolean = false,
     /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
     val spoilerGuard: Boolean = true,
     // Acessibilidade.
@@ -223,6 +225,7 @@ class SettingsRepository(private val context: Context) {
         val newYearSeen = intPreferencesKey("new_year_seen")
         val plusBleed = booleanPreferencesKey("plus_bleed")
         val vytraGlass = stringPreferencesKey("vytra_glass")
+        val vytraStyle = booleanPreferencesKey("vytra_style")
         val spoilerGuard = booleanPreferencesKey("spoiler_guard")
         val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
         val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
@@ -303,6 +306,7 @@ class SettingsRepository(private val context: Context) {
             detailTint = p[K.detailTint] ?: true,
             plusBleed = p[K.plusBleed] ?: false,
             vytraGlass = Glass.entries.firstOrNull { it.name == p[K.vytraGlass] } ?: Glass.LIGHT,
+            vytraStyle = p[K.vytraStyle] ?: (p[K.accent] == Accent.VYTRA.name),
             spoilerGuard = p[K.spoilerGuard] ?: true,
             reduceMotion = p[K.reduceMotion] ?: false,
             textScale = p[K.textScale] ?: 1f,
@@ -395,6 +399,8 @@ class SettingsRepository(private val context: Context) {
         it[K.theme] = l.theme.name
         it[K.accent] = l.accent.name
         it[K.materialYou] = false
+        // O tema Vytra liga o estilo; os outros não mexem nele, que é uma escolha à parte.
+        if (l == Look.VYTRA) it[K.vytraStyle] = true
         it[K.introPoke] = l.poke
         it[K.loaderPoke] = l.poke
         it[K.iconPoke] = l.poke
@@ -457,6 +463,7 @@ class SettingsRepository(private val context: Context) {
     /** Último ano em que a animação de ano novo já apareceu. */
     suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
     suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
+    suspend fun setVytraStyle(v: Boolean) = context.dataStore.edit { it[K.vytraStyle] = v }
     suspend fun setVytraGlass(v: Glass) = context.dataStore.edit { it[K.vytraGlass] = v.name }
     suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
     suspend fun setSpoilerGuard(v: Boolean) = context.dataStore.edit { it[K.spoilerGuard] = v }
@@ -600,6 +607,7 @@ class SettingsRepository(private val context: Context) {
         it[K.detailTint] = s.detailTint
         it[K.plusBleed] = s.plusBleed
         it[K.vytraGlass] = s.vytraGlass.name
+        it[K.vytraStyle] = s.vytraStyle
         it[K.spoilerGuard] = s.spoilerGuard
         it[K.reduceMotion] = s.reduceMotion
         it[K.textScale] = s.textScale

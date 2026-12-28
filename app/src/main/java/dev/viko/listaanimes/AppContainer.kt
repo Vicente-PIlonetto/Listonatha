@@ -55,7 +55,7 @@ class AppContainer(private val context: Context) {
     )
     val downloads = dev.viko.listaanimes.data.update.UpdateDownloads(context, appScope)
     /** Selos da conta logada (nome vem do perfil em cache). */
-    private val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
+    val myName = media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()).map { it?.name }
     /** Exclusivos liberados para esta conta: selos do selos.json, ou tudo para a conta do desenvolvedor. */
     val myPerks = kotlinx.coroutines.flow.combine(selos.selosOf(myName), myName) { s, n -> dev.viko.listaanimes.domain.Perks.of(s, n) }
     val achievements by lazy {
