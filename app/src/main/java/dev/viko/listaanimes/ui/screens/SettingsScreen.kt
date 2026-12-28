@@ -527,9 +527,10 @@ internal fun VytraStyleGroup() {
     val s = LocalSettings.current
     val scope = rememberCoroutineScope()
     Group(t("Estilo")) {
-        SwitchRow(t("Estilo Vytra"), s.vytraStyle, sub = t("Blocos retos, borda fina e luz em volta, na sua cor de destaque.")) { v -> scope.launch { c.settings.setVytraStyle(v) } }
+        SwitchRow(t("Minimalista"), s.minimal, sub = t("Só o essencial: sem banners, cartões, brilho e mascotes.")) { v -> scope.launch { c.settings.setMinimal(v) } }
+        if (!s.minimal) SwitchRow(t("Estilo Vytra"), s.vytraStyle, sub = t("Blocos retos, borda fina e luz em volta, na sua cor de destaque.")) { v -> scope.launch { c.settings.setVytraStyle(v) } }
     }
-    if (s.vytraStyle) Group(t("Transparência e brilho do Vytra")) {
+    if (s.vytraStyle && !s.minimal) Group(t("Transparência e brilho do Vytra")) {
         Options(dev.viko.listaanimes.data.settings.Glass.entries.map { it to it.label }, s.vytraGlass) { v -> scope.launch { c.settings.setVytraGlass(v) } }
         if (s.theme == ThemeMode.OLED || s.theme == ThemeMode.OLED_PLUS || s.highContrast) Text(
             t("No preto puro só o brilho muda. No alto contraste, nenhum dos dois aparece."), style = MaterialTheme.typography.bodySmall, color = AppTheme.palette.textSecondary,

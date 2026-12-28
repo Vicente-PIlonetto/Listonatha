@@ -40,7 +40,12 @@ enum class LikeTarget { ACTIVITY, ACTIVITY_REPLY, THREAD, THREAD_COMMENT }
 
 fun dev.viko.listaanimes.graphql.fragment.UserRef.toRef() = UserRef(id, name, avatar?.medium)
 
+/** O que o feed mostra. */
+enum class FeedKind { ALL, POSTS, LISTS }
+
 class SocialRepository(private val api: AniListApi) {
+    /** Sobe a cada publicação feita pelo app: o feed aberto se atualiza. */
+    val posted = kotlinx.coroutines.flow.MutableStateFlow(0)
 
     // ---------- Feed e atividades ----------
 
@@ -95,13 +100,17 @@ class SocialRepository(private val api: AniListApi) {
         )
     }
 
-    suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false): Paged<ActivityItem> {
+    suspend fun feed(page: Int, following: Boolean, userId: Int? = null, postsOnly: Boolean = false, kind: FeedKind = if (postsOnly) FeedKind.POSTS else FeedKind.ALL): Paged<ActivityItem> {
         val p = api.run(api.apollo.query(FeedQuery(
             page = page,
             following = if (userId == null && following) Optional.present(true) else Optional.Absent,
             global = if (userId == null && !following) Optional.present(true) else Optional.Absent,
             userId = Optional.presentIfNotNull(userId),
-            types = if (postsOnly) Optional.present(listOf(ActivityType.TEXT, ActivityType.MESSAGE)) else Optional.Absent,
+            types = when (kind) {
+                FeedKind.ALL -> Optional.Absent
+                FeedKind.POSTS -> Optional.present(listOf(ActivityType.TEXT, ActivityType.MESSAGE))
+                FeedKind.LISTS -> Optional.present(listOf(ActivityType.ANIME_LIST, ActivityType.MANGA_LIST))
+            },
         ))).Page
         return Paged(p?.activities.orEmpty().mapNotNull { it?.activityFields?.toItem() }, p?.pageInfo?.hasNextPage == true)
     }
@@ -133,6 +142,7 @@ class SocialRepository(private val api: AniListApi) {
 
     suspend fun postStatus(text: String) {
         api.run(api.apollo.mutation(SaveTextActivityMutation(text = text.trim())))
+        posted.value++
     }
 
     suspend fun deleteActivity(id: Int) { api.run(api.apollo.mutation(DeleteActivityMutation(id))) }
@@ -290,6 +300,20 @@ class SocialRepository(private val api: AniListApi) {
     suspend fun comment(threadId: Int, parentId: Int?, text: String) {
         api.run(api.apollo.mutation(SaveThreadCommentMutation(threadId, Optional.presentIfNotNull(parentId), text.trim())))
     }
+
+    /** Cria o tópico e devolve o número dele. */
+    suspend fun saveThread(title: String, body: String, categories: Set<Int>, mediaId: Int?): Int {
+        val r = api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.SaveThreadMutation(
+            title.trim(), body.trim(), Optional.present(categories.toList()), if (mediaId != null) Optional.present(listOf(mediaId)) else Optional.Absent,
+        )))
+        posted.value++
+        return r.SaveThread?.id ?: throw dev.viko.listaanimes.data.api.ApiException(dev.viko.listaanimes.data.api.ApiErrorKind.NOT_FOUND, t("Tópico não encontrado"))
+    }
+
+    suspend fun deleteThread(id: Int) { api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.DeleteThreadMutation(id))); posted.value++ }
+
+    /** Seguir um tópico: o AniList avisa das respostas. */
+    suspend fun subscribe(id: Int, on: Boolean) { api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.ToggleThreadSubscriptionMutation(id, on))) }
 
     suspend fun deleteComment(id: Int) { api.run(api.apollo.mutation(DeleteThreadCommentMutation(id))) }
 }

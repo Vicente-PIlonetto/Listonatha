@@ -99,7 +99,9 @@ fun ProfileHeader(
     val cols = color?.composeColors() ?: listOf(p.accent)
     val brush = if (cols.size > 1) Brush.linearGradient(cols) else Brush.linearGradient(listOf(cols[0], cols[0]))
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(headerHeight(190.dp, 0.4f))) {
+        // Minimalista: só os botões do topo, sem banner nem fundo animado.
+        if (LocalSettings.current.minimal) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically, content = top)
+        else Box(Modifier.fillMaxWidth().height(headerHeight(190.dp, 0.4f))) {
             if (banner != null) {
                 AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().background(p.surfaceAlt))
             } else {

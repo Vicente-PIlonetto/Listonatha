@@ -430,7 +430,8 @@ fun DetailScreen(nav: Nav, id: Int, coverKey: String? = null) {
 private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listState: androidx.compose.foundation.lazy.LazyListState, onBack: () -> Unit, onImage: (banner: Boolean) -> Unit) {
     val s = LocalSettings.current
     val p = AppTheme.palette
-    Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(330.dp, 0.8f)).clipToBounds()) {
+    Box(Modifier.fillMaxWidth().height(dev.viko.listaanimes.ui.components.headerHeight(if (s.minimal) 270.dp else 330.dp, 0.8f)).clipToBounds()) {
+        if (!s.minimal) {
         // Fundo: banner (ou a própria capa) desfocado, com zoom e parallax ao rolar.
         // Desfoque já na imagem (SoftBlur): o Modifier.blur era refeito pela GPU a cada quadro e travava a abertura.
         val ctx0 = androidx.compose.ui.platform.LocalContext.current
@@ -455,8 +456,9 @@ private fun Header(media: Media, detail: MediaDetail?, coverKey: String, listSta
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
             0f to p.background.copy(alpha = 0.15f), 0.45f to p.background.copy(alpha = 0.55f), 1f to p.background,
         )))
+        }
         // Só a faixa acima da capa e do título abre o banner (ou a capa) em tela cheia; o resto do cabeçalho não reage.
-        Box(Modifier.fillMaxWidth().height(140.dp).clickable { onImage(media.banner != null) })
+        Box(Modifier.fillMaxWidth().height(140.dp).clickable(enabled = !s.minimal) { onImage(media.banner != null) })
         IconButton(
             onClick = onBack, modifier = Modifier.statusBarsPadding().padding(8.dp),
             colors = IconButtonDefaults.iconButtonColors(containerColor = p.background.copy(alpha = 0.7f)),

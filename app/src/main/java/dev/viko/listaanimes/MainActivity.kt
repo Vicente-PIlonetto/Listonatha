@@ -115,17 +115,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             val first = firstSettings.value ?: return@setContent
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = first)
+            val shown = settings.shown()
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK, ThemeMode.OLED, ThemeMode.OLED_PLUS -> true
             }
-            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, settings.vytraStyle, settings.highContrast) {
+            androidx.compose.runtime.LaunchedEffect(dark, settings.oled, settings.theme, settings.accent, settings.materialYou, settings.vytraGlass, shown.vytraStyle, settings.highContrast) {
                 val black = settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS
                 val blue = settings.accent == dev.viko.listaanimes.data.settings.Accent.VYTRA && !settings.materialYou
-                val bg = if (!(dark && black) && (settings.vytraStyle || blue)) when {
+                val bg = if (shown.vytraStyle || (blue && !(dark && black))) when {
                     // Com transparência, as barras do sistema deixam ver o tom do fundo.
-                    settings.vytraStyle && settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
+                    shown.vytraStyle && settings.vytraGlass != dev.viko.listaanimes.data.settings.Glass.OFF && !settings.highContrast -> android.graphics.Color.TRANSPARENT
+                    dark && black -> 0xFF000000.toInt()
                     blue -> if (dark) 0xFF10141C.toInt() else 0xFFEEF2F7.toInt()
                     else -> if (dark) 0xFF161616.toInt() else 0xFFF6F4EF.toInt()
                 } else if (dark) (if (settings.oled || settings.theme == ThemeMode.OLED || settings.theme == ThemeMode.OLED_PLUS) 0xFF000000.toInt() else 0xFF161616.toInt()) else 0xFFF6F4EF.toInt()
@@ -139,9 +141,9 @@ class MainActivity : ComponentActivity() {
             dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
             ListaAnimesTheme(
                 theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
-                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { settings.vytraStyle },
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { shown.vytraStyle }, minimal = settings.minimal,
             ) {
-                CompositionLocalProvider(LocalSettings provides settings, LocalContainer provides container) {
+                CompositionLocalProvider(LocalSettings provides shown, dev.viko.listaanimes.ui.components.LocalChosenSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {
                         // Atualização obrigatória: o app não é montado por baixo da tela de bloqueio.
                         val update by container.updates.decision.collectAsStateWithLifecycle()

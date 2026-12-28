@@ -1,5 +1,10 @@
 package dev.viko.listaanimes.ui.screens
 
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Edit
 import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.LiveTv
@@ -99,10 +104,22 @@ data class ForumFilter(val categoryId: Int? = null, val subscribed: Boolean = fa
 
 @Composable
 fun ForumScreen(nav: Nav, mediaId: Int?, mediaTitle: String?) {
+    Column(Modifier.fillMaxSize()) {
+        TopBar(if (mediaTitle != null) t("Fórum · {0}", mediaTitle) else t("Fórum"), onBack = nav::back) {
+            androidx.compose.material3.IconButton(onClick = { nav.composeThread(mediaId, mediaTitle) }) { Icon(Icons.Outlined.Edit, t("Novo tópico")) }
+        }
+        ForumContent(nav, mediaId)
+    }
+}
+
+/** Busca, categorias e tópicos; usado na tela do fórum e na aba do Social. */
+@Composable
+fun ForumContent(nav: Nav, mediaId: Int?) {
+    val posted by dev.viko.listaanimes.ui.nav.LocalContainer.current.social.posted.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf(ForumFilter()) }
     var q by remember { mutableStateOf("") }
     LaunchedEffect(q) { kotlinx.coroutines.delay(450); filter = filter.copy(search = q.trim()) }
-    val vm = appViewModel(key = "forum-$mediaId-$filter") { c ->
+    val vm = appViewModel(key = "forum-$mediaId-$filter-$posted") { c ->
         PagedViewModel<ThreadItem> { page -> c.social.threads(page, filter.categoryId, mediaId, filter.search, filter.subscribed) }
     }
     val items by vm.items.collectAsStateWithLifecycle()
@@ -114,7 +131,6 @@ fun ForumScreen(nav: Nav, mediaId: Int?, mediaTitle: String?) {
     OnEndReached(state) { vm.nextPage() }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (mediaTitle != null) t("Fórum · {0}", mediaTitle) else t("Fórum"), onBack = nav::back)
         OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(t("Buscar tópicos")) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), shape = RoundedCornerShape(4.dp))
         if (mediaId == null && !dev.viko.listaanimes.ui.components.LocalSettings.current.forumByCategory) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -230,6 +246,17 @@ class ThreadViewModel(private val c: AppContainer, val id: Int) : ViewModel() {
         } finally { sending.value = false }
     }
 
+    val deleted = MutableStateFlow(false)
+    fun deleteThread() = viewModelScope.launch {
+        try { c.social.deleteThread(id); deleted.value = true } catch (e: CancellationException) { throw e } catch (e: Exception) { error.value = t("Não foi possível apagar. Tente de novo.") }
+    }
+
+    fun toggleSubscribe() = viewModelScope.launch {
+        val th = thread.value ?: return@launch
+        thread.value = th.copy(isSubscribed = !th.isSubscribed)
+        try { c.social.subscribe(id, !th.isSubscribed) } catch (e: CancellationException) { throw e } catch (e: Exception) { thread.value = th; error.value = e.toUserMessage() }
+    }
+
     fun delete(n: CommentNode) = viewModelScope.launch {
         try { c.social.deleteComment(n.id); comments.value = mapTree(comments.value) { if (it.id == n.id) null else it } }
         catch (e: Exception) { error.value = t("Não foi possível apagar. Tente de novo.") }
@@ -259,12 +286,24 @@ fun ThreadScreen(nav: Nav, id: Int) {
     val p = AppTheme.palette
     var replyTo by remember { mutableStateOf<CommentNode?>(null) }
     var confirm by remember { mutableStateOf<CommentNode?>(null) }
+    var confirmThread by remember { mutableStateOf(false) }
+    val gone by vm.deleted.collectAsStateWithLifecycle()
+    LaunchedEffect(gone) { if (gone) nav.back() }
     val state = rememberLazyListState()
     OnEndReached(state, buffer = 3) { vm.more() }
     val flat = remember(comments) { CommentJson.flatten(comments) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("Tópico"), onBack = nav::back)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        TopBar(t("Tópico"), onBack = nav::back) {
+            t?.let { th ->
+                androidx.compose.material3.IconButton(onClick = { vm.toggleSubscribe() }) {
+                    Icon(if (th.isSubscribed) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone, if (th.isSubscribed) t("Parar de seguir o tópico") else t("Seguir o tópico"), tint = if (th.isSubscribed) p.accent else p.text)
+                }
+                androidx.compose.material3.IconButton(onClick = { dev.viko.listaanimes.ui.components.shareLink(ctx, "https://anilist.co/forum/thread/$id") }) { Icon(Icons.Outlined.Share, t("Compartilhar")) }
+                if (th.user?.id != null && th.user.id == me) androidx.compose.material3.IconButton(onClick = { confirmThread = true }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
+            }
+        }
         error?.let { MessageBar(it) }
         dev.viko.listaanimes.ui.components.AppRefreshBox(isRefreshing = loading && t != null && comments.isEmpty(), onRefresh = { vm.reload() }, modifier = Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), state = state) {
@@ -313,6 +352,7 @@ fun ThreadScreen(nav: Nav, id: Int) {
             ) { text -> vm.send(text, replyTo); replyTo = null }
         }
     }
+    if (confirmThread) ConfirmDelete({ confirmThread = false }) { vm.deleteThread(); confirmThread = false }
     confirm?.let { n -> ConfirmDelete({ confirm = null }) { vm.delete(n); confirm = null } }
 }
 

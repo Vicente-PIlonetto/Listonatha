@@ -49,6 +49,8 @@ import dev.viko.listaanimes.ui.theme.AppTheme
 import dev.viko.listaanimes.ui.theme.Mono
 
 val LocalSettings = staticCompositionLocalOf { Settings() }
+/** O que a pessoa escolheu, sem o efeito do modo minimalista: só para as telas de configuração. */
+val LocalChosenSettings = staticCompositionLocalOf { Settings() }
 
 /** Estado da minha lista para marcar os cards do Descobrir: mediaId → status. */
 val LocalListStatus = staticCompositionLocalOf<Map<Int, ListStatus>> { emptyMap() }

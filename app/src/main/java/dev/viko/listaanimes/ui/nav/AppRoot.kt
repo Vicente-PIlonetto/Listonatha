@@ -176,6 +176,9 @@ class Nav(private val c: NavHostController) {
     fun forum(mediaId: Int? = null, title: String? = null) =
         c.navigate("forum?media=${mediaId ?: -1}&title=${Uri.encode(title.orEmpty())}")
     fun thread(id: Int) = c.navigate("thread/$id")
+    fun composeStatus() = c.navigate("compose?thread=false")
+    fun composeThread(mediaId: Int? = null, title: String? = null) =
+        c.navigate("compose?thread=true&media=${mediaId ?: -1}&title=${Uri.encode(title.orEmpty())}")
     fun customize() = c.navigate("customize")
 }
 
@@ -358,7 +361,7 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                                 colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
                                     selectedIconColor = p.accent, selectedTextColor = p.accent,
                                     unselectedIconColor = p.textTertiary, unselectedTextColor = p.textTertiary,
-                                    indicatorColor = if (p.edge != null) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
+                                    indicatorColor = if (p.edge != null || p.flat) androidx.compose.ui.graphics.Color.Transparent else p.accent.copy(alpha = 0.16f),
                                 ),
                             )
                         }
@@ -625,8 +628,8 @@ private fun NavGraphBuilder.graph(nav: Nav) {
     screen("myReviews") { MyReviewsScreen(nav) }
     screen("history") { HistoryScreen(nav) }
     screen("notifications") { NotificationsScreen(nav) }
-    screen("settings") { SettingsScreen(nav) }
-    screen("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
+    screen("settings") { ChosenSettings { SettingsScreen(nav) } }
+    screen("settings/{section}") { ChosenSettings { SettingsScreen(nav, it.arguments?.getString("section")) } }
     screen("achievements") { dev.viko.listaanimes.ui.screens.AchievementsScreen(nav) }
     screen("profile?id={id}&name={name}", listOf(
         navArgument("id") { type = NavType.IntType; defaultValue = -1 },
@@ -657,6 +660,14 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         navArgument("title") { type = NavType.StringType; defaultValue = "" },
     )) {
         ForumScreen(nav, it.arguments!!.getInt("media").takeIf { v -> v > 0 }, it.arguments!!.getString("title")?.takeIf { v -> v.isNotBlank() })
+    }
+    screen("compose?thread={thread}&media={media}&title={title}", listOf(
+        navArgument("thread") { type = NavType.BoolType; defaultValue = false },
+        navArgument("media") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("title") { type = NavType.StringType; defaultValue = "" },
+    )) {
+        val a = it.arguments!!
+        dev.viko.listaanimes.ui.screens.ComposeScreen(nav, a.getBoolean("thread"), a.getInt("media").takeIf { v -> v > 0 }, a.getString("title")?.takeIf { v -> v.isNotBlank() })
     }
     screen("thread/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ThreadScreen(nav, it.arguments!!.getInt("id")) }
 }
@@ -704,6 +715,11 @@ private fun androidx.compose.foundation.layout.BoxScope.UndoBar(lists: dev.viko.
         }
     }
 }
+
+/** As configurações mostram o que foi escolhido, mesmo no modo minimalista. */
+@Composable
+private fun ChosenSettings(content: @Composable () -> Unit) =
+    CompositionLocalProvider(dev.viko.listaanimes.ui.components.LocalSettings provides dev.viko.listaanimes.ui.components.LocalChosenSettings.current, content = content)
 
 /** Ícone da aba, que pula ao ser escolhido. */
 @Composable

@@ -15,6 +15,9 @@ Everything from betas 2 to 4, plus the changes below.
 - Tapping a score, status, format, genre, tag or length in Stats opens the matching titles. Tags, genres, formats and statuses open as active filters you can combine or remove. The total opens every title in that tab, for anime, manga and adult content. Stats also shows your most watched tags and links to the full list, on other people's profiles too.
 - Your score next to each title in curated lists.
 - Vytra style: Metro-like tiles, a thin border, a glow in your accent color and three transparency levels. It works with any theme and accent color; the Vytra UI theme is the ready-made version in night blue.
+- Create forum threads from the app, with title, categories, formatting, preview and a saved draft; follow, share and delete your threads (#108).
+- Images in status posts, threads and replies: pick a photo (sent to catbox.moe, with a notice first) or paste a link (#108).
+- Minimalist mode in Appearance: no banners, cards, glow, mascots or cover colors.
 - First steps for new users: language, theme and how the list is shown.
 - Active filters shown at the top of the list.
 - Custom connectors without an image use the site's own icon.
@@ -22,10 +25,11 @@ Everything from betas 2 to 4, plus the changes below.
 
 ### Changed
 - The list syncs when you come back to the app, not only when it opens.
+- Social screen: the forum is now a tab, posts and list updates can be filtered, and the feed uses plain rows.
 - New look for the status tabs on the home screen and for the language screen, which now shows each language in its own name.
 - The number of anime and manga on a profile opens that person's list.
 - Accent colors and icons are ordered by hue.
-- Stats, schedule, tabs and the title page have a plainer look, with fewer cards and rounded shapes.
+- Stats, tabs and the title page have a plainer look, with fewer cards and rounded shapes.
 
 ### Fixed
 - Curated lists: dragging a title keeps going across several positions instead of letting go after each swap, and the list scrolls when you reach the edge.

@@ -154,10 +154,16 @@ A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`
 ### Primeiros passos
 `Onboarding.shouldShow` decide se aparecem: só na primeira abertura, sem conta neste aparelho. O passo atual fica nas preferências `ui`, porque trocar de idioma reabre o app. Para ver de novo, use as ferramentas de teste.
 
+### Modo minimalista
+`Settings.shown()` devolve as configurações com os enfeites desligados, sem apagar as escolhas; é o que `LocalSettings` entrega. As telas de configuração usam `LocalChosenSettings`. Cartões somem por `Palette.flat`, em `Modifier.panel()`.
+
+### Postagens e imagens
+`ComposeScreen` escreve status e tópicos; as regras ficam em `ComposeRules`. O AniList só aceita endereços de imagem, então `ImageHost` regrava a foto (sem local nem dados da câmera) e envia ao catbox.moe, depois do aviso na tela.
+
 ### Forma e brilho do Vytra
 O Vytra é um estilo (`Settings.vytraStyle`), não uma paleta: `Palette.vytraStyled()` aplica borda, luz e transparência sobre as cores de qualquer tema. O tema Vytra UI liga o estilo e usa as cores próprias (`vytraColors`).
 
-Cartões usam `Modifier.panel()`; botões cheios, `themeShape()` com `Modifier.buttonGlow()` (ou `glow()` fora do `Button` do Material). Nos outros temas eles não mudam nada. A força da luz vem de `Palette.glow` e acompanha a opção de transparência.
+Cartões usam `Modifier.panel()`; botões cheios, `themeShape()` com `Modifier.buttonGlow()` (ou `glow()` fora do `Button` do Material). Nos outros temas eles não mudam nada. A luz é desenhada uma vez por formato e cor, em `HaloCache`, e esticada como 9-patch: sombra refeita em cada cartão trava a rolagem. A força da luz vem de `Palette.glow` e acompanha a opção de transparência.
 
 ### Ícone dos conectores
 Sem imagem escolhida, `SiteIcons` pede o ícone direto ao site cadastrado, sem serviço de terceiros, e guarda em `files/site-icons`. SVG fica de fora.

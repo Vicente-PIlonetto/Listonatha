@@ -1,5 +1,6 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.compose.foundation.layout.offset
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -191,62 +192,41 @@ fun ActivityRow(
     val s = LocalSettings.current
     val p = AppTheme.palette
     val m = item.media.takeIf { item.kind == ActivityKind.LIST }
-    // Cartão com a cor da capa (atividades de lista) ou neutro (status e mensagens).
-    val tint = dev.viko.listaanimes.ui.theme.rememberCoverTint(m?.coverColor)
-    val base = p.surfaceAlt
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .drawBehind {
-                drawRect(base)
-                if (m != null) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tint.copy(alpha = 0.22f), tint.copy(alpha = 0.04f))))
-            }
-            .combinedClickable(onClick = onOpen, onLongClick = onLongClick)
-            .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 2.dp),
+    // Sem cartão: foto à esquerda, texto no meio e a capa à direita, com uma linha fina entre as atividades.
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLongClick).padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
-            Avatar(item.user?.avatar, 34.dp, Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { item.user?.let(onUser) })
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.weight(1f)) {
-                UserLine(item.user, item.createdAt, onUser, recipient = item.recipient.takeIf { item.kind == ActivityKind.MESSAGE }) {
-                    if (item.isPrivate) Icon(Icons.Outlined.Lock, t("Privada"), tint = p.textTertiary, modifier = Modifier.size(14.dp))
+        Avatar(item.user?.avatar, 36.dp, Modifier.clickable { item.user?.let(onUser) })
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            UserLine(item.user, item.createdAt, onUser, recipient = item.recipient.takeIf { item.kind == ActivityKind.MESSAGE }) {
+                if (item.isPrivate) Icon(Icons.Outlined.Lock, t("Privada"), tint = p.textTertiary, modifier = Modifier.size(14.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            if (item.kind == ActivityKind.LIST) {
+                Text(SocialText.listActivity(item.status, item.progress, m?.kind ?: dev.viko.listaanimes.domain.MediaKind.ANIME), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
+                if (m != null) Text(
+                    m.title(s.titleLanguage), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onMedia(m, coverKey("act${item.id}", m.id)) },
+                )
+            } else {
+                val text = item.text.orEmpty()
+                if (expanded || text.length < 700) MarkdownView(text)
+                else {
+                    MarkdownView(text.take(600) + "…")
+                    Text(t("ver tudo"), style = MaterialTheme.typography.labelMedium, color = p.accent, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.padding(end = 8.dp)) {
-            when (item.kind) {
-                ActivityKind.LIST -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (m != null) {
-                            Cover(m.coverMedium ?: m.coverLarge, 46.dp, placeholder = m.coverColor, adult = m.isAdult, sharedKey = coverKey("act${item.id}", m.id),
-                                modifier = Modifier.clickable { onMedia(m, coverKey("act${item.id}", m.id)) })
-                            Spacer(Modifier.width(12.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(SocialText.listActivity(item.status, item.progress, m?.kind ?: dev.viko.listaanimes.domain.MediaKind.ANIME),
-                                style = MaterialTheme.typography.bodySmall, color = if (m != null) tint else p.textSecondary)
-                            if (m != null) Text(
-                                m.title(s.titleLanguage), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { onMedia(m, coverKey("act${item.id}", m.id)) },
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    val text = item.text.orEmpty()
-                    if (expanded || text.length < 700) MarkdownView(text)
-                    else Column {
-                        MarkdownView(text.take(600) + "…")
-                        Text(t("ver tudo"), style = MaterialTheme.typography.labelMedium, color = p.accent, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
+            // Alinhado ao texto: os botões têm 8 dp de margem interna.
+            Row(Modifier.fillMaxWidth().offset(x = (-8).dp)) {
+                LikeButton(item.isLiked, item.likeCount, onLike, LikesSource(item.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY, onUser))
+                ReplyCount(item.replyCount, onOpen)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            ReplyCount(item.replyCount, onOpen)
-            LikeButton(item.isLiked, item.likeCount, onLike, LikesSource(item.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY, onUser))
+        if (m != null) {
+            Spacer(Modifier.width(12.dp))
+            Cover(m.coverMedium ?: m.coverLarge, 48.dp, placeholder = m.coverColor, adult = m.isAdult, sharedKey = coverKey("act${item.id}", m.id),
+                modifier = Modifier.clickable { onMedia(m, coverKey("act${item.id}", m.id)) })
         }
     }
 }
@@ -293,13 +273,18 @@ fun ReplyBar(
             Text(t("Respondendo a {0}", replyingTo), style = MaterialTheme.typography.labelMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
             IconButton(onClick = onCancelReply, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.Close, t("Cancelar"), modifier = Modifier.size(16.dp)) }
         }
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            var uploading by remember { mutableStateOf(false) }
+            ImageInsertButton(enabled = !sending, onBusy = { uploading = it }) { url ->
+                val e = dev.viko.listaanimes.domain.ComposeRules.image(value.text, value.selection.max, url)
+                value = androidx.compose.ui.text.input.TextFieldValue(e.text, androidx.compose.ui.text.TextRange(e.start))
+            }
             OutlinedTextField(
                 value = value, onValueChange = { value = it }, placeholder = { Text(placeholder) },
                 maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp),
             )
             IconButton(
-                enabled = value.text.isNotBlank() && !sending,
+                enabled = value.text.isNotBlank() && !sending && !uploading,
                 onClick = { onSend(value.text.trim()); value = androidx.compose.ui.text.input.TextFieldValue("") },
             ) { Icon(Icons.AutoMirrored.Filled.Send, t("Enviar"), tint = if (value.text.isNotBlank()) p.accent else p.textTertiary) }
         }

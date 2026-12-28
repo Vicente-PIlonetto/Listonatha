@@ -26,7 +26,8 @@ open class PagedViewModel<T>(private val loader: suspend (page: Int) -> Paged<T>
     val done = MutableStateFlow(false)
     private var page = 0
     private var job: Job? = null
-    private var started = false
+    protected var started = false
+        private set
 
     fun start() { if (!started) { started = true; refresh() } }
 

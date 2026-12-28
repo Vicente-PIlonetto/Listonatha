@@ -65,6 +65,8 @@ data class Palette(
     val edge: Color? = null,
     /** Força da luz em volta, na cor de destaque (0 = sem luz). */
     val glow: Float = 0f,
+    /** Modo minimalista: sem fundo de cartão. */
+    val flat: Boolean = false,
 ) {
     /** Raio no formato do tema. Acima de 8 dp é retrato ou círculo: não muda. */
     fun corner(radius: Dp): Dp = if (edge != null && radius <= 8.dp) minOf(radius, 2.dp) else radius
@@ -73,6 +75,14 @@ data class Palette(
 
     /** Fundo das telas: a cor do tema ou, com transparência, o tom do alto descendo até ela. */
     fun DrawScope.drawBackdrop() {
+        val tint = backdrop
+        if (tint == null || size.minDimension < 1f) { drawRect(background); return }
+        // Desenhado uma vez em tamanho pequeno e ampliado: dois degradês na tela inteira pesavam em todo quadro.
+        val img = BackdropCache.get(background, tint, size)
+        drawImage(img, dstSize = androidx.compose.ui.unit.IntSize(kotlin.math.ceil(size.width).toInt(), kotlin.math.ceil(size.height).toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+    }
+
+    internal fun DrawScope.paintBackdrop() {
         drawRect(background)
         // Duas luzes nos cantos, como no Vytra UI; os cartões translúcidos deixam elas passarem.
         backdrop?.let {
@@ -80,6 +90,26 @@ data class Palette(
             drawRect(Brush.radialGradient(listOf(it, background.copy(alpha = 0f)), androidx.compose.ui.geometry.Offset(size.width * 0.1f, size.height * 0.08f), far))
             drawRect(Brush.radialGradient(listOf(it, background.copy(alpha = 0f)), androidx.compose.ui.geometry.Offset(size.width, size.height * 0.85f), far * 0.8f))
         }
+    }
+}
+
+private object BackdropCache {
+    private var key: Any? = null
+    private var image: androidx.compose.ui.graphics.ImageBitmap? = null
+
+    fun get(background: Color, tint: Color, size: androidx.compose.ui.geometry.Size): androidx.compose.ui.graphics.ImageBitmap {
+        val w = (size.width / 8).toInt().coerceAtLeast(1)
+        val h = (size.height / 8).toInt().coerceAtLeast(1)
+        val k = listOf(background, tint, w, h)
+        image?.let { if (key == k) return it }
+        val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+        val area = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())
+        val colors = LightPalette.copy(background = background, backdrop = tint)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), area) {
+            with(colors) { paintBackdrop() }
+        }
+        key = k; image = bmp
+        return bmp
     }
 }
 
@@ -262,15 +292,16 @@ fun ListaAnimesTheme(
     bold: Boolean = false,
     /** Estilo Vytra: quanto de transparência e luz; null = estilo desligado. */
     vytra: Glass? = null,
+    minimal: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
     val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
     val plus = mode == ThemeMode.OLED_PLUS
-    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, vytra) {
+    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, vytra, minimal) {
         // Alto contraste: sem transparência nem luz.
-        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { if (vytra == null) it else it.vytraStyled(dark, if (highContrast) Glass.OFF else vytra) }.let { b ->
+        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { if (vytra == null) it else it.vytraStyled(dark, if (highContrast) Glass.OFF else vytra) }.copy(flat = minimal).let { b ->
             // Alto contraste: textos de apoio quase na cor do texto e divisórias bem visíveis.
             if (!highContrast) b.copy(colorblind = colorblind) else b.copy(
                 text = if (dark) Color.White else Color.Black,

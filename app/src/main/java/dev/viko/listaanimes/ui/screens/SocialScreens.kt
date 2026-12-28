@@ -1,5 +1,8 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.Pill
+import kotlinx.coroutines.flow.drop
+import androidx.compose.material.icons.outlined.Share
 import dev.viko.listaanimes.ui.components.buttonGlow
 import dev.viko.listaanimes.ui.components.panel
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,8 +125,8 @@ import java.util.Locale
 fun ActivityItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 fun ReplyItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 
-class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false) :
-    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, postsOnly) }) {
+class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false, kind: dev.viko.listaanimes.data.repo.FeedKind = if (postsOnly) dev.viko.listaanimes.data.repo.FeedKind.POSTS else dev.viko.listaanimes.data.repo.FeedKind.ALL) :
+    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, kind = kind) }) {
     val message = MutableStateFlow<String?>(null)
 
     fun like(item: ActivityItem) = viewModelScope.launch {
@@ -134,11 +137,7 @@ class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int
         }
     }
 
-    fun post(text: String, onDone: () -> Unit) = viewModelScope.launch {
-        try { c.social.postStatus(text); onDone(); refresh() } catch (e: Exception) {
-            message.value = t("Não foi possível publicar. Tente de novo.")
-        }
-    }
+    init { viewModelScope.launch { c.social.posted.drop(1).collect { if (started) refresh() } } }
 }
 
 @Composable
@@ -165,6 +164,7 @@ fun FeedList(vm: FeedViewModel, nav: Nav, header: @Composable () -> Unit = {}) {
                         onOpen = { nav.activity(a.id) },
                         onLike = { vm.like(a) },
                     )
+                    ThinDivider(Modifier.padding(start = 20.dp, end = 20.dp))
                 }
             }
             if (!loading && items.isEmpty() && error == null) item { EmptyState(t("Nenhuma atividade.")) }
@@ -173,98 +173,45 @@ fun FeedList(vm: FeedViewModel, nav: Nav, header: @Composable () -> Unit = {}) {
     }
 }
 
+/** Social: quem você segue, todo mundo e o fórum, com o botão de escrever sempre à mão. */
 @Composable
 fun SocialScreen(nav: Nav) {
-    val following = appViewModel(key = "feed-following") { FeedViewModel(it, following = true) }
-    val global = appViewModel(key = "feed-global") { FeedViewModel(it, following = false) }
-    val pager = androidx.compose.foundation.pager.rememberPagerState { 2 }
-    var compose by remember { mutableStateOf(false) }
     val p = AppTheme.palette
-    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val profile by remember { c.media.observeCache("profile", dev.viko.listaanimes.data.repo.Profile.serializer()) }.collectAsStateWithLifecycle(initialValue = null)
-    val style by c.settings.profileStyle.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.data.settings.ProfileStyle())
-    val myAvatar = dev.viko.listaanimes.ui.components.resolveAvatar(ctx, style, profile?.avatar)
-    Column(Modifier.fillMaxSize()) {
-        TopBar(t("Social")) {
-            IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
-        }
-        dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Global")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
-            FeedList(if (page == 0) following else global, nav) {
-                Column(Modifier.padding(top = 6.dp)) {
-                    // Atalhos grandes: fórum e pessoas.
-                    Row(Modifier.padding(horizontal = 12.dp).enterAnimation(0), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SocialShortcut(t("Fórum"), t("Tópicos e discussões"), Icons.Outlined.Forum, Modifier.weight(1f)) { nav.forum() }
-                        SocialShortcut(t("Pessoas"), t("Buscar e seguir"), Icons.Outlined.PersonSearch, Modifier.weight(1f)) { nav.userSearch() }
-                    }
-                    // Escrever um status.
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).enterAnimation(1)
-                            .panel(8.dp).clickable { compose = true }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Avatar(myAvatar, 34.dp, Modifier.clip(androidx.compose.foundation.shape.CircleShape))
-                        Spacer(Modifier.width(12.dp))
-                        Text(t("Escreva um status…"), color = p.textTertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Icon(Icons.Outlined.Edit, null, tint = p.accent, modifier = Modifier.size(20.dp))
+    val pager = androidx.compose.foundation.pager.rememberPagerState { 3 }
+    var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(dev.viko.listaanimes.data.repo.FeedKind.ALL) }
+    val forum = pager.currentPage == 2
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(t("Social")) {
+                IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
+            }
+            dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Global"), t("Fórum")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
+                if (page == 2) ForumContent(nav, null)
+                else FeedList(appViewModel(key = "feed-$page-$kind") { FeedViewModel(it, following = page == 0, kind = kind) }, nav) {
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        dev.viko.listaanimes.data.repo.FeedKind.entries.forEach { k ->
+                            Pill(
+                                when (k) {
+                                    dev.viko.listaanimes.data.repo.FeedKind.ALL -> t("Tudo")
+                                    dev.viko.listaanimes.data.repo.FeedKind.POSTS -> t("Postagens")
+                                    dev.viko.listaanimes.data.repo.FeedKind.LISTS -> t("Listas")
+                                }, kind == k, { kind = k },
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-    if (compose) PostStatusSheet(onDismiss = { compose = false }) { text ->
-        (if (pager.currentPage == 0) following else global).post(text) { compose = false }
-    }
-}
-
-/** Atalho do Social: cartão plano, ícone na cor de destaque, sem degradê nem marca d'água. */
-@Composable
-private fun SocialShortcut(
-    title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier, onClick: () -> Unit,
-) {
-    val p = AppTheme.palette
-    Row(
-        modifier.panel(8.dp).pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = p.accent, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = p.text)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-fun PostStatusSheet(onDismiss: () -> Unit, onPost: (String) -> Unit) {
-    val p = AppTheme.palette
-    var text by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf(false) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp), containerColor = p.background, dragHandle = null,
-    ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Novo status"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Segmented(listOf(t("Escrever"), t("Visualizar")), if (preview) 1 else 0, { preview = it == 1 })
-            }
-            Spacer(Modifier.height(12.dp))
-            if (preview) Box(Modifier.height(200.dp)) { MarkdownView(text) }
-            else OutlinedTextField(text, { text = it }, placeholder = { Text(t("Markdown, img(url), @usuário…")) },
-                minLines = 6, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(4.dp))
-            Spacer(Modifier.height(12.dp))
-            Row {
-                Spacer(Modifier.weight(1f))
-                Button(
-                    enabled = text.isNotBlank(), onClick = { onPost(text) }, shape = RoundedCornerShape(4.dp), modifier = Modifier.buttonGlow(text.isNotBlank()),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
-                ) { Text(t("Publicar")) }
-            }
+        androidx.compose.material3.ExtendedFloatingActionButton(
+            onClick = { if (forum) nav.composeThread() else nav.composeStatus() },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).height(44.dp),
+            shape = dev.viko.listaanimes.ui.components.themeShape(), containerColor = p.accent, contentColor = p.background,
+            elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 2.dp),
+        ) {
+            Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (forum) t("Novo tópico") else t("Publicar"), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -346,7 +293,9 @@ fun ActivityScreen(nav: Nav, id: Int) {
     LaunchedEffect(entries.size) { if (entries.isNotEmpty()) listState.animateScrollToItem(entries.size) }
 
     Column(Modifier.fillMaxSize()) {
+        val shareCtx = androidx.compose.ui.platform.LocalContext.current
         TopBar(t("Atividade"), onBack = nav::back) {
+            IconButton(onClick = { dev.viko.listaanimes.ui.components.shareLink(shareCtx, "https://anilist.co/activity/$id") }) { Icon(Icons.Outlined.Share, t("Compartilhar")) }
             if (item?.user?.id != null && item?.user?.id == me) IconButton(onClick = { confirm = { vm.deleteActivity() } }) { Icon(Icons.Outlined.Delete, t("Apagar")) }
         }
         error?.let { MessageBar(it) }

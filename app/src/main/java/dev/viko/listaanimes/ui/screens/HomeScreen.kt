@@ -295,22 +295,21 @@ private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boo
     }
 }
 
-/** Bloco Metro do Vytra: quantidade grande em cima do nome; o escolhido fica cheio na cor do status. */
+/** Bloco Metro do Vytra, em uma linha: nome e quantidade; o escolhido fica cheio na cor do status. */
 @Composable
 private fun StatusTile(st: ListStatus, kind: MediaKind, count: Int, selected: Boolean, col: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
     val p = dev.viko.listaanimes.ui.theme.AppTheme.palette
     val bg by androidx.compose.animation.animateColorAsState(if (selected) col else p.surfaceAlt, label = "tile")
     // Preto ou branco, o que tiver mais contraste com a cor do status.
     val on = if (col.luminance() > 0.18f) androidx.compose.ui.graphics.Color(0xFF10141C) else androidx.compose.ui.graphics.Color.White
-    androidx.compose.foundation.layout.Column(
+    Row(
         Modifier.glow(col, on = selected).panel(8.dp, bg).selectable(selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
-            .width(108.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            .height(34.dp).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("$count", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light), color = if (selected) on else p.text, modifier = Modifier.weight(1f))
-            dev.viko.listaanimes.ui.components.StatusIcon(st, kind, if (selected) on else col, 18.dp)
-        }
-        Text(st.label(kind), style = MaterialTheme.typography.labelMedium, color = if (selected) on else p.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(st.label(kind), style = MaterialTheme.typography.labelLarge, color = if (selected) on else p.text, maxLines = 1)
+        Spacer(Modifier.width(8.dp))
+        Text("$count", style = dev.viko.listaanimes.ui.theme.Mono.style(13), color = if (selected) on else p.textSecondary)
     }
 }
 

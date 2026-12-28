@@ -116,6 +116,8 @@ data class Settings(
     val vytraGlass: Glass = Glass.LIGHT,
     /** Estilo Vytra (blocos retos, borda e luz) em qualquer tema e cor. */
     val vytraStyle: Boolean = false,
+    /** Só o essencial: sem banners, cartões, luz, mascotes e cores de capa. Não apaga as outras escolhas. */
+    val minimal: Boolean = false,
     /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
     val spoilerGuard: Boolean = true,
     // Acessibilidade.
@@ -167,6 +169,9 @@ data class Settings(
     /** Categorias que não viram aba no Início (na lista completa aparecem todas). */
     val homeHidden: Set<ListStatus> = DEFAULT_HOME_HIDDEN,
 ) {
+    /** O que a interface mostra: no modo minimalista, os enfeites ficam desligados sem perder o que foi escolhido. */
+    fun shown(): Settings = if (!minimal) this else copy(vytraStyle = false, mimiEggs = false, detailTint = false, coverColors = false)
+
     /** Abas do Início: a ordem escolhida sem as escondidas (pelo menos uma). */
     val homeTabs: List<ListStatus> get() = statusOrder.filter { it !in homeHidden }.ifEmpty { statusOrder.take(1) }
 }
@@ -226,6 +231,7 @@ class SettingsRepository(private val context: Context) {
         val plusBleed = booleanPreferencesKey("plus_bleed")
         val vytraGlass = stringPreferencesKey("vytra_glass")
         val vytraStyle = booleanPreferencesKey("vytra_style")
+        val minimal = booleanPreferencesKey("minimal")
         val spoilerGuard = booleanPreferencesKey("spoiler_guard")
         val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
         val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
@@ -306,6 +312,7 @@ class SettingsRepository(private val context: Context) {
             detailTint = p[K.detailTint] ?: true,
             plusBleed = p[K.plusBleed] ?: false,
             vytraGlass = Glass.entries.firstOrNull { it.name == p[K.vytraGlass] } ?: Glass.LIGHT,
+            minimal = p[K.minimal] ?: false,
             vytraStyle = p[K.vytraStyle] ?: (p[K.accent] == Accent.VYTRA.name),
             spoilerGuard = p[K.spoilerGuard] ?: true,
             reduceMotion = p[K.reduceMotion] ?: false,
@@ -463,6 +470,7 @@ class SettingsRepository(private val context: Context) {
     /** Último ano em que a animação de ano novo já apareceu. */
     suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
     suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
+    suspend fun setMinimal(v: Boolean) = context.dataStore.edit { it[K.minimal] = v }
     suspend fun setVytraStyle(v: Boolean) = context.dataStore.edit { it[K.vytraStyle] = v }
     suspend fun setVytraGlass(v: Glass) = context.dataStore.edit { it[K.vytraGlass] = v.name }
     suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
@@ -608,6 +616,7 @@ class SettingsRepository(private val context: Context) {
         it[K.plusBleed] = s.plusBleed
         it[K.vytraGlass] = s.vytraGlass.name
         it[K.vytraStyle] = s.vytraStyle
+        it[K.minimal] = s.minimal
         it[K.spoilerGuard] = s.spoilerGuard
         it[K.reduceMotion] = s.reduceMotion
         it[K.textScale] = s.textScale
