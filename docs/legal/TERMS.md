@@ -1,6 +1,6 @@
 # Listonatha Terms of Use
 
-*Last updated: December 15, 2026*
+*Last updated: December 28, 2026*
 
 These terms apply to the Listonatha app for Android ("the app"), maintained by Vicente Pilonetto ("the developer"). By installing or using the app you agree to them. If you do not agree, do not use the app.
 
@@ -30,7 +30,9 @@ You may use the app for personal purposes. Do not use the app to:
 - The app has no server of its own, shows no ads and collects no personal data for the developer.
 - It talks to **AniList** (your list, profile and social features) and to **GitHub**, only to download the list of versions and the update file. Nothing of yours is sent to GitHub beyond what any internet request sends (such as your IP address).
 - Special scores, drafts, images picked from your gallery, episode history and settings stay **only on your phone**, kept separately per account. You can export and erase them at any time (backup in settings, or by uninstalling the app).
-- If you attach a photo to a post, thread or reply, it is sent to **catbox.moe**, because AniList only accepts image addresses. The app first removes the location and camera data (GIFs are sent as they are). The photo becomes **public** on that service, follows its rules and cannot be deleted from the app. If you prefer, paste the link of an image that is already online.
+- If you attach a photo to a post, thread, reply or conversation, it is sent to **catbox.moe**, because AniList only accepts image addresses. The app first removes the location and camera data (GIFs are sent as they are). The photo becomes **public** on that service, even when sent in a private conversation, follows its rules and cannot be deleted from the app. If you prefer, paste the link of an image that is already online.
+- Conversations are AniList private messages: they are stored there, and the app keeps only the last line of each one on the phone, to build the list.
+- If you add a connector without an image, the app fetches the icon directly from the site you entered.
 - Text translation runs on the phone. The first time, the language model is downloaded from Google.
 - Data handling by AniList, GitHub and Google follows each one's privacy policy. Your rights as a data subject (Brazilian Law 13.709/2018, LGPD) regarding data stored on AniList must be exercised with AniList.
 

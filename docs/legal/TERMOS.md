@@ -1,6 +1,6 @@
 # Termos de uso do Listonatha
 
-*Última atualização: 15 de dezembro de 2026*
+*Última atualização: 28 de dezembro de 2026*
 
 Estes termos valem para o aplicativo Listonatha para Android ("o app"), mantido por Vicente Pilonetto ("o desenvolvedor"). Ao instalar ou usar o app, você concorda com eles. Se não concordar, não use o app.
 
@@ -28,7 +28,9 @@ Você pode usar o app para fins pessoais. Não use o app para:
 - O app não tem servidor próprio, não exibe anúncios e não coleta dados pessoais para o desenvolvedor.
 - Ele se comunica com o **AniList** (sua lista, perfil e social) e com o **GitHub**, apenas para baixar a lista de versões e o arquivo de atualização. Nenhum dado seu é enviado ao GitHub além do que qualquer acesso à internet envia (como o endereço IP).
 - Notas especiais, rascunhos, imagens escolhidas da galeria, histórico de episódios, configurações e rascunhos de postagens ficam **só no seu celular**, separados por conta. Você pode exportá-los e apagá-los a qualquer momento (backup nas configurações, ou desinstalando o app).
-- Se você anexar uma foto a uma postagem, tópico ou resposta, ela é enviada ao **catbox.moe**, porque o AniList só aceita endereços de imagens. O app remove antes o local e os dados da câmera (GIFs vão como estão). A foto fica **pública** nesse serviço, segue as regras dele e não pode ser apagada pelo app. Se preferir, cole o link de uma imagem que já está na internet.
+- Se você anexar uma foto a uma postagem, tópico, resposta ou conversa, ela é enviada ao **catbox.moe**, porque o AniList só aceita endereços de imagens. O app remove antes o local e os dados da câmera (GIFs vão como estão). A foto fica **pública** nesse serviço, mesmo quando vai numa conversa privada, segue as regras dele e não pode ser apagada pelo app. Se preferir, cole o link de uma imagem que já está na internet.
+- As conversas são mensagens privadas do AniList: ficam guardadas lá, e o app mantém no celular só a última linha de cada uma, para montar a lista.
+- Se você cadastrar um conector sem imagem, o app busca o ícone direto no site informado.
 - A tradução de textos é feita no próprio celular. Na primeira vez, o modelo de idioma é baixado do Google.
 - O tratamento de dados feito pelo AniList, pelo GitHub e pelo Google segue as políticas de privacidade de cada um. Seus direitos como titular de dados (Lei 13.709/2018, LGPD) em relação aos dados guardados no AniList devem ser exercidos junto ao AniList.
 
