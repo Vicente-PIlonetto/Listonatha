@@ -1,5 +1,9 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.clickable
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
@@ -66,7 +70,7 @@ import java.time.LocalDate
 private val TIERS = listOf(Color(0xFFC07A3E), Color(0xFFB8BEC6), Color(0xFFE6B422), Color(0xFF7FD8E6), Color(0xFFB48CFF))
 
 private fun tierColor(a: Achievement): Color =
-    if (a.thresholds.size == 1) TIERS[2] else TIERS[((a.level - 1) * (TIERS.size - 1) / (a.thresholds.size - 1).coerceAtLeast(1)).coerceIn(0, TIERS.size - 1)]
+    if (a.id == AchievementId.PLATINUM) PLATINUM else if (a.thresholds.size == 1) TIERS[2] else TIERS[((a.level - 1) * (TIERS.size - 1) / (a.thresholds.size - 1).coerceAtLeast(1)).coerceIn(0, TIERS.size - 1)]
 
 private data class Look(val icon: ImageVector, val title: String, val goal: (Int) -> String)
 
@@ -89,6 +93,20 @@ private fun look(id: AchievementId): Look = when (id) {
     AchievementId.STREAK -> Look(Icons.Outlined.LocalFireDepartment, t("Sequência")) { t("{0} dias seguidos", it) }
     AchievementId.EARLY -> Look(Icons.Outlined.WorkspacePremium, t("Desde o começo")) { t("Early adopter do Listonatha") }
     AchievementId.SUPPORTER -> Look(Icons.Outlined.VolunteerActivism, t("Apoiador")) { t("Apoiou o Listonatha") }
+    AchievementId.PLATINUM -> Look(Icons.Outlined.EmojiEvents, t("Platina")) { t("Todas as conquistas no nível máximo") }
+}
+
+/** As conquistas por assunto, na ordem da tela. */
+private val SECTIONS: List<Pair<String, List<AchievementId>>> = listOf(
+    "Assistindo" to listOf(AchievementId.ANIME, AchievementId.EPISODES, AchievementId.TIME, AchievementId.MOVIES, AchievementId.EXTRAS),
+    "Lendo" to listOf(AchievementId.CHAPTERS, AchievementId.MANGA, AchievementId.READING),
+    "Lista" to listOf(AchievementId.SCORED, AchievementId.PERFECT, AchievementId.GENRES, AchievementId.FAVOURITES),
+    "Comunidade e app" to listOf(AchievementId.FOLLOWERS, AchievementId.STREAK, AchievementId.EGGS, AchievementId.EARLY, AchievementId.SUPPORTER),
+)
+
+@Composable
+private fun sectionTitle(key: String) = when (key) {
+    "Assistindo" -> t("Assistindo"); "Lendo" -> t("Lendo"); "Lista" -> t("Lista"); else -> t("Comunidade e app")
 }
 
 /**
@@ -119,56 +137,110 @@ fun ProfileAchievements(userId: Int, mine: Boolean, followers: Int?, selos: Set<
             followers = followers, streak = days?.let { Achievements.longestStreak(it) }, selos = selos,
             eggs = if (mine) eggs.count { k -> dev.viko.listaanimes.domain.Egg.entries.any { it.key == k } } else null,
         ))
-        val levels = list.sumOf { it.level }
-        val total = list.sumOf { it.thresholds.size }
+        var open by remember { mutableStateOf<Achievement?>(null) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Conquistas"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("$levels / $total", style = Mono.style(13), color = p.textSecondary)
+            Text("${list.sumOf { it.level }} / ${list.sumOf { it.thresholds.size }}", style = Mono.style(13), color = p.textSecondary)
         }
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            maxItemsInEachRow = 2,
-        ) {
-            // Desbloqueadas primeiro, as mais altas na frente.
-            list.sortedWith(compareByDescending<Achievement> { it.unlocked }.thenByDescending { it.level.toFloat() / it.thresholds.size })
-                .forEach { AchievementCard(it, Modifier.weight(1f)) }
-            if (list.size % 2 == 1) Spacer(Modifier.weight(1f))
+        list.firstOrNull { it.id == AchievementId.PLATINUM }?.let { PlatinumRow(it) }
+        SECTIONS.forEach { (key, ids) ->
+            // Mais adiantadas primeiro dentro de cada assunto.
+            val items = list.filter { it.id in ids }.sortedByDescending { it.level.toFloat() / it.thresholds.size }
+            if (items.isEmpty()) return@forEach
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(sectionTitle(key), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("${items.sumOf { it.level }} / ${items.sumOf { it.thresholds.size }}", style = Mono.style(12), color = p.textTertiary)
+            }
+            items.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 14.dp)) {
+                    row.forEach { a -> Medal(a, Modifier.weight(1f)) { open = a } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        open?.let { AchievementSheet(it) { open = null } }
+    }
+}
+
+/** Quanto falta para a platina, ou a platina ganha. */
+@Composable
+private fun PlatinumRow(a: Achievement) {
+    val p = AppTheme.palette
+    val total = a.thresholds.first()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).panel(8.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        MedalRing(a, a.value.toFloat() / total, 56.dp)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(t("Platina"), style = MaterialTheme.typography.titleMedium, color = if (a.unlocked) platinumText() else p.text)
+            Text(
+                if (a.unlocked) t("Todas as conquistas no nível máximo") else t("{0} de {1} conquistas no nível máximo", a.value, total),
+                style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+            )
         }
     }
 }
 
+/** A cor da platina quase some no fundo claro: lá o texto usa a cor normal. */
 @Composable
-private fun AchievementCard(a: Achievement, modifier: Modifier) {
+private fun platinumText(): Color = AppTheme.palette.let { if (it.background.red + it.background.green < 0.6f) PLATINUM else it.text }
+
+/** Desenho da conquista com o anel do progresso até o próximo nível. */
+@Composable
+private fun MedalRing(a: Achievement, progress: Float, size: androidx.compose.ui.unit.Dp) {
+    val p = AppTheme.palette
+    val col = if (a.unlocked) tierColor(a) else p.textTertiary
+    Box(
+        Modifier.size(size).drawBehind {
+            val w = 3.dp.toPx()
+            val box = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w)
+            val at = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
+            if (a.unlocked) drawCircle(col.copy(alpha = 0.16f), this.size.minDimension / 2 - w * 1.8f)
+            drawArc(p.divider, 0f, 360f, false, at, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            if (progress > 0f) drawArc(col, -90f, 360f * progress.coerceIn(0f, 1f), false, at, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        },
+        contentAlignment = Alignment.Center,
+    ) { Icon(look(a.id).icon, null, tint = col, modifier = Modifier.size(size * 0.42f)) }
+}
+
+private fun Achievement.progress(): Float = next?.let { value.toFloat() / it } ?: 1f
+
+@Composable
+private fun Medal(a: Achievement, modifier: Modifier, onClick: () -> Unit) {
+    val p = AppTheme.palette
+    Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        MedalRing(a, a.progress(), 64.dp)
+        Text(
+            look(a.id).title, style = MaterialTheme.typography.labelMedium, color = if (a.unlocked) p.text else p.textSecondary, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+        )
+        if (a.thresholds.size > 1) Text("${a.level}/${a.thresholds.size}", style = Mono.style(11), color = p.textTertiary)
+    }
+}
+
+/** Todos os níveis de uma conquista, com os que já saíram marcados. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun AchievementSheet(a: Achievement, onDismiss: () -> Unit) {
     val p = AppTheme.palette
     val l = look(a.id)
-    val col = if (a.unlocked) tierColor(a) else p.textTertiary
-    Column(
-        modifier.panel(8.dp).padding(12.dp),
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp), containerColor = p.surfaceSolid, contentColor = p.text, dragHandle = null,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .then(if (a.unlocked) Modifier.background(col.copy(alpha = 0.18f)) else Modifier.border(1.dp, p.divider, CircleShape)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(l.icon, null, tint = col, modifier = Modifier.size(20.dp)) }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(l.title, style = MaterialTheme.typography.labelLarge, color = if (a.unlocked) p.text else p.textSecondary, maxLines = 1)
-                if (a.thresholds.size > 1) Text(t("Nível {0}/{1}", a.level, a.thresholds.size), style = MaterialTheme.typography.labelSmall, color = col)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        val goal = a.next ?: a.thresholds.last()
-        Text(l.goal(goal), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 2)
-        if (a.thresholds.size > 1) {
-            Spacer(Modifier.height(6.dp))
+        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ProgressBar((a.value.toFloat() / goal).coerceIn(0f, 1f), col, Modifier.weight(1f), height = 4.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(if (a.maxed) "✓" else "${a.value}/$goal", style = Mono.style(11), color = p.textTertiary)
+                MedalRing(a, a.progress(), 64.dp)
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text(l.title, style = MaterialTheme.typography.titleMedium)
+                    if (a.thresholds.size > 1) Text(a.next?.let { "${a.value} / $it" } ?: "${a.value}", style = Mono.style(13), color = p.textSecondary)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            a.thresholds.forEachIndexed { i, goal ->
+                val done = i < a.level
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(l.goal(goal), style = MaterialTheme.typography.bodyMedium, color = if (done) p.text else p.textSecondary, modifier = Modifier.weight(1f))
+                    if (done) Icon(Icons.Outlined.Check, t("Concluída"), tint = p.accent, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }

@@ -64,4 +64,12 @@ class ConversationRulesTest {
         assertTrue(ConversationRules.canSend("oi"))
         assertFalse(ConversationRules.canSend("a".repeat(10_001)))
     }
+
+    @Test fun previewShowsTheNameOfTheTitle() {
+        val text = "esse é bom\nhttps://anilist.co/anime/154587/Sousou-no-Frieren"
+        assertEquals(listOf(154587), ConversationRules.titleIds(text))
+        assertEquals("esse é bom Frieren", ConversationRules.preview(text, mapOf(154587 to "Frieren"), "Obra", "Imagem"))
+        assertEquals("esse é bom Obra", ConversationRules.preview(text, emptyMap(), "Obra", "Imagem"))
+        assertEquals("Imagem", ConversationRules.preview("img100%(https://x.y/a.png)", emptyMap(), "Obra", "Imagem"))
+    }
 }

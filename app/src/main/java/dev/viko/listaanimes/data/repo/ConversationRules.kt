@@ -40,6 +40,18 @@ object ConversationRules {
         return (fresh + old.filter { m -> oldest[m.item.user?.id]?.let { m.item.id < it } == true }).sortedByDescending { it.item.id }
     }
 
+    private val TITLE_URL = Regex("""https?://(?:www\.)?anilist\.co/(?:anime|manga)/(\d+)\S*""")
+    private val IMAGE = Regex("""img\d*%?\([^)]*\)|!\[[^\]]*]\([^)]*\)""")
+
+    /** Obras citadas no texto. */
+    fun titleIds(text: String): List<Int> = TITLE_URL.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() }.distinct().toList()
+
+    /** Texto numa linha só, com o nome da obra no lugar do endereço ([title] enquanto o nome não chega). */
+    fun preview(text: String, names: Map<Int, String>, title: String, image: String): String = text
+        .replace(IMAGE) { image }
+        .replace(TITLE_URL) { m -> names[m.groupValues[1].toIntOrNull()] ?: title }
+        .replace(Regex("""\s+"""), " ").trim()
+
     /** Limites do AniList para uma mensagem. */
     fun canSend(text: String): Boolean = text.trim().length in MIN..MAX
 }

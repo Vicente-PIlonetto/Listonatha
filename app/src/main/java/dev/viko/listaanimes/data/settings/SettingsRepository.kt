@@ -246,6 +246,7 @@ class SettingsRepository(private val context: Context) {
         val eggsFound = stringSetPreferencesKey("eggs_found")
         val mascotPoke = booleanPreferencesKey("mascot_poke")
         val achievementsSeen = stringSetPreferencesKey("achievements_seen")
+        val platinumAccounts = stringSetPreferencesKey("platinum_accounts")
         val devTools = booleanPreferencesKey("dev_tools")
         val showAdult = booleanPreferencesKey("show_adult")
         // Texto ("1"/"0") porque as chaves por conta são guardadas como texto ao trocar de conta.
@@ -455,6 +456,10 @@ class SettingsRepository(private val context: Context) {
     /** Ícone da Orihime: segue a cor de destaque (limpa a cor fixa do ícone). */
     suspend fun setIconOrihime() = context.dataStore.edit { it[K.iconOrihime] = true; it[K.iconMimi] = false; it.remove(K.iconAccent); it[K.iconPoke] = false; it[K.iconCcl] = false }
     suspend fun setOrihimeFollow(v: Boolean) = context.dataStore.edit { it[K.orihimeFollow] = v }
+    /** Contas deste aparelho que já tiraram a platina; uma vez ganha, fica. */
+    val platinumAccounts: Flow<Set<String>> = context.dataStore.data.map { it[K.platinumAccounts].orEmpty() }
+    suspend fun addPlatinum(viewerId: Int) = context.dataStore.edit { it[K.platinumAccounts] = it[K.platinumAccounts].orEmpty() + viewerId.toString() }
+
     /** Níveis de conquista já avisados ("ANIME:3"); null = nunca registrado (primeira vez não avisa nada). */
     suspend fun achievementsSeen(): Map<dev.viko.listaanimes.domain.AchievementId, Int>? =
         context.dataStore.data.first()[K.achievementsSeen]?.mapNotNull { e ->

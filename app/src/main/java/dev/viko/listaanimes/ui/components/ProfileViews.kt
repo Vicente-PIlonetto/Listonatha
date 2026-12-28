@@ -1,5 +1,9 @@
 package dev.viko.listaanimes.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.luminance
 import dev.viko.listaanimes.i18n.t
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -142,17 +146,19 @@ private fun seloLook(selo: dev.viko.listaanimes.domain.Selo): Pair<androidx.comp
     dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> Icons.Outlined.AutoAwesome to t("Early supporter")
     dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> Icons.Outlined.EmojiEvents to t("#1 Apoiador")
     dev.viko.listaanimes.domain.Selo.APOIADOR_2 -> Icons.Outlined.Star to t("#2 Apoiador")
+    dev.viko.listaanimes.domain.Selo.PLATINA -> Icons.Outlined.EmojiEvents to t("Platina")
 }
 
 @Composable
 private fun SeloChip(selo: dev.viko.listaanimes.domain.Selo, showLabel: Boolean) {
     val p = AppTheme.palette
     val (icon, label) = seloLook(selo)
-    val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
-    val fg = if (selo.special) onAccent else p.accent
+    val color = seloColor(selo)
+    val filled = selo.special || selo == dev.viko.listaanimes.domain.Selo.PLATINA
+    val fg = if (filled) readableOn(color) else color
     Row(
         Modifier.clip(RoundedCornerShape(6.dp))
-            .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(0.75.dp, p.accent, RoundedCornerShape(6.dp)))
+            .then(if (filled) Modifier.background(color) else Modifier.border(0.75.dp, color, RoundedCornerShape(6.dp)))
             .padding(horizontal = if (showLabel) 6.dp else 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -197,34 +203,65 @@ fun SeloRow(selos: Set<dev.viko.listaanimes.domain.Selo>) {
             else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Add, t("Ver selos"), tint = p.accent, modifier = Modifier.size(13.dp))
         }
     }
-    if (grid) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { grid = false },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { grid = false }) { Text(t("Fechar")) } },
-        title = { Text(t("Selos")) },
-        text = {
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-                maxItemsInEachRow = 2,
-            ) {
-                shown.forEach { selo ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val (icon, label) = seloLook(selo)
-                        Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-                                .then(if (selo.special) Modifier.background(p.accent) else Modifier.border(1.dp, p.accent, RoundedCornerShape(8.dp))),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val onAccent = if (p.background.red + p.background.green < 0.6f) Color(0xFF111111) else Color.White
-                            androidx.compose.material3.Icon(icon, null, tint = if (selo.special) onAccent else p.accent, modifier = Modifier.size(24.dp))
-                        }
-                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    if (grid) SeloSheet(shown) { grid = false }
+}
+
+/** Os selos do perfil, um por linha: o desenho, o nome e por que a pessoa tem. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SeloSheet(selos: List<dev.viko.listaanimes.domain.Selo>, onDismiss: () -> Unit) {
+    val p = AppTheme.palette
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp), containerColor = p.surfaceSolid, contentColor = p.text, dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 20.dp)) {
+            Text(t("Selos"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+            selos.forEach { selo ->
+                val (icon, label) = seloLook(selo)
+                val color = seloColor(selo)
+                val filled = selo.special || selo == dev.viko.listaanimes.domain.Selo.PLATINA
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+                            .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, color, RoundedCornerShape(8.dp))),
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.material3.Icon(icon, null, tint = if (filled) readableOn(color) else color, modifier = Modifier.size(22.dp)) }
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(label, style = MaterialTheme.typography.titleSmall)
+                        Text(seloReason(selo), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                     }
                 }
             }
-        },
-        shape = RoundedCornerShape(8.dp),
-    )
+        }
+    }
+}
+
+val PLATINUM = Color(0xFFCFE6F2)
+
+private fun readableOn(c: Color): Color = if (c.luminance() > 0.35f) Color(0xFF111111) else Color.White
+
+@Composable
+private fun seloColor(selo: dev.viko.listaanimes.domain.Selo): Color = if (selo == dev.viko.listaanimes.domain.Selo.PLATINA) PLATINUM else AppTheme.palette.accent
+
+@Composable
+private fun seloReason(selo: dev.viko.listaanimes.domain.Selo): String = when (selo) {
+    dev.viko.listaanimes.domain.Selo.DEV -> t("Faz o Listonatha")
+    dev.viko.listaanimes.domain.Selo.TESTER -> t("Testa as versões antes de todo mundo")
+    dev.viko.listaanimes.domain.Selo.EARLY_ADOPTER -> t("Usa o Listonatha desde o começo")
+    dev.viko.listaanimes.domain.Selo.APOIADOR -> t("Apoiou o Listonatha")
+    dev.viko.listaanimes.domain.Selo.EARLY_SUPPORTER -> t("Um dos 10 primeiros apoiadores")
+    dev.viko.listaanimes.domain.Selo.APOIADOR_1 -> t("Apoiador número {0} do Listonatha", 1)
+    dev.viko.listaanimes.domain.Selo.APOIADOR_2 -> t("Apoiador número {0} do Listonatha", 2)
+    dev.viko.listaanimes.domain.Selo.PLATINA -> t("Todas as conquistas no nível máximo")
+}
+
+/** Junta a platina aos selos, no perfil da própria conta ([viewerId]). */
+@Composable
+fun withPlatinum(selos: Set<dev.viko.listaanimes.domain.Selo>, viewerId: Int?): Set<dev.viko.listaanimes.domain.Selo> {
+    val c = dev.viko.listaanimes.ui.nav.LocalContainer.current
+    val owners by c.settings.platinumAccounts.collectAsStateWithLifecycle(initialValue = emptySet())
+    return if (viewerId != null && viewerId.toString() in owners) selos + dev.viko.listaanimes.domain.Selo.PLATINA else selos
 }
 
 /** Bolinha de cor (sólida ou degradê) para escolher a cor do perfil. */

@@ -22,6 +22,7 @@ Everything from betas 2 to 4, plus the changes below.
 - Where to watch: one row per service; when it has more than one link, a menu asks which one (dubbed or subtitled).
 - Translate posts, replies, forum threads, reviews and profile descriptions. The option shows up only when the text is in another language, and it runs on the phone.
 - Private one-to-one conversations, using AniList messages, in their own Social tab.
+- Achievements grouped by subject, with every level on tap, and a platinum badge for reaching the top of all of them.
 - Curated lists: anime, manga and adult titles in separate tabs when adding, and a filter on the list page.
 - Send a title to someone; AniList links to anime and manga show as a card with the cover and name.
 - Crop a photo before posting it.
@@ -46,6 +47,7 @@ Everything from betas 2 to 4, plus the changes below.
 
 ### Fixed
 - Social and forum: the screen stayed empty while the first page loaded.
+- The followers achievement now shows its unlock notice.
 - Curated lists: dragging a title keeps going across several positions instead of letting go after each swap, and the list scrolls when you reach the edge.
 
 ## [1.6.0-beta4] - 2026-12-21

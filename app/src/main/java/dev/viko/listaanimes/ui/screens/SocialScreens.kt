@@ -614,7 +614,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
             val mine = pr.id == me
             val selos by c.selos.selos.collectAsStateWithLifecycle(initialValue = dev.viko.listaanimes.domain.Selos.EMPTY)
             dev.viko.listaanimes.ui.components.ProfileHeader(
-                selos = if (vm.secret) emptySet() else selos.of(pr.name),
+                selos = if (vm.secret) emptySet() else dev.viko.listaanimes.ui.components.withPlatinum(selos.of(pr.name), pr.id.takeIf { mine }),
                 name = pr.name,
                 avatar = if (mine) dev.viko.listaanimes.ui.components.resolveAvatar(ctx, myStyle, pr.avatar) else pr.avatar,
                 banner = if (mine) dev.viko.listaanimes.ui.components.resolveBanner(ctx, myStyle, pr.banner) else pr.banner,
@@ -629,8 +629,13 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                 },
                 trailing = {
                     if (mine) TextButton(onClick = { nav.customize() }) { Text(t("Personalizar"), color = p.accent) }
+                    else androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 40.dp) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!vm.secret && me != null) androidx.compose.material3.OutlinedIconButton(
+                        onClick = { nav.chat(UserRef(pr.id, pr.name, pr.avatar)) }, shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
+                    ) { Icon(Icons.Outlined.MailOutline, t("Enviar mensagem"), tint = p.accent) }
                     // Só ícone: o texto "Seguindo" não cabia ao lado do nome. O nome do botão fica para leitores de tela.
-                    else if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
+                    if (pr.isFollowing) androidx.compose.material3.OutlinedIconButton(
                         onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, p.divider),
                     ) { Icon(Icons.Filled.HowToReg, t("Seguindo"), tint = p.accent) }
@@ -638,6 +643,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                         onClick = vm::toggleFollow, shape = RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = p.accent, contentColor = p.background),
                     ) { Icon(Icons.Outlined.PersonAddAlt1, t("Seguir")) }
+                    } }
                 },
                 below = {
                     dev.viko.listaanimes.ui.components.FollowStats(
@@ -646,14 +652,6 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     )
                 },
             )
-            if (!mine && !vm.secret && me != null) OutlinedButton(
-                onClick = { nav.chat(UserRef(pr.id, pr.name, pr.avatar)) }, shape = dev.viko.listaanimes.ui.components.themeShape(6.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, p.divider), modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(40.dp),
-            ) {
-                Icon(Icons.Outlined.MailOutline, null, tint = p.accent, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(t("Enviar mensagem"), color = p.text)
-            }
             Spacer(Modifier.height(12.dp))
             val pt = dev.viko.listaanimes.i18n.I18n.locale
             Row(

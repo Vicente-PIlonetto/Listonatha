@@ -1,5 +1,7 @@
 package dev.viko.listaanimes.ui.screens
 
+import dev.viko.listaanimes.ui.components.LocalSettings
+import dev.viko.listaanimes.ui.nav.LocalContainer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,13 +133,19 @@ fun InboxContent(nav: Nav) {
     }
 }
 
-private val TITLE_URL = Regex("""https?://(?:www\.)?anilist\.co/(anime|manga)/\d+\S*""")
-
-/** Uma linha do texto; imagem e obra viram uma palavra em vez do endereço. */
+/** Uma linha do texto: a obra aparece pelo nome (que chega do AniList se não estiver no aparelho). */
 @Composable
 private fun previewText(text: String): String {
-    val image = t("Imagem"); val anime = t("Anime"); val manga = t("Mangá")
-    return remember(text, image) { text.replace(TITLE_URL) { if (it.groupValues[1] == "anime") "[$anime]" else "[$manga]" }.replace(Regex("""img\d*%?\([^)]*\)|!\[[^\]]*]\([^)]*\)"""), "[$image]").replace(Regex("""\s+"""), " ").trim() }
+    val c = LocalContainer.current
+    val s = LocalSettings.current
+    val image = t("Imagem"); val title = t("Obra")
+    val names by androidx.compose.runtime.produceState(emptyMap<Int, String>(), text, s.titleLanguage, s.showAdult) {
+        ConversationRules.titleIds(text).forEach { id ->
+            val m = try { c.media.card(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            if (m != null && (!m.isAdult || s.showAdult)) value = value + (id to m.title(s.titleLanguage))
+        }
+    }
+    return remember(text, names, image, title) { ConversationRules.preview(text, names, title, image) }
 }
 
 // ---------------- Uma conversa ----------------
