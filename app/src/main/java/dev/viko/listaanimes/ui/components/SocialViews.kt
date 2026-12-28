@@ -211,9 +211,9 @@ fun ActivityRow(
                 )
             } else {
                 val text = item.text.orEmpty()
-                if (expanded || text.length < 700) MarkdownView(text)
+                if (expanded || text.length < 700) PostText(text)
                 else {
-                    MarkdownView(text.take(600) + "…")
+                    PostText(text.take(600) + "…")
                     Text(t("ver tudo"), style = MaterialTheme.typography.labelMedium, color = p.accent, modifier = Modifier.padding(top = 4.dp))
                 }
             }

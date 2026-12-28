@@ -323,7 +323,7 @@ fun ThreadScreen(nav: Nav, id: Int) {
                                 Column(Modifier.weight(1f)) { UserLine(th.user, th.createdAt, { nav.profile(it.id) }) }
                             }
                             Spacer(Modifier.height(10.dp))
-                            MarkdownView(th.body.orEmpty())
+                            dev.viko.listaanimes.ui.components.PostText(th.body.orEmpty())
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(t("{0} respostas · {1} visualizações", th.replyCount, th.viewCount), style = Mono.style(12), color = p.textTertiary, modifier = Modifier.weight(1f))
                                 LikeButton(th.isLiked, th.likeCount, vm::likeThread)
@@ -371,7 +371,7 @@ private fun CommentView(n: CommentNode, mine: Boolean, onUser: (Int) -> Unit, on
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) { UserLine(n.user, n.createdAt, { onUser(it.id) }) }
             }
-            MarkdownView(n.text, Modifier.padding(top = 4.dp))
+            dev.viko.listaanimes.ui.components.PostText(n.text, Modifier.padding(top = 4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (mine) TextButton(onClick = onDelete) { Text(t("Apagar"), color = p.textTertiary, style = MaterialTheme.typography.labelMedium) }
                 TextButton(onClick = onReply) { Text(t("Responder"), color = p.textSecondary, style = MaterialTheme.typography.labelMedium) }

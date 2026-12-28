@@ -474,7 +474,7 @@ fun ReviewReaderScreen(nav: Nav, id: Int) {
             Spacer(Modifier.height(8.dp))
             Text(rv.summary, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(16.dp))
-            MarkdownView(rv.body)
+            dev.viko.listaanimes.ui.components.PostText(rv.body)
             Spacer(Modifier.height(32.dp))
         }
     }

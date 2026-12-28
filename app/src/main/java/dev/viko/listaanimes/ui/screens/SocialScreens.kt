@@ -381,7 +381,7 @@ private fun ChatBubble(
                 r.user?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = p.accent,
                 modifier = Modifier.clickable { r.user?.let(onUser) },
             )
-            MarkdownView(r.text)
+            dev.viko.listaanimes.ui.components.PostText(r.text)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
                 Text(
@@ -467,7 +467,7 @@ private fun ReplyRow(r: ReplyItem, mine: Boolean, onUser: (UserRef) -> Unit, onL
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             UserLine(r.user, r.createdAt, onUser)
-            MarkdownView(r.text, Modifier.padding(top = 2.dp))
+            dev.viko.listaanimes.ui.components.PostText(r.text, Modifier.padding(top = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (mine) TextButton(onClick = onDelete) { Text(t("Apagar"), color = p.textTertiary, style = MaterialTheme.typography.labelMedium) }
                 LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
@@ -684,7 +684,7 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                         if (pr.favCharacters.isNotEmpty()) { SectionHeader(t("Personagens favoritos"), pr.favCharacters.size, action2 = t("Ver todos"), onAction2 = { nav.favCharacters(pr.id) }); dev.viko.listaanimes.ui.components.FavCharacterRow(pr.favCharacters) { nav.character(it) } }
                         if (pr.favAnime.isEmpty() && pr.favManga.isEmpty() && pr.favCharacters.isEmpty()) EmptyState(t("Nenhum favorito."))
                     }
-                    5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else MarkdownView(pr.about, Modifier.padding(20.dp)) }
+                    5 -> item { if (pr.about.isBlank()) EmptyState(t("Sem descrição.")) else dev.viko.listaanimes.ui.components.PostText(pr.about, Modifier.padding(20.dp)) }
                     6 -> item {
                         if (vm.secret) EmptyState(t("Nada por aqui. Só pirulito."))
                         else {

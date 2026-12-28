@@ -165,7 +165,7 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
     )
     intro?.let { i ->
         val st = dev.viko.listaanimes.ui.components.LocalSettings.current
-        Dialog(onDismissRequest = { intro = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Dialog(onDismissRequest = { intro = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Box(Modifier.fillMaxSize().background(p.background)) {
                 IntroOverlay(
                     supporter = i == DebugIntro.FULL, onDone = { intro = null }, sound = st.introSound,
@@ -174,7 +174,7 @@ fun DebugSection(nav: dev.viko.listaanimes.ui.nav.Nav) {
             }
         }
     }
-    if (onboarding) Dialog(onDismissRequest = { onboarding = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (onboarding) Dialog(onDismissRequest = { onboarding = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         OnboardingScreen(preview = true) { onboarding = false }
     }
 }

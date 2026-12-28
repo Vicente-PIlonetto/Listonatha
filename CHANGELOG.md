@@ -20,6 +20,7 @@ Everything from betas 2 to 4, plus the changes below.
 - Minimalist mode in Appearance: no banners, cards, glow, mascots or cover colors.
 - Curated lists: add titles without leaving the list, from your own list or an AniList search.
 - Where to watch: one row per service; when it has more than one link, a menu asks which one (dubbed or subtitled).
+- Translate posts, replies, forum threads, reviews and profile descriptions. The option shows up only when the text is in another language, and it runs on the phone.
 - Mark a title as private from the long-press menu.
 - Stats: the adult tab shows up on every profile when 18+ content is on, not only with the Home tab enabled.
 - Colorful style in Appearance: every part of the screen gets its own color.
