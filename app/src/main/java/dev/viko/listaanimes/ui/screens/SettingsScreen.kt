@@ -344,21 +344,21 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                     }
                 }
                 SettingsCategory.LISTS -> {
-                    Group(t("Exibição")) {
-                        SwitchRow(t("Mostrar listas em grade"), s.gridLayout) { v -> scope.launch { c.settings.setGridLayout(v) } }
-                        SwitchRow(t("Dar nota direto na grade"), s.gridScore) { v -> scope.launch { c.settings.setGridScore(v) } }
-                        SwitchRow(t("Pedir nota ao marcar como completo"), s.askScoreOnComplete) { v -> scope.launch { c.settings.setAskScoreOnComplete(v) } }
+                    ListPreview(s) { v -> scope.launch { c.settings.setGridLayout(v) } }
+                    SwitchRow(t("Dar nota direto na grade"), s.gridScore) { v -> scope.launch { c.settings.setGridScore(v) } }
+                    SwitchRow(t("Pedir nota ao marcar como completo"), s.askScoreOnComplete) { v -> scope.launch { c.settings.setAskScoreOnComplete(v) } }
+                    Group(t("Idioma dos títulos")) {
+                        TitleLanguagePicker(s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
                     }
                     Group(t("Ordem das categorias")) {
                         StatusOrderEditor(
                             s.statusOrder, s.homeHidden,
                             onOrder = { v -> scope.launch { c.settings.setStatusOrder(v) } },
                             onHidden = { v -> scope.launch { c.settings.setHomeHidden(v) } },
-                            onReset = { scope.launch { c.settings.resetStatusOrder() } },
                         )
-                    }
-                    Group(t("Idioma dos títulos")) {
-                        Options(TitleLanguage.entries.map { it to it.label }, s.titleLanguage) { scope.launch { c.settings.setTitleLanguage(it, fromAccount = false) } }
+                        if (s.statusOrder != dev.viko.listaanimes.data.settings.DEFAULT_STATUS_ORDER || s.homeHidden != dev.viko.listaanimes.data.settings.DEFAULT_HOME_HIDDEN) {
+                            LinkRow(t("Voltar ao padrão")) { scope.launch { c.settings.resetStatusOrder() } }
+                        }
                     }
                 }
                 SettingsCategory.LANGUAGE -> {
@@ -906,55 +906,6 @@ private fun MimiTile(start: androidx.compose.ui.graphics.Color, end: androidx.co
         ) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(dev.viko.listaanimes.R.drawable.mimi_icon_head), null, Modifier.size(36.dp))
     }
 }
-
-/**
- * Ordem das categorias (status): vale para o Início e para a lista completa.
- * As setas mudam a posição; o switch diz se a categoria vira aba no Início (pelo menos uma fica).
- */
-@Composable
-private fun StatusOrderEditor(
-    order: List<dev.viko.listaanimes.domain.ListStatus>,
-    hidden: Set<dev.viko.listaanimes.domain.ListStatus>,
-    onOrder: (List<dev.viko.listaanimes.domain.ListStatus>) -> Unit,
-    onHidden: (Set<dev.viko.listaanimes.domain.ListStatus>) -> Unit,
-    onReset: () -> Unit,
-) {
-    val p = AppTheme.palette
-    val shownOnHome = order.count { it !in hidden }
-    Text(
-        t("Vale para o Início e a lista completa. O switch mostra a categoria como aba no Início."),
-        style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-    )
-    order.forEachIndexed { index, st ->
-        val onHome = st !in hidden
-        val col = dev.viko.listaanimes.ui.theme.statusColor(st)
-        val anime = st.label(dev.viko.listaanimes.domain.MediaKind.ANIME)
-        val manga = st.label(dev.viko.listaanimes.domain.MediaKind.MANGA)
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", style = dev.viko.listaanimes.ui.theme.Mono.style(12), color = p.textTertiary, modifier = Modifier.width(18.dp))
-            dev.viko.listaanimes.ui.components.StatusIcon(st, dev.viko.listaanimes.domain.MediaKind.ANIME, col, 20.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(if (anime == manga) anime else "$anime / $manga", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            androidx.compose.material3.IconButton(
-                onClick = { onOrder(order.toMutableList().apply { add(index - 1, removeAt(index)) }) }, enabled = index > 0,
-            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, t("Subir"), tint = if (index > 0) p.text else p.divider) }
-            androidx.compose.material3.IconButton(
-                onClick = { onOrder(order.toMutableList().apply { add(index + 1, removeAt(index)) }) }, enabled = index < order.lastIndex,
-            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, t("Descer"), tint = if (index < order.lastIndex) p.text else p.divider) }
-            Switch(
-                checked = onHome,
-                onCheckedChange = { v -> onHidden(if (v) hidden - st else hidden + st) },
-                enabled = !onHome || shownOnHome > 1,
-                colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.background, uncheckedBorderColor = p.divider, uncheckedTrackColor = p.background, uncheckedThumbColor = p.textTertiary),
-            )
-        }
-    }
-    if (order != dev.viko.listaanimes.data.settings.DEFAULT_STATUS_ORDER || hidden != dev.viko.listaanimes.data.settings.DEFAULT_HOME_HIDDEN) {
-        LinkRow(t("Voltar ao padrão"), onClick = onReset)
-    }
-}
-
 
 /**
  * Seletor de "Meus serviços de streaming": grade com o ícone de cada app (o instalado no celular; sem app,

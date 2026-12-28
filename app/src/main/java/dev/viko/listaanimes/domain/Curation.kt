@@ -108,6 +108,9 @@ object CurationRules {
             ?: from
     }
 
+    /** Linhas todas da mesma altura: a posição mais perto de [top]. */
+    fun slot(top: Float, row: Float, count: Int): Int = Math.round(top / row).coerceIn(0, count - 1)
+
     fun setNote(l: CuratedList, mediaId: Int, note: String): CuratedList =
         l.copy(items = l.items.map { if (it.mediaId == mediaId) it.copy(note = note.trim().take(NOTE_MAX)) else it })
 

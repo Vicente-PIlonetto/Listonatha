@@ -21,6 +21,7 @@ Everything from betas 2 to 4, plus the changes below.
 - Curated lists: add titles without leaving the list, from your own list or an AniList search.
 - Where to watch: one row per service; when it has more than one link, a menu asks which one (dubbed or subtitled).
 - Translate posts, replies, forum threads, reviews and profile descriptions. The option shows up only when the text is in another language, and it runs on the phone.
+- Crop a photo before posting it.
 - Mark a title as private from the long-press menu.
 - Stats: the adult tab shows up on every profile when 18+ content is on, not only with the Home tab enabled.
 - Colorful style in Appearance: every part of the screen gets its own color.
@@ -35,10 +36,13 @@ Everything from betas 2 to 4, plus the changes below.
 - Light theme: accent, status and cover colors are more vivid.
 - New look for the status tabs on the home screen and for the language screen, which now shows each language in its own name.
 - The number of anime and manga on a profile opens that person's list.
+- Lists settings: a live preview with your own titles, drag to reorder the categories, and an example of each title language.
+- Every intro waits for the app to be ready before it starts moving.
 - Accent colors and icons are ordered by hue.
 - Stats, tabs and the title page have a plainer look, with fewer cards and rounded shapes.
 
 ### Fixed
+- Social and forum: the screen stayed empty while the first page loaded.
 - Curated lists: dragging a title keeps going across several positions instead of letting go after each swap, and the list scrolls when you reach the edge.
 
 ## [1.6.0-beta4] - 2026-12-21

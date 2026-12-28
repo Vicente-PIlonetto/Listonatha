@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -65,7 +67,9 @@ import java.io.File
  * [aspect] = largura / altura da moldura; [outWidth] = largura do arquivo salvo em [target].
  */
 @Composable
-fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, onDone: (Boolean) -> Unit) {
+fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, shapes: Boolean = false, onDone: (Boolean) -> Unit) {
+    // Com [shapes], a pessoa escolhe a proporção; 0 é a da própria foto, e o arquivo não é ampliado além do original.
+    var picked by remember { mutableFloatStateOf(0f) }
     val ctx = LocalContext.current
     val p = AppTheme.palette
     val scope = rememberCoroutineScope()
@@ -84,6 +88,16 @@ fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, onDone
                 style = MaterialTheme.typography.titleMedium, color = Color.White,
                 modifier = Modifier.padding(20.dp),
             )
+            if (shapes) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(t("Inteira") to 0f, "1:1" to 1f, "4:5" to 0.8f, "16:9" to 16 / 9f).forEach { (label, r) ->
+                    val on = picked == r
+                    Text(
+                        label, style = MaterialTheme.typography.labelLarge, color = if (on) Color.Black else Color.White,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) Color.White else Color.White.copy(alpha = 0.14f))
+                            .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { picked = r }.padding(horizontal = 14.dp, vertical = 9.dp),
+                    )
+                }
+            }
             val bmp = bitmap
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (bmp == null) { CatLoader(size = 56.dp); return@BoxWithConstraints }
@@ -92,15 +106,16 @@ fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, onDone
                 val viewH = with(density) { maxHeight.toPx() }
                 // Moldura: a maior que cabe com 24 dp de folga, na proporção pedida.
                 val margin = with(density) { 24.dp.toPx() }
-                val frame = CropMath.frame(viewW, viewH, aspect, margin)
+                val ratio = if (!shapes) aspect else if (picked == 0f) bmp.width / bmp.height.toFloat() else picked
+                val frame = CropMath.frame(viewW, viewH, ratio, margin)
                 val minScale = CropMath.minScale(bmp.width.toFloat(), bmp.height.toFloat(), frame.w, frame.h)
-                var scale by remember(bmp) { mutableFloatStateOf(minScale) }
-                var offX by remember(bmp) { mutableFloatStateOf(0f) }
-                var offY by remember(bmp) { mutableFloatStateOf(0f) }
+                var scale by remember(bmp, ratio) { mutableFloatStateOf(minScale) }
+                var offX by remember(bmp, ratio) { mutableFloatStateOf(0f) }
+                var offY by remember(bmp, ratio) { mutableFloatStateOf(0f) }
                 val image = remember(bmp) { bmp.asImageBitmap() }
 
                 Canvas(
-                    Modifier.fillMaxSize().pointerInput(bmp) {
+                    Modifier.fillMaxSize().pointerInput(bmp, ratio) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             scale = (scale * zoom).coerceIn(minScale, minScale * 6f)
                             val c = CropMath.clampOffset(offX + pan.x, offY + pan.y, bmp.width * scale, bmp.height * scale, frame.w, frame.h)
@@ -129,10 +144,11 @@ fun ImageCropDialog(uri: Uri, aspect: Float, outWidth: Int, target: File, onDone
                                 val ok = withContext(Dispatchers.IO) {
                                     runCatching {
                                         val src = CropMath.sourceRect(bmp.width, bmp.height, scale, offX, offY, frame.w, frame.h)
-                                        val outH = (outWidth / aspect).toInt()
+                                        val outW = if (shapes) minOf(outWidth, src.width) else outWidth
+                                        val outH = (outW / ratio).toInt().coerceAtLeast(1)
                                         val cut = Bitmap.createBitmap(bmp, src.left, src.top, src.width, src.height)
-                                        val out = Bitmap.createScaledBitmap(cut, outWidth, outH, true)
-                                        target.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                                        val out = Bitmap.createScaledBitmap(cut, outW, outH, true)
+                                        target.outputStream().use { out.compress(if (shapes && out.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 90, it) }
                                     }.isSuccess
                                 }
                                 onDone(ok)

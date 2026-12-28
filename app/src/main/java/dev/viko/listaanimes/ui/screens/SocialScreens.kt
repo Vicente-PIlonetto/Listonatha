@@ -304,7 +304,8 @@ fun ActivityScreen(nav: Nav, id: Int) {
                 item?.let { a ->
                     ActivityRow(a, expanded = true, onUser = { nav.profile(it.id) }, onMedia = { m, k -> nav.detail(m.id, k) }, onOpen = {}, onLike = vm::likeActivity)
                     ThinDivider()
-                }
+                    if (replies.isEmpty()) EmptyState(t("Nenhuma resposta ainda."))
+                } ?: run { if (error == null) dev.viko.listaanimes.ui.components.SkeletonActivities(1) }
             }
             items(entries, key = { e ->
                 when (e) {
