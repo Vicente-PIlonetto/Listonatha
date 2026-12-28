@@ -153,6 +153,27 @@ class SocialRepository(private val api: AniListApi) {
 
     suspend fun deleteReply(id: Int) { api.run(api.apollo.mutation(DeleteActivityReplyMutation(id))) }
 
+    // ---------- Conversas ----------
+
+    suspend fun inbox(me: Int): List<Conversation> {
+        val d = api.run(api.apollo.query(dev.viko.listaanimes.graphql.InboxQuery(me)))
+        val all = d.received?.activities.orEmpty().map { it?.activityFields } + d.sent?.activities.orEmpty().map { it?.activityFields }
+        return ConversationRules.inbox(all.mapNotNull { it?.toItem() }, me)
+    }
+
+    suspend fun conversation(me: Int, other: Int, page: Int): Paged<ChatMessage> {
+        val p = api.run(api.apollo.query(dev.viko.listaanimes.graphql.ConversationQuery(page, Optional.present(listOf(me, other))))).Page
+        return Paged(p?.activities.orEmpty().mapNotNull { a ->
+            val item = a?.activityFields?.toItem() ?: return@mapNotNull null
+            // A busca também traz recados que alguém deixou para si mesmo.
+            if (item.user?.id == item.recipient?.id) return@mapNotNull null
+            ChatMessage(item, a.onMessageActivity?.replies.orEmpty().mapNotNull { it?.replyFields?.toItem() })
+        }, p?.pageInfo?.hasNextPage == true)
+    }
+
+    /** Sempre privada: só quem recebe vê. */
+    suspend fun sendMessage(to: Int, text: String) { api.run(api.apollo.mutation(dev.viko.listaanimes.graphql.SendMessageMutation(to, text.trim()))) }
+
     // ---------- Usuários ----------
 
     suspend fun profile(id: Int?, name: String? = null): UserProfileData {

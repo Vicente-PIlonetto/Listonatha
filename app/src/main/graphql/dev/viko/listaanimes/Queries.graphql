@@ -284,3 +284,8 @@ query FranchiseLayer($ids: [Int]) {
     }
   }
 }
+
+# Obras citadas em postagens e conversas, várias de uma vez.
+query MediaCards($ids: [Int]) {
+  Page(perPage: 50) { media(id_in: $ids) { ...MediaCore } }
+}

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -245,10 +246,16 @@ fun ReplyBar(
     mentionPeople: List<UserRef> = emptyList(),
     inThread: Set<Int> = emptySet(),
     me: Int? = null,
+    /** Texto que falhou ao enviar: volta para o campo, se nada novo foi escrito. */
+    restore: String? = null,
+    /** Obra escolhida, mostrada em cima do campo; com ela dá para enviar sem texto. */
+    attachment: (@Composable () -> Unit)? = null,
+    onTitle: (() -> Unit)? = null,
     onSend: (String) -> Unit,
 ) {
     val p = AppTheme.palette
     var value by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
+    LaunchedEffect(restore) { if (restore != null && value.text.isBlank()) value = androidx.compose.ui.text.input.TextFieldValue(restore, androidx.compose.ui.text.TextRange(restore.length)) }
     val query = dev.viko.listaanimes.data.repo.ChatRules.mentionQuery(value.text, value.selection.start)
     val suggestions = if (query == null || mentionPeople.isEmpty()) emptyList()
         else dev.viko.listaanimes.data.repo.ChatRules.suggest(query, mentionPeople, inThread, me)
@@ -273,20 +280,22 @@ fun ReplyBar(
             Text(t("Respondendo a {0}", replyingTo), style = MaterialTheme.typography.labelMedium, color = p.textSecondary, modifier = Modifier.weight(1f))
             IconButton(onClick = onCancelReply, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.Close, t("Cancelar"), modifier = Modifier.size(16.dp)) }
         }
+        attachment?.invoke()
         Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             var uploading by remember { mutableStateOf(false) }
             ImageInsertButton(enabled = !sending, onBusy = { uploading = it }) { url ->
                 val e = dev.viko.listaanimes.domain.ComposeRules.image(value.text, value.selection.max, url)
                 value = androidx.compose.ui.text.input.TextFieldValue(e.text, androidx.compose.ui.text.TextRange(e.start))
             }
+            if (onTitle != null) IconButton(onClick = onTitle, enabled = !sending) { Icon(Icons.Outlined.VideoLibrary, t("Enviar anime ou mangá"), tint = p.textSecondary) }
             OutlinedTextField(
                 value = value, onValueChange = { value = it }, placeholder = { Text(placeholder) },
                 maxLines = 5, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp),
             )
             IconButton(
-                enabled = value.text.isNotBlank() && !sending && !uploading,
+                enabled = (value.text.isNotBlank() || attachment != null) && !sending && !uploading,
                 onClick = { onSend(value.text.trim()); value = androidx.compose.ui.text.input.TextFieldValue("") },
-            ) { Icon(Icons.AutoMirrored.Filled.Send, t("Enviar"), tint = if (value.text.isNotBlank()) p.accent else p.textTertiary) }
+            ) { Icon(Icons.AutoMirrored.Filled.Send, t("Enviar"), tint = if (value.text.isNotBlank() || attachment != null) p.accent else p.textTertiary) }
         }
     }
 }

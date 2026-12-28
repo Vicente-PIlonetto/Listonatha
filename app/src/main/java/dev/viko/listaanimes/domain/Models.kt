@@ -116,6 +116,9 @@ data class Media(
         TitleLanguage.NATIVE -> titleNative ?: titleRomaji ?: titleEnglish
     } ?: "#$id"
 
+    /** Página da obra no AniList. */
+    val url: String get() = "https://anilist.co/${if (kind == MediaKind.ANIME) "anime" else "manga"}/$id"
+
     /** Total de episódios (anime) ou capítulos (mangá), se conhecido. */
     val total: Int? get() = if (kind == MediaKind.ANIME) episodes else chapters
 

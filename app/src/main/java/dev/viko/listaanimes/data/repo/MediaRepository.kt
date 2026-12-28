@@ -100,6 +100,26 @@ class MediaRepository(
         db.cache().observe(key).map { b -> b?.let { runCatching { json.decodeFromString(ser, it.json) }.getOrNull() } }
             .flowOn(kotlinx.coroutines.Dispatchers.Default)
 
+    private val cards = java.util.concurrent.ConcurrentHashMap<Int, Media>()
+    private val wanted = mutableSetOf<Int>()
+    private val cardLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Obra citada numa postagem. O que não está no aparelho é pedido junto: uma tela com dez cartões faz um pedido só. */
+    suspend fun card(id: Int): Media? {
+        cards[id]?.let { return it }
+        db.media().get(id)?.let { cards[id] = it; return it }
+        synchronized(wanted) { wanted += id }
+        kotlinx.coroutines.delay(60)
+        cardLock.lock()
+        try {
+            cards[id]?.let { return it }
+            val ids = synchronized(wanted) { (listOf(id) + wanted).distinct().take(50).also { wanted -= it.toSet() } }
+            api.run(api.apollo.query(dev.viko.listaanimes.graphql.MediaCardsQuery(com.apollographql.apollo.api.Optional.present(ids)))).Page?.media.orEmpty()
+                .mapNotNull { it?.mediaCore?.toMedia() }.forEach { cards[it.id] = it }
+        } finally { cardLock.unlock() }
+        return cards[id]
+    }
+
     fun observeMedia(id: Int): Flow<Media?> = db.media().observe(id)
 
     /** Filtros de conteúdo das configurações: 18+ e gêneros/tags bloqueados. */

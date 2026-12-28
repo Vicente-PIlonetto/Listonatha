@@ -1336,5 +1336,18 @@
  "Nenhuma resposta ainda.": "还没有回复。",
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "拖动可调整顺序。眼睛图标可显示或隐藏主页标签。",
  "Mostrar no Início": "在主页显示",
- "Esconder do Início": "在主页隐藏"
+ "Esconder do Início": "在主页隐藏",
+ "Mensagens": "消息",
+ "Mensagem": "消息",
+ "Enviar mensagem": "发消息",
+ "Mensagens anteriores": "更早的消息",
+ "Nenhuma conversa ainda. Toque em alguém para começar.": "还没有对话。点按某人即可开始。",
+ "Só você e {0} veem as mensagens enviadas por aqui.": "从这里发送的消息只有你和 {0} 能看到。",
+ "Você: {0}": "你：{0}",
+ "pública": "公开",
+ "O AniList pede de {0} a {1} caracteres.": "AniList 要求 {0} 到 {1} 个字符。",
+ "Ver perfil": "查看个人资料",
+ "Enviar para": "发送给",
+ "Compartilhar por outro app": "通过其他应用分享",
+ "Enviar anime ou mangá": "发送动画或漫画"
 }

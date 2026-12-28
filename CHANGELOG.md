@@ -21,6 +21,8 @@ Everything from betas 2 to 4, plus the changes below.
 - Curated lists: add titles without leaving the list, from your own list or an AniList search.
 - Where to watch: one row per service; when it has more than one link, a menu asks which one (dubbed or subtitled).
 - Translate posts, replies, forum threads, reviews and profile descriptions. The option shows up only when the text is in another language, and it runs on the phone.
+- Private one-to-one conversations, using AniList messages.
+- Send a title to someone; AniList links to anime and manga show as a card with the cover and name.
 - Crop a photo before posting it.
 - Mark a title as private from the long-press menu.
 - Stats: the adult tab shows up on every profile when 18+ content is on, not only with the Home tab enabled.

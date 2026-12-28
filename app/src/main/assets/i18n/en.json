@@ -1336,5 +1336,18 @@
  "Nenhuma resposta ainda.": "No replies yet.",
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Drag to change the order. The eye shows or hides the tab on Home.",
  "Mostrar no Início": "Show on Home",
- "Esconder do Início": "Hide from Home"
+ "Esconder do Início": "Hide from Home",
+ "Mensagens": "Messages",
+ "Mensagem": "Message",
+ "Enviar mensagem": "Send message",
+ "Mensagens anteriores": "Earlier messages",
+ "Nenhuma conversa ainda. Toque em alguém para começar.": "No conversations yet. Tap someone to start.",
+ "Só você e {0} veem as mensagens enviadas por aqui.": "Only you and {0} see messages sent from here.",
+ "Você: {0}": "You: {0}",
+ "pública": "public",
+ "O AniList pede de {0} a {1} caracteres.": "AniList requires {0} to {1} characters.",
+ "Ver perfil": "View profile",
+ "Enviar para": "Send to",
+ "Compartilhar por outro app": "Share with another app",
+ "Enviar anime ou mangá": "Send anime or manga"
 }

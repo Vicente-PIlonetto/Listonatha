@@ -1,0 +1,51 @@
+package dev.viko.listaanimes.data.repo
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ConversationRulesTest {
+    private val me = UserRef(1, "Eu", null)
+    private val ana = UserRef(2, "Ana", null)
+    private val leo = UserRef(3, "Leo", null)
+    private fun msg(id: Int, from: UserRef, to: UserRef, at: Long, private: Boolean = true) =
+        ActivityItem(id, ActivityKind.MESSAGE, from, recipient = to, text = "m$id", createdAt = at, replyCount = 0, likeCount = 0, isLiked = false, isPrivate = private)
+    private fun reply(id: Int, from: UserRef, at: Long) = ReplyItem(id, from, "r$id", at, 0, false)
+
+    @Test fun onePersonPerRowNewestFirst() {
+        val list = ConversationRules.inbox(listOf(msg(1, ana, me, 10), msg(2, me, ana, 30), msg(3, leo, me, 20)), me.id)
+        assertEquals(listOf("Ana", "Leo"), list.map { it.person.name })
+        assertEquals("m2", list[0].text)
+        assertTrue(list[0].mine)
+        assertFalse(list[1].mine)
+    }
+
+    @Test fun messagesToMyselfAreNotAConversation() {
+        assertEquals(emptyList<Conversation>(), ConversationRules.inbox(listOf(msg(1, me, me, 10)), me.id))
+    }
+
+    /** Quem responde pelo site escreve embaixo da mensagem: entra na conversa, na hora certa. */
+    @Test fun repliesJoinTheConversationInOrder() {
+        val lines = ConversationRules.lines(
+            listOf(ChatMessage(msg(5, me, ana, 50), emptyList()), ChatMessage(msg(1, ana, me, 10, private = false), listOf(reply(1, me, 20), reply(9, leo, 30)))), me.id, ana.id,
+        )
+        assertEquals(listOf("m1", "r1", "m5"), lines.map { it.text })
+        assertEquals(listOf(true, false, true), lines.map { it.ofMessage })
+        assertEquals(listOf(true, true, false), lines.map { it.isPublic })
+    }
+
+    /** A página nova manda no trecho dela (o que foi apagado some); as mais velhas já abertas ficam. */
+    @Test fun refreshingKeepsOlderPages() {
+        val old = listOf(9, 8, 7, 3, 2).map { ChatMessage(msg(it, me, ana, it.toLong()), emptyList()) }
+        val fresh = listOf(10, 9, 7).map { ChatMessage(msg(it, me, ana, it.toLong()), emptyList()) }
+        assertEquals(listOf(10, 9, 7, 3, 2), ConversationRules.merge(old, fresh).map { it.item.id })
+        assertEquals(emptyList<ChatMessage>(), ConversationRules.merge(old, emptyList()))
+    }
+
+    @Test fun aniListNeedsTwoCharacters() {
+        assertFalse(ConversationRules.canSend(" k "))
+        assertTrue(ConversationRules.canSend("oi"))
+        assertFalse(ConversationRules.canSend("a".repeat(10_001)))
+    }
+}

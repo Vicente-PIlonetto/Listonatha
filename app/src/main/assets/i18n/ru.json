@@ -1336,5 +1336,18 @@
  "Nenhuma resposta ainda.": "Ответов пока нет.",
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Перетащите, чтобы изменить порядок. Глаз показывает или скрывает вкладку на главной.",
  "Mostrar no Início": "Показать на главной",
- "Esconder do Início": "Скрыть с главной"
+ "Esconder do Início": "Скрыть с главной",
+ "Mensagens": "Сообщения",
+ "Mensagem": "Сообщение",
+ "Enviar mensagem": "Написать сообщение",
+ "Mensagens anteriores": "Предыдущие сообщения",
+ "Nenhuma conversa ainda. Toque em alguém para começar.": "Пока нет переписок. Нажмите на кого-нибудь, чтобы начать.",
+ "Só você e {0} veem as mensagens enviadas por aqui.": "Сообщения, отправленные отсюда, видите только вы и {0}.",
+ "Você: {0}": "Вы: {0}",
+ "pública": "публично",
+ "O AniList pede de {0} a {1} caracteres.": "AniList требует от {0} до {1} символов.",
+ "Ver perfil": "Открыть профиль",
+ "Enviar para": "Отправить",
+ "Compartilhar por outro app": "Поделиться через другое приложение",
+ "Enviar anime ou mangá": "Отправить аниме или мангу"
 }

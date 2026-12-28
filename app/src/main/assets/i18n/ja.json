@@ -1336,5 +1336,18 @@
  "Nenhuma resposta ainda.": "まだ返信はありません。",
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "ドラッグで並べ替え。目のアイコンでホームのタブを表示・非表示にします。",
  "Mostrar no Início": "ホームに表示",
- "Esconder do Início": "ホームで非表示"
+ "Esconder do Início": "ホームで非表示",
+ "Mensagens": "メッセージ",
+ "Mensagem": "メッセージ",
+ "Enviar mensagem": "メッセージを送る",
+ "Mensagens anteriores": "以前のメッセージ",
+ "Nenhuma conversa ainda. Toque em alguém para começar.": "まだ会話はありません。相手をタップして始めましょう。",
+ "Só você e {0} veem as mensagens enviadas por aqui.": "ここから送ったメッセージは、あなたと{0}だけに表示されます。",
+ "Você: {0}": "あなた: {0}",
+ "pública": "公開",
+ "O AniList pede de {0} a {1} caracteres.": "AniListでは{0}〜{1}文字が必要です。",
+ "Ver perfil": "プロフィールを見る",
+ "Enviar para": "送信先",
+ "Compartilhar por outro app": "他のアプリで共有",
+ "Enviar anime ou mangá": "アニメ・マンガを送る"
 }

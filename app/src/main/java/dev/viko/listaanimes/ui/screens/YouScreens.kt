@@ -417,6 +417,7 @@ fun NotificationsScreen(nav: Nav) {
                     NotificationRow(item) {
                         when {
                             n.media != null -> nav.detail(n.media.id)
+                            n.type == "ACTIVITY_MESSAGE" && n.user != null -> nav.chat(n.user)
                             n.activityId != null -> nav.activity(n.activityId)
                             n.threadId != null -> nav.thread(n.threadId)
                             n.user != null -> nav.profile(n.user.id)

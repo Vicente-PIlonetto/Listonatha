@@ -1336,5 +1336,18 @@
  "Nenhuma resposta ainda.": "Noch keine Antworten.",
  "Arraste para mudar a ordem. O olho mostra ou esconde a aba no Início.": "Ziehen, um die Reihenfolge zu ändern. Das Auge zeigt oder versteckt den Tab auf der Startseite.",
  "Mostrar no Início": "Auf der Startseite zeigen",
- "Esconder do Início": "Auf der Startseite verstecken"
+ "Esconder do Início": "Auf der Startseite verstecken",
+ "Mensagens": "Nachrichten",
+ "Mensagem": "Nachricht",
+ "Enviar mensagem": "Nachricht senden",
+ "Mensagens anteriores": "Frühere Nachrichten",
+ "Nenhuma conversa ainda. Toque em alguém para começar.": "Noch keine Unterhaltungen. Tippe auf jemanden, um zu beginnen.",
+ "Só você e {0} veem as mensagens enviadas por aqui.": "Nur du und {0} sehen die hier gesendeten Nachrichten.",
+ "Você: {0}": "Du: {0}",
+ "pública": "öffentlich",
+ "O AniList pede de {0} a {1} caracteres.": "AniList verlangt {0} bis {1} Zeichen.",
+ "Ver perfil": "Profil ansehen",
+ "Enviar para": "Senden an",
+ "Compartilhar por outro app": "Über eine andere App teilen",
+ "Enviar anime ou mangá": "Anime oder Manga senden"
 }

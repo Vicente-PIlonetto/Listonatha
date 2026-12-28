@@ -168,6 +168,9 @@ class Nav(private val c: NavHostController) {
     fun achievements() = c.navigate("achievements")
     fun profileByName(name: String) = c.navigate("profile?name=${Uri.encode(name)}")
     fun activity(id: Int) = c.navigate("activity/$id")
+    fun inbox() = c.navigate("inbox")
+    /** [title]: endereço de uma obra, já escolhida para enviar. */
+    fun chat(user: dev.viko.listaanimes.data.repo.UserRef, title: String = "") = c.navigate("chat/${user.id}?name=${Uri.encode(user.name)}&title=${Uri.encode(title)}")
     fun follows(userId: Int, followers: Boolean) = c.navigate("follows/$userId/$followers")
     fun userSearch() = c.navigate("users")
     fun stats(userId: Int) = c.navigate("stats/$userId")
@@ -642,6 +645,10 @@ private fun NavGraphBuilder.graph(nav: Nav) {
         val id = it.arguments!!.getInt("id").takeIf { v -> v > 0 }
         val name = it.arguments!!.getString("name")?.takeIf { v -> v.isNotBlank() }
         ProfileScreen(nav, id, name)
+    }
+    screen("inbox") { dev.viko.listaanimes.ui.screens.InboxScreen(nav) }
+    screen("chat/{id}?name={name}&title={title}", listOf(navArgument("title") { type = NavType.StringType; defaultValue = "" }, navArgument("id") { type = NavType.IntType }, navArgument("name") { type = NavType.StringType; defaultValue = "" })) {
+        dev.viko.listaanimes.ui.screens.ChatScreen(nav, it.arguments!!.getInt("id"), it.arguments!!.getString("name").orEmpty(), it.arguments!!.getString("title").orEmpty().ifBlank { null })
     }
     screen("activity/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ActivityScreen(nav, it.arguments!!.getInt("id")) }
     screen("follows/{userId}/{followers}", listOf(

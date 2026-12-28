@@ -94,6 +94,7 @@ import dev.viko.listaanimes.domain.MediaKind
 import dev.viko.listaanimes.ui.components.ActivityRow
 import dev.viko.listaanimes.ui.components.Avatar
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MailOutline
 import dev.viko.listaanimes.ui.components.enterAnimation
 import dev.viko.listaanimes.ui.components.pressable
 import dev.viko.listaanimes.ui.components.EmptyState
@@ -183,6 +184,7 @@ fun SocialScreen(nav: Nav) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(t("Social")) {
+                IconButton(onClick = nav::inbox) { Icon(Icons.Outlined.MailOutline, t("Mensagens")) }
                 IconButton(onClick = nav::userSearch) { Icon(Icons.Outlined.PersonSearch, t("Buscar pessoas")) }
             }
             dev.viko.listaanimes.ui.components.PagerSegmented(pager, listOf(t("Seguindo"), t("Global"), t("Fórum")), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -329,7 +331,7 @@ fun ActivityScreen(nav: Nav, id: Int) {
 }
 
 @Composable
-private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
+internal fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
     val p = AppTheme.palette
     val label = when (d.label) {
         dev.viko.listaanimes.data.repo.DayLabel.TODAY -> t("Hoje")
@@ -350,9 +352,10 @@ private fun DaySeparator(d: dev.viko.listaanimes.data.repo.ChatEntry.Day) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ChatBubble(
+internal fun ChatBubble(
     e: dev.viko.listaanimes.data.repo.ChatEntry.Bubble,
     modifier: Modifier = Modifier,
+    showName: Boolean = true,
     onUser: (UserRef) -> Unit,
     onLike: () -> Unit,
     onDelete: () -> Unit,
@@ -378,13 +381,14 @@ private fun ChatBubble(
                 .combinedClickable(onClick = {}, onDoubleClick = onLike, onLongClick = if (e.mine) onDelete else null)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            if (e.firstOfRun && !e.mine) Text(
+            if (showName && e.firstOfRun && !e.mine) Text(
                 r.user?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = p.accent,
                 modifier = Modifier.clickable { r.user?.let(onUser) },
             )
             dev.viko.listaanimes.ui.components.PostText(r.text)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
+                LikeButton(r.isLiked, r.likeCount, onLike, dev.viko.listaanimes.ui.components.LikesSource(r.id, if (r.ofMessage) dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY else dev.viko.listaanimes.data.repo.LikeTarget.ACTIVITY_REPLY, onUser))
+                if (r.isPublic) Text(t("pública") + " ", style = Mono.style(11), color = p.textTertiary)
                 Text(
                     java.time.Instant.ofEpochSecond(r.createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
                         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
@@ -641,6 +645,14 @@ fun ProfileScreen(nav: Nav, userId: Int?, name: String?) {
                     )
                 },
             )
+            if (!mine && !vm.secret && me != null) OutlinedButton(
+                onClick = { nav.chat(UserRef(pr.id, pr.name, pr.avatar)) }, shape = dev.viko.listaanimes.ui.components.themeShape(6.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, p.divider), modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(40.dp),
+            ) {
+                Icon(Icons.Outlined.MailOutline, null, tint = p.accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t("Enviar mensagem"), color = p.text)
+            }
             Spacer(Modifier.height(12.dp))
             val pt = dev.viko.listaanimes.i18n.I18n.locale
             Row(
