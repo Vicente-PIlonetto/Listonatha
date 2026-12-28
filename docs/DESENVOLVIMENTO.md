@@ -200,7 +200,7 @@ RELEASE_KEY_PASSWORD=...
 ### Build no GitHub (`.github/workflows/release.yml`)
 - **Tag `v*`** (ex.: `git tag v1.6.0-beta3 && git push origin v1.6.0-beta3`): roda os testes, gera o APK assinado e confere a versão (igual à tag), o certificado (digest acima) e os sprites da Poke. Cria um release em **rascunho** (pré-release se a tag tiver `-`) com o `Listonatha.apk` e a linha `SHA-256:`. Escreva as notas e publique.
 - **Manual** (Actions → *Release APK* → *Run workflow*, escolhendo a branch): mesmo build, entregue como artefato. Opcional: um nome de teste (`1.6.0-test30`).
-- Segredos do repositório: `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, `LOCAL_PROPERTIES` (client ID do AniList, links, PIX, email dos relatórios) e `PRIVATE_FILES_1..3` (tar.gz em base64 de `app/src/main/assets/secret` e `app/src/secret`, dividido por causa do limite de 48 KB por segredo). Ao mudar um arquivo privado, gere as partes de novo e atualize os segredos (se passar de 3 partes, acrescente `P4` no workflow).
+- Segredos do repositório: `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, `LOCAL_PROPERTIES` (client ID do AniList, links, PIX, email dos relatórios) e `PRIVATE_FILES_1..6` (tar.gz em base64 de `app/src/main/assets/secret` e `app/src/secret`, dividido por causa do limite de 48 KB por segredo). Ao mudar um arquivo privado, gere as partes de novo e atualize os segredos (se passar de 6 partes, acrescente `P7` no workflow).
 
 ## Histórico de atividades (Annual Recap e histórico de episódios)
 

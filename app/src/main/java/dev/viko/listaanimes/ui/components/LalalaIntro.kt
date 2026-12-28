@@ -5,10 +5,9 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.webkit.JavascriptInterface
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.media.MediaPlayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,22 +19,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,94 +41,100 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import dev.viko.listaanimes.R
 import dev.viko.listaanimes.domain.Lalala
 import dev.viko.listaanimes.i18n.t
-import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.floor
 import kotlin.math.sin
 
-/** A Mimi dança com o vídeo do meme. Sem som, sem internet ou se o vídeo falhar, ela canta a melodia do app ([LalalaSong]). */
+/** A Mimi dança a música do meme. Com o som desligado, ou nos builds sem o arquivo, fica a versão curta ([LalalaSong]). */
 @Composable
 fun LalalaIntro(onDone: () -> Unit, sound: Boolean = true) {
     val ctx = LocalContext.current
-    var video by remember { mutableStateOf(sound && audible(ctx) && online(ctx)) }
-    if (video) LalalaVideo(onDone = { IntroState.played = true; onDone() }, onFail = { video = false }) else LalalaSong(onDone, sound)
+    val music = remember { if (sound && audible(ctx)) lalalaMusic(ctx) else null }
+    if (music != null) LalalaDance(music, onDone) else LalalaSong(onDone, sound)
 }
 
+private val BG_LA = Color(0xFFFF9EC4)
+private val BG_PI = Color(0xFFFFD84D)
+private val BG_END = Color(0xFF8FD3FF)
+private val INK = Color(0xFF3A1626)
+
 @Composable
-private fun LalalaVideo(onDone: () -> Unit, onFail: () -> Unit) {
+private fun LalalaDance(music: MediaPlayer, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val still = remember { reducedMotion(ctx) }
-    var playing by remember { mutableStateOf(false) }
     var ms by remember { mutableFloatStateOf(0f) }
-    val done by rememberUpdatedState(onDone)
-    val fail by rememberUpdatedState(onFail)
-    LaunchedEffect(playing) {
-        if (!playing) { delay(Lalala.VIDEO_WAIT_MS); fail() } else { delay(Lalala.VIDEO_MAX_MS); done() }
+    val finish = remember { { IntroState.played = true; onDone() } }
+    val length = remember { music.duration }
+    // Todas prontas antes de começar, para a troca de pose não engasgar.
+    val la = listOf(painterResource(R.drawable.mimi_la_left), painterResource(R.drawable.mimi_la_right))
+    val pi = listOf(painterResource(R.drawable.mimi_pi_down), painterResource(R.drawable.mimi_pi_up))
+    val end = painterResource(R.drawable.mimi_finale)
+    DisposableEffect(music) { onDispose { runCatching { music.stop() }; music.release() } }
+    // Saiu do app no meio: a música não continua tocando sozinha.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { finish() }
+    LaunchedEffect(Unit) {
+        if (runCatching { music.start() }.isFailure) { finish(); return@LaunchedEffect }
+        var last = withFrameNanos { it }
+        // O relógio da tela dá a suavidade; a posição da música corrige o atraso aos poucos.
+        while (ms < length) withFrameNanos { now ->
+            ms += (now - last) / 1_000_000f
+            last = now
+            val at = runCatching { music.currentPosition }.getOrDefault(0)
+            if (at in 1 until length) ms += (at - ms) * 0.1f
+        }
+        finish()
     }
-    LaunchedEffect(playing) {
-        if (!playing || still) return@LaunchedEffect
-        val start = withFrameNanos { it }
-        while (true) withFrameNanos { ms = (it - start) / 1_000_000f }
-    }
-    val beat = (ms / BEAT_MS).toInt()
-    val bump = sin((ms % BEAT_MS) / BEAT_MS * PI).toFloat()
-    val hop = beat % 8 >= 4
+    val step by remember { derivedStateOf { Lalala.step(ms) } }
+    val beat by remember { derivedStateOf { Lalala.syllable(ms) } }
+    val ground by animateColorAsState(when (step.part) { Lalala.Part.LA -> BG_LA; Lalala.Part.PI -> BG_PI; Lalala.Part.END -> BG_END }, tween(180), label = "fundo")
     Column(
-        Modifier.fillMaxSize().background(if (hop) Color(0xFFFFD84D) else Color(0xFFFF9EC4))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = { done() })
+        Modifier.fillMaxSize().background(ground)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = finish)
             .safeDrawingPadding().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painterResource(if (hop) R.drawable.mimi_startled else R.drawable.mimi_sitting), null,
-            modifier = Modifier.height(170.dp).graphicsLayer {
-                if (hop) translationY = -bump * 24.dp.toPx() else { val side = if (beat % 2 == 0) -1f else 1f; rotationZ = side * bump * 12f; translationX = side * bump * 14.dp.toPx() }
+            when (step.part) { Lalala.Part.LA -> la[if (still) 0 else step.pose]; Lalala.Part.PI -> pi[if (still) 1 else step.pose]; Lalala.Part.END -> end }, null,
+            modifier = Modifier.weight(1f, fill = false).height(400.dp).graphicsLayer {
+                if (still) return@graphicsLayer
+                transformOrigin = TransformOrigin(0.5f, 1f)
+                val x = ((ms - 140f) / Lalala.SYLLABLE_MS).let { it - floor(it) }
+                val bump = sin(x * PI).toFloat()
+                when (step.part) {
+                    Lalala.Part.LA -> { scaleY = 1f - 0.03f * bump; rotationZ = (if (step.pose == 0) -1 else 1) * 3f }
+                    Lalala.Part.PI -> if (step.pose == 1) translationY = -bump * 36.dp.toPx() else scaleY = 1f - 0.05f * bump
+                    // Nota longa: treme de leve, segurando o fôlego.
+                    Lalala.Part.END -> { scaleX = 1.06f; scaleY = 1.06f; rotationZ = sin(ms / 28f) * 0.9f }
+                }
             },
         )
-        AndroidView(
-            factory = { c -> lalalaPlayer(c, { playing = true }, { done() }, { fail() }) },
-            onRelease = { it.destroy() },
-            modifier = Modifier.padding(top = 20.dp).weight(1f, fill = false).height(400.dp).width(225.dp),
+        Text(
+            when (step.part) { Lalala.Part.LA -> "LA"; Lalala.Part.PI -> "PI"; Lalala.Part.END -> "" },
+            style = TextStyle(fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 72.sp, color = INK),
+            modifier = Modifier.padding(top = 12.dp).graphicsLayer { if (!still) rotationZ = if (beat % 2 == 0) -4f else 4f },
         )
-        Text(t("Pular"), style = MaterialTheme.typography.labelLarge, color = Color(0xFF3A1626), modifier = Modifier.padding(16.dp))
+        Text(t("Pular"), style = MaterialTheme.typography.labelLarge, color = INK, modifier = Modifier.padding(16.dp))
     }
 }
 
-private const val BEAT_MS = 230f
-
-/** Player oficial do YouTube. Links do vídeo abrem fora do app; a página não navega aqui dentro. */
-@android.annotation.SuppressLint("SetJavaScriptEnabled")
-private fun lalalaPlayer(ctx: Context, onPlaying: () -> Unit, onEnded: () -> Unit, onFailed: () -> Unit): WebView = WebView(ctx).apply {
-    setBackgroundColor(android.graphics.Color.BLACK)
-    settings.javaScriptEnabled = true
-    settings.mediaPlaybackRequiresUserGesture = false
-    settings.allowFileAccess = false
-    settings.allowContentAccess = false
-    webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            if (request.hasGesture()) runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            return request.isForMainFrame
-        }
-        /** Sem isto, a queda do processo do WebView derrubaria o app. */
-        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean { onFailed(); return true }
+/** null quando o build não traz o arquivo (CI, clones) ou o celular não consegue tocar. */
+private fun lalalaMusic(ctx: Context): MediaPlayer? {
+    val player = MediaPlayer()
+    return try {
+        player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+        ctx.assets.openFd(Lalala.MUSIC).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+        player.prepare()
+        player
+    } catch (e: Exception) {
+        player.release()
+        null
     }
-    webChromeClient = android.webkit.WebChromeClient()
-    addJavascriptInterface(object {
-        @JavascriptInterface fun playing() { post { onPlaying() } }
-        @JavascriptInterface fun ended() { post { onEnded() } }
-        @JavascriptInterface fun failed() { post { onFailed() } }
-    }, "Lalala")
-    // O YouTube exige que o app se identifique pelo endereço da página.
-    val origin = "https://${ctx.packageName}"
-    loadDataWithBaseURL(origin, Lalala.page(origin), "text/html", "utf-8", null)
 }
 
 private fun audible(ctx: Context) = ctx.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
-private fun online(ctx: Context) = ctx.getSystemService(android.net.ConnectivityManager::class.java)
-    .let { it.getNetworkCapabilities(it.activeNetwork) }?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
 /** Balança no "la" e pula no "pi". Tocar pula; com menos movimento, ela fica parada. */
 @Composable
@@ -160,8 +164,8 @@ private fun LalalaSong(onDone: () -> Unit, sound: Boolean) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
-                painterResource(if (pi) R.drawable.mimi_startled else R.drawable.mimi_sitting), null,
-                modifier = Modifier.height(220.dp).graphicsLayer {
+                painterResource(if (pi) R.drawable.mimi_pi_up else if (i % 2 == 0) R.drawable.mimi_la_left else R.drawable.mimi_la_right), null,
+                modifier = Modifier.height(300.dp).graphicsLayer {
                     if (pi) translationY = -bump * 34.dp.toPx() else { rotationZ = side * bump * 12f; translationX = side * bump * 14.dp.toPx() }
                 },
             )

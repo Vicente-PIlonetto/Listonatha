@@ -52,6 +52,9 @@ jobs:
           P1: ${{ secrets.PRIVATE_FILES_1 }}
           P2: ${{ secrets.PRIVATE_FILES_2 }}
           P3: ${{ secrets.PRIVATE_FILES_3 }}
+          P4: ${{ secrets.PRIVATE_FILES_4 }}
+          P5: ${{ secrets.PRIVATE_FILES_5 }}
+          P6: ${{ secrets.PRIVATE_FILES_6 }}
         run: |
           set -euo pipefail
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -63,7 +66,7 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
           } > local.properties
           # Sprites da Poke, imagens dos easter eggs e src/secret: guardados em partes (limite de 48 KB por segredo).
-          printf '%s%s%s' "$P1" "$P2" "$P3" | base64 -d | tar -xz
+          printf '%s%s%s%s%s%s' "$P1" "$P2" "$P3" "$P4" "$P5" "$P6" | base64 -d | tar -xz
           grep -q '^REPORT_EMAIL=.\+' local.properties || { echo "::error::REPORT_EMAIL is missing"; exit 1; }
 
       - name: Unit tests
@@ -89,6 +92,7 @@ jobs:
           [ "$cert" = "$EXPECTED_CERT" ] || { echo "::error::Wrong signing certificate: $cert"; exit 1; }
           sprites="$(unzip -l "$apk" | grep -c 'assets/secret/poke/' || true)"
           [ "$sprites" -ge 7 ] || { echo "::error::Poke sprites missing ($sprites)"; exit 1; }
+          unzip -l "$apk" | grep -q 'assets/secret/lalala.ogg' || { echo "::error::Private audio missing"; exit 1; }
           cp "$apk" Listonatha.apk
           sha="$(sha256sum Listonatha.apk | cut -d' ' -f1)"
           echo "SHA-256: $sha"

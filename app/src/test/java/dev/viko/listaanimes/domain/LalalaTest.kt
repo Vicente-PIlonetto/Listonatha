@@ -24,10 +24,18 @@ class LalalaTest {
         assertTrue(pcm.all { it in -20_000..20_000 })
         assertEquals(0, pcm.last().toInt())
     }
-    @Test fun pagePlaysTheMemeInTheOfficialPlayer() {
-        val page = Lalala.page("https://app.exemplo")
-        assertTrue("videoId:'ACgZ1Dx7_Ek'" in page && "origin:'https://app.exemplo'" in page)
-        assertTrue("https://www.youtube.com/iframe_api" in page)
-        listOf("playing", "ended", "failed").forEach { assertTrue(it, "Lalala.$it()" in page) }
+    /** Medido no áudio: uma sílaba a cada 150 ms; "pi" em 4,8 s e 14,4 s; nota longa a partir de 16,9 s. */
+    @Test fun danceFollowsTheMusic() {
+        assertEquals(Lalala.Step(Lalala.Part.LA, 0), Lalala.step(0f))
+        assertEquals(Lalala.Part.LA, Lalala.step(4_700f).part)
+        assertEquals(Lalala.Part.PI, Lalala.step(4_850f).part)
+        assertEquals(Lalala.Part.LA, Lalala.step(7_000f).part)
+        assertEquals(Lalala.Part.PI, Lalala.step(14_500f).part)
+        assertEquals(Lalala.Part.LA, Lalala.step(16_500f).part)
+        assertEquals(Lalala.Part.END, Lalala.step(17_500f).part)
+    }
+    @Test fun swaysEveryTwoSyllablesAndHopsOnEach() {
+        assertEquals(listOf(0, 0, 1, 1, 0), (0..4).map { Lalala.step(145f + it * 150f).pose })
+        assertEquals(listOf(0, 1, 0, 1), (0..3).map { Lalala.step(4_795f + it * 150f).pose })
     }
 }
