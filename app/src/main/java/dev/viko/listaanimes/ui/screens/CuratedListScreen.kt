@@ -117,6 +117,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         return
     }
     var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
     var coverPicker by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -128,6 +129,7 @@ fun CuratedListScreen(nav: Nav, id: String) {
         TopBar(list.title, onBack = { if (editing) editing = false else nav.back() }, actions = {
             if (editing) IconButton(onClick = { editing = false }) { Icon(Icons.Outlined.Check, t("Concluir")) }
             else {
+                IconButton(onClick = { adding = true }) { Icon(Icons.Outlined.Add, t("Adicionar obras")) }
                 if (list.items.isNotEmpty()) LayoutToggle(list.grid) { change { it.copy(grid = !it.grid) } }
                 IconButton(onClick = { editing = true }, enabled = list.items.isNotEmpty()) { Icon(Icons.Outlined.Edit, t("Reordenar e editar notas")) }
                 Box {
@@ -157,7 +159,8 @@ fun CuratedListScreen(nav: Nav, id: String) {
             }
             list.items.isEmpty() -> Column(Modifier.fillMaxSize()) {
                 header()
-                EmptyState(t("Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\"."))
+                EmptyState(t("Esta lista ainda não tem obras."))
+                TextButton(onClick = { adding = true }, Modifier.align(Alignment.CenterHorizontally)) { Text(t("Adicionar obras")) }
             }
             editing -> EditableItems(list, scores, header, onCommit = { items -> change { it.copy(items = items) } }, onNote = { noteFor = it }, onRemove = { m -> change { CurationRules.remove(it, m) } })
             list.grid -> {
@@ -202,6 +205,11 @@ fun CuratedListScreen(nav: Nav, id: String) {
         }
     }
 
+    if (adding) CuratedAddPanel(
+        list.items.mapTo(HashSet()) { it.mediaId },
+        onToggle = { m -> change { l -> if (l.items.any { it.mediaId == m.id }) CurationRules.remove(l, m.id) else CurationRules.add(l, CurationRules.snapshot(m)) } },
+        onDismiss = { adding = false },
+    )
     if (details) ListDetailsDialog(list.title, list.description, list.ranked, onDismiss = { details = false }) { title, desc, ranked ->
         change { CurationRules.edit(it, title, desc, ranked) }
     }

@@ -18,6 +18,11 @@ Everything from betas 2 to 4, plus the changes below.
 - Create forum threads from the app, with title, categories, formatting, preview and a saved draft; follow, share and delete your threads (#108).
 - Images in status posts, threads and replies: pick a photo (sent to catbox.moe, with a notice first) or paste a link (#108).
 - Minimalist mode in Appearance: no banners, cards, glow, mascots or cover colors.
+- Curated lists: add titles without leaving the list, from your own list or an AniList search.
+- Where to watch: one row per service; when it has more than one link, a menu asks which one (dubbed or subtitled).
+- Mark a title as private from the long-press menu.
+- Stats: the adult tab shows up on every profile when 18+ content is on, not only with the Home tab enabled.
+- Colorful style in Appearance: every part of the screen gets its own color.
 - First steps for new users: language, theme and how the list is shown.
 - Active filters shown at the top of the list.
 - Custom connectors without an image use the site's own icon.
@@ -26,6 +31,7 @@ Everything from betas 2 to 4, plus the changes below.
 ### Changed
 - The list syncs when you come back to the app, not only when it opens.
 - Social screen: the forum is now a tab, posts and list updates can be filtered, and the feed uses plain rows.
+- Light theme: accent, status and cover colors are more vivid.
 - New look for the status tabs on the home screen and for the language screen, which now shows each language in its own name.
 - The number of anime and manga on a profile opens that person's list.
 - Accent colors and icons are ordered by hue.

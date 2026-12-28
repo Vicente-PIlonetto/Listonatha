@@ -24,4 +24,10 @@ class LalalaTest {
         assertTrue(pcm.all { it in -20_000..20_000 })
         assertEquals(0, pcm.last().toInt())
     }
+    @Test fun pagePlaysTheMemeInTheOfficialPlayer() {
+        val page = Lalala.page("https://app.exemplo")
+        assertTrue("videoId:'ACgZ1Dx7_Ek'" in page && "origin:'https://app.exemplo'" in page)
+        assertTrue("https://www.youtube.com/iframe_api" in page)
+        listOf("playing", "ended", "failed").forEach { assertTrue(it, "Lalala.$it()" in page) }
+    }
 }

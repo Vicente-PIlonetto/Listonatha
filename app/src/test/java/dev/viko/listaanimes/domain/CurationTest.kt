@@ -80,4 +80,14 @@ class CurationTest {
         assertEquals(1, CurationRules.dragTarget(slots(80, 240), from = 0, top = top, size = 80))
         assertEquals(1, CurationRules.dragTarget(slots(240, 80), from = 1, top = top, size = 80))
     }
+
+    /** Adicionar obras: as da pessoa vêm antes, sem repetir as que o AniList também achou. */
+    @Test fun candidatesPutMyTitlesFirst() {
+        fun m(id: Int, romaji: String, english: String? = null) = Media(id = id, kind = MediaKind.ANIME, titleRomaji = romaji, titleEnglish = english)
+        val mine = listOf(m(1, "Sousou no Frieren", "Frieren: Beyond Journey's End"), m(2, "BLEACH"), m(3, "Pokémon"))
+        assertEquals(listOf(1, 2, 3), CurationRules.candidates("  ", mine, emptyList()).map { it.id })
+        assertEquals(listOf(1, 9), CurationRules.candidates("frieren", mine, listOf(m(9, "Frieren 2"), m(1, "Sousou no Frieren"))).map { it.id })
+        assertEquals("acento e ordem não importam", listOf(3), CurationRules.candidates("pokemon", mine, emptyList()).map { it.id })
+        assertEquals(listOf(1), CurationRules.candidates("journey beyond", mine, emptyList()).map { it.id })
+    }
 }

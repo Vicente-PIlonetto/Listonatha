@@ -3,11 +3,30 @@ package dev.viko.listaanimes.domain
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Abertura rara com a Mimi cantando. Melodia e som são gerados aqui, sem arquivo de áudio. */
+/**
+ * Abertura rara com a Mimi cantando. A música é a do meme, tocada pelo player do YouTube (nada dela vem no app);
+ * sem internet, ou se o vídeo sair do ar, toca a melodia gerada aqui.
+ */
 object Lalala {
     /** Uma chance em 10.000 (0,01%) a cada abertura. */
     const val ODDS = 10_000
     private const val ALWAYS = "ratoaquatico"
+
+    const val VIDEO = "ACgZ1Dx7_Ek"
+    /** O vídeo tem 20 s; passou disto, a abertura fecha sozinha. */
+    const val VIDEO_MAX_MS = 25_000L
+    /** Tempo para o vídeo começar antes de trocar pela melodia. */
+    const val VIDEO_WAIT_MS = 6_000L
+
+    /** Página do player oficial; avisa o app por `Lalala.playing()`, `Lalala.ended()` e `Lalala.failed()`. */
+    fun page(origin: String): String = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#p{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head>
+<body><div id="p"></div><script>
+function onYouTubeIframeAPIReady(){new YT.Player('p',{width:'100%',height:'100%',videoId:'$VIDEO',
+playerVars:{autoplay:1,playsinline:1,controls:0,rel:0,fs:0,origin:'$origin'},
+events:{onReady:function(e){e.target.playVideo()},onError:function(){Lalala.failed()},
+onStateChange:function(e){if(e.data===1)Lalala.playing();if(e.data===0)Lalala.ended()}}})}
+</script><script src="https://www.youtube.com/iframe_api" onerror="Lalala.failed()"></script></body></html>"""
 
     fun isAlways(name: String?): Boolean = name?.lowercase() == ALWAYS
     fun plays(always: Boolean, roll: Int): Boolean = always || roll == 0

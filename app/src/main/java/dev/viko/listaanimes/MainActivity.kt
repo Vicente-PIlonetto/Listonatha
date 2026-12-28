@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
             dev.viko.listaanimes.ui.theme.A11y.colorblind = settings.colorblind
             ListaAnimesTheme(
                 theme, settings.accent, settings.materialYou, settings.oled, bleed = settings.plusBleed,
-                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { shown.vytraStyle }, minimal = settings.minimal,
+                textScale = settings.textScale, highContrast = settings.highContrast, colorblind = settings.colorblind, bold = settings.boldText, vytra = settings.vytraGlass.takeIf { shown.vytraStyle }, minimal = settings.minimal, colorful = shown.colorful,
             ) {
                 CompositionLocalProvider(LocalSettings provides shown, dev.viko.listaanimes.ui.components.LocalChosenSettings provides settings, LocalContainer provides container) {
                     androidx.compose.foundation.layout.Box {

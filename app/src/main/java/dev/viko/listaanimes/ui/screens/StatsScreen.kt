@@ -39,6 +39,7 @@ import androidx.lifecycle.viewModelScope
 import dev.viko.listaanimes.AppContainer
 import dev.viko.listaanimes.data.repo.KindStats
 import dev.viko.listaanimes.data.repo.LocalStats
+import dev.viko.listaanimes.domain.AdultMode
 import dev.viko.listaanimes.domain.Labels
 import dev.viko.listaanimes.domain.ListEntry
 import dev.viko.listaanimes.domain.Media
@@ -71,12 +72,14 @@ import kotlinx.coroutines.launch
 data class StatsPart(val kind: MediaKind, val stats: KindStats, val scores: List<Int>, val fromList: Boolean, val adult: Boolean?)
 
 class StatsViewModel(private val c: AppContainer, private val userId: Int) : ViewModel() {
-    data class State(val name: String, val anime: StatsPart, val manga: StatsPart, val hentai: List<StatsPart>?)
+    data class State(val name: String, val anime: StatsPart, val manga: StatsPart, val hentai: List<StatsPart>, val hentaiTab: AdultMode.StatsTab)
 
     val state = MutableStateFlow<State?>(null)
     val error = MutableStateFlow<String?>(null)
 
     init { load() }
+
+    fun showOthersAdult() = viewModelScope.launch { c.settings.setOthersAdult(true); load() }
 
     fun load() = viewModelScope.launch {
         error.value = null
@@ -92,7 +95,8 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
             val m = async { list(MediaKind.MANGA) }
             val remote = c.social.stats(userId)
             val anime = a.await(); val manga = m.await()
-            val split = dev.viko.listaanimes.domain.AdultMode.tabOn(s.showAdult, s.hentaiTab) && (anime.orEmpty() + manga.orEmpty()).any { it.second.isAdult }
+            val adultTab = AdultMode.statsTab(s.showAdult, mine, s.othersAdult)
+            val split = adultTab != AdultMode.StatsTab.HIDDEN
             fun part(kind: MediaKind, items: List<Pair<ListEntry, Media>>?, fallback: KindStats, adult: Boolean?): StatsPart {
                 // Sem a lista (falha de rede no perfil de outra pessoa), valem os números do AniList, sem abrir as obras.
                 if (items == null) return StatsPart(kind, fallback, emptyList(), false, adult)
@@ -103,12 +107,23 @@ class StatsViewModel(private val c: AppContainer, private val userId: Int) : Vie
                 remote.name,
                 part(MediaKind.ANIME, anime, remote.anime, if (split) false else null),
                 part(MediaKind.MANGA, manga, remote.manga, if (split) false else null),
-                if (!split) null else listOf(part(MediaKind.ANIME, anime, remote.anime, true), part(MediaKind.MANGA, manga, remote.manga, true)).filter { it.stats.count > 0 },
+                // Sem a lista não dá para saber quais são adultas: os totais do AniList misturam tudo.
+                if (adultTab != AdultMode.StatsTab.SHOWN) emptyList() else listOfNotNull(
+                    anime?.let { part(MediaKind.ANIME, it, remote.anime, true) }, manga?.let { part(MediaKind.MANGA, it, remote.manga, true) },
+                ).filter { it.stats.count > 0 },
+                adultTab,
             )
         } catch (e: Exception) {
             error.value = e.toUserMessage()
         }
     }
+}
+
+/** Aba Hentai de outra pessoa com "18+ nas listas de outras pessoas" desligado: liga dali mesmo. */
+@Composable
+private fun OthersAdultOff(onShow: () -> Unit) = Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
+    Text(t("O 18+ nas listas de outras pessoas está desligado."), style = MaterialTheme.typography.bodyLarge)
+    androidx.compose.material3.TextButton(onClick = onShow, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(t("Ligar e mostrar")) }
 }
 
 /** Nome do grupo, no topo da lista aberta por uma barra. */
@@ -129,17 +144,18 @@ fun StatsScreen(nav: Nav, userId: Int) {
     var tab by rememberSaveable { mutableStateOf(0) }
     val mineId by dev.viko.listaanimes.ui.nav.LocalContainer.current.settings.viewerId.collectAsStateWithLifecycle(null)
     val st = state
-    if (st != null && st.hentai == null && tab > 1) tab = 0
+    if (st != null && st.hentaiTab == AdultMode.StatsTab.HIDDEN && tab > 1) tab = 0
 
     Column(Modifier.fillMaxSize()) {
         TopBar(st?.name?.let { t("Estatísticas de {0}", it) } ?: t("Estatísticas"), onBack = nav::back)
         error?.let { MessageBar(it, t("Tentar de novo")) { vm.load() } }
-        Segmented(listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { st?.hentai != null }), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        Segmented(listOfNotNull(t("Anime"), t("Mangá"), t("Hentai").takeIf { st != null && st.hentaiTab != AdultMode.StatsTab.HIDDEN }), tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         if (st == null) {
             if (error == null) dev.viko.listaanimes.ui.components.SkeletonRows(6)
             return@Column
         }
-        val parts = when (tab) { 0 -> listOf(st.anime); 1 -> listOf(st.manga); else -> st.hentai.orEmpty() }
+        if (tab > 1 && st.hentaiTab == AdultMode.StatsTab.LOCKED) { OthersAdultOff { vm.showOthersAdult() }; return@Column }
+        val parts = when (tab) { 0 -> listOf(st.anime); 1 -> listOf(st.manga); else -> st.hentai }
         if (parts.all { it.stats.count == 0 }) { EmptyState(t("Nada na lista ainda.")); return@Column }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             parts.forEach { part ->

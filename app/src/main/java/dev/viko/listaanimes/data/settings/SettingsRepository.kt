@@ -28,19 +28,19 @@ enum class ThemeMode(val label: String) { SYSTEM(t("Sistema")), LIGHT(t("Claro")
 /** Cor de destaque: (claro, escuro). */
 @Serializable
 enum class Accent(val label: String, val light: Long, val dark: Long) {
-    TERRACOTA(t("Terracota"), 0xFFC0502A, 0xFFD98A66),
-    AZUL(t("Azul"), 0xFF1E6FCF, 0xFF6FAEE8),
-    VERDE(t("Verde"), 0xFF23893F, 0xFF7CC08E),
-    ROSA(t("Rosa"), 0xFFCC3A78, 0xFFE58AAE),
-    ROXO(t("Roxo"), 0xFF6E45D4, 0xFFAD96E6),
+    TERRACOTA(t("Terracota"), 0xFFC9430A, 0xFFD98A66),
+    AZUL(t("Azul"), 0xFF006DD9, 0xFF6FAEE8),
+    VERDE(t("Verde"), 0xFF00872F, 0xFF7CC08E),
+    ROSA(t("Rosa"), 0xFFD6156F, 0xFFE58AAE),
+    ROXO(t("Roxo"), 0xFF6A2BF0, 0xFFAD96E6),
     AMBAR(t("Âmbar"), 0xFFB07400, 0xFFE2B252),
-    VERMELHO(t("Vermelho"), 0xFFCF3030, 0xFFE88080),
+    VERMELHO(t("Vermelho"), 0xFFDB1424, 0xFFE88080),
     /** Branco no escuro/OLED; no tema claro vira grafite (branco sumiria no fundo claro). */
     BRANCO(t("Branco"), 0xFF4A4A4A, 0xFFF2F2F2),
     /** Cinza lavanda do tema Bleach (#DAD8E5); no claro, um lavanda escuro para ter contraste. */
     BLEACH(t("Lavanda"), 0xFF5E5A78, 0xFFDAD8E5),
     /** Azul do Vytra UI; com ele, o app usa a paleta inteira do Vytra (ver vytraPalette). */
-    VYTRA("Vytra", 0xFF2F6EA8, 0xFF8BBCEA);
+    VYTRA("Vytra", 0xFF1671C4, 0xFF8BBCEA);
 
     /** Só as cores com ícone próprio de contorno; as outras usam o ícone do [iconBase]. */
     val iconBase: Accent get() = when (this) { BLEACH -> BRANCO; VYTRA -> AZUL; else -> this }
@@ -118,6 +118,8 @@ data class Settings(
     val vytraStyle: Boolean = false,
     /** Só o essencial: sem banners, cartões, luz, mascotes e cores de capa. Não apaga as outras escolhas. */
     val minimal: Boolean = false,
+    /** Estilo colorido: cada parte da tela numa cor. Não combina com o minimalista; ligar um desliga o outro. */
+    val colorful: Boolean = false,
     /** Borra anotações e reviews que podem ter spoiler (de quem passou do seu ponto na obra); tocar revela. */
     val spoilerGuard: Boolean = true,
     // Acessibilidade.
@@ -170,7 +172,7 @@ data class Settings(
     val homeHidden: Set<ListStatus> = DEFAULT_HOME_HIDDEN,
 ) {
     /** O que a interface mostra: no modo minimalista, os enfeites ficam desligados sem perder o que foi escolhido. */
-    fun shown(): Settings = if (!minimal) this else copy(vytraStyle = false, mimiEggs = false, detailTint = false, coverColors = false)
+    fun shown(): Settings = if (!minimal) this else copy(colorful = false, vytraStyle = false, mimiEggs = false, detailTint = false, coverColors = false)
 
     /** Abas do Início: a ordem escolhida sem as escondidas (pelo menos uma). */
     val homeTabs: List<ListStatus> get() = statusOrder.filter { it !in homeHidden }.ifEmpty { statusOrder.take(1) }
@@ -232,6 +234,7 @@ class SettingsRepository(private val context: Context) {
         val vytraGlass = stringPreferencesKey("vytra_glass")
         val vytraStyle = booleanPreferencesKey("vytra_style")
         val minimal = booleanPreferencesKey("minimal")
+        val colorful = booleanPreferencesKey("colorful")
         val spoilerGuard = booleanPreferencesKey("spoiler_guard")
         val reduceMotion = booleanPreferencesKey("a11y_reduce_motion")
         val textScale = androidx.datastore.preferences.core.floatPreferencesKey("a11y_text_scale")
@@ -313,6 +316,7 @@ class SettingsRepository(private val context: Context) {
             plusBleed = p[K.plusBleed] ?: false,
             vytraGlass = Glass.entries.firstOrNull { it.name == p[K.vytraGlass] } ?: Glass.LIGHT,
             minimal = p[K.minimal] ?: false,
+            colorful = p[K.colorful] ?: false,
             vytraStyle = p[K.vytraStyle] ?: (p[K.accent] == Accent.VYTRA.name),
             spoilerGuard = p[K.spoilerGuard] ?: true,
             reduceMotion = p[K.reduceMotion] ?: false,
@@ -470,7 +474,8 @@ class SettingsRepository(private val context: Context) {
     /** Último ano em que a animação de ano novo já apareceu. */
     suspend fun newYearSeen(): Int = context.dataStore.data.first()[K.newYearSeen] ?: 0
     suspend fun setNewYearSeen(year: Int) = context.dataStore.edit { it[K.newYearSeen] = year }
-    suspend fun setMinimal(v: Boolean) = context.dataStore.edit { it[K.minimal] = v }
+    suspend fun setMinimal(v: Boolean) = context.dataStore.edit { it[K.minimal] = v; if (v) it[K.colorful] = false }
+    suspend fun setColorful(v: Boolean) = context.dataStore.edit { it[K.colorful] = v; if (v) it[K.minimal] = false }
     suspend fun setVytraStyle(v: Boolean) = context.dataStore.edit { it[K.vytraStyle] = v }
     suspend fun setVytraGlass(v: Glass) = context.dataStore.edit { it[K.vytraGlass] = v.name }
     suspend fun setPlusBleed(v: Boolean) = context.dataStore.edit { it[K.plusBleed] = v }
@@ -617,6 +622,7 @@ class SettingsRepository(private val context: Context) {
         it[K.vytraGlass] = s.vytraGlass.name
         it[K.vytraStyle] = s.vytraStyle
         it[K.minimal] = s.minimal
+        it[K.colorful] = s.colorful
         it[K.spoilerGuard] = s.spoilerGuard
         it[K.reduceMotion] = s.reduceMotion
         it[K.textScale] = s.textScale

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
 import dev.viko.listaanimes.ui.theme.AppTheme
+import dev.viko.listaanimes.ui.theme.LocalPalette
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -282,7 +283,7 @@ private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boo
     val p = dev.viko.listaanimes.ui.theme.AppTheme.palette
     val col = dev.viko.listaanimes.ui.theme.statusColor(st)
     if (p.edge != null) { StatusTile(st, kind, count, selected, col, onClick); return }
-    val ink by androidx.compose.animation.animateColorAsState(if (selected) col else p.textSecondary, label = "tabink")
+    val ink by androidx.compose.animation.animateColorAsState(if (selected || LocalPalette.current.colorful) col else p.textSecondary, label = "tabink")
     androidx.compose.foundation.layout.Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).selectable(selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)) {
         Row(Modifier.padding(start = 4.dp, end = 10.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             dev.viko.listaanimes.ui.components.StatusIcon(st, kind, ink, 18.dp)
@@ -295,7 +296,7 @@ private fun StatusTab(st: ListStatus, kind: MediaKind, count: Int, selected: Boo
     }
 }
 
-/** Bloco Metro do Vytra, em uma linha: nome e quantidade; o escolhido fica cheio na cor do status. */
+/** Bloco Metro do Vytra, em uma linha: ícone, nome e quantidade; o escolhido fica cheio na cor do status. */
 @Composable
 private fun StatusTile(st: ListStatus, kind: MediaKind, count: Int, selected: Boolean, col: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
     val p = dev.viko.listaanimes.ui.theme.AppTheme.palette
@@ -307,6 +308,8 @@ private fun StatusTile(st: ListStatus, kind: MediaKind, count: Int, selected: Bo
             .height(34.dp).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        dev.viko.listaanimes.ui.components.StatusIcon(st, kind, if (selected) on else if (LocalPalette.current.colorful) col else p.textSecondary, 16.dp)
+        Spacer(Modifier.width(6.dp))
         Text(st.label(kind), style = MaterialTheme.typography.labelLarge, color = if (selected) on else p.text, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text("$count", style = dev.viko.listaanimes.ui.theme.Mono.style(13), color = if (selected) on else p.textSecondary)

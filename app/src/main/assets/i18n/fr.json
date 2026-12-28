@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "Liste · {0} œuvres",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "Reste uniquement sur cet appareil. Avec description, ordre et note sur chaque œuvre.",
  "Lista de curadoria": "Liste personnelle",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "Liste vide. Ajoutez des œuvres depuis leur page, via « Ajouter à une liste ».",
  "Listas": "Listes",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "Listes avec description, ordre et note sur chaque œuvre. Elles restent uniquement sur cet appareil.",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "Les listes AniList n'apparaissent que pour les œuvres de votre liste.",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "À propos de {0}",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "L'essentiel : sans bannières, cartes, lueur ni mascottes.",
  "Tudo": "Tout",
- "Usar link": "Utiliser le lien"
+ "Usar link": "Utiliser le lien",
+ "Colorido": "Coloré",
+ "Cada parte da tela em uma cor diferente.": "Chaque partie de l'écran dans une couleur différente.",
+ "Marcar como privado": "Marquer comme privé",
+ "Privado: só você vê": "Privé : vous seul le voyez",
+ "O 18+ nas listas de outras pessoas está desligado.": "Le 18+ dans les listes des autres est désactivé.",
+ "Ligar e mostrar": "Activer et afficher",
+ "Adicionar obras": "Ajouter des titres",
+ "Buscar pelo título": "Rechercher par titre",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "AniList est injoignable. Seule votre liste est affichée.",
+ "Digite um título para buscar.": "Saisissez un titre à rechercher.",
+ "Esta lista ainda não tem obras.": "Cette liste ne contient pas encore de titres.",
+ "Dublado": "Doublé",
+ "Legendado": "Sous-titré",
+ "Link {0}": "Lien {0}"
 }

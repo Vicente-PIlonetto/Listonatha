@@ -157,6 +157,9 @@ A lista guarda as tags do AniList com 60% de relevância ou mais (`TAG_MIN_RANK`
 ### Modo minimalista
 `Settings.shown()` devolve as configurações com os enfeites desligados, sem apagar as escolhas; é o que `LocalSettings` entrega. As telas de configuração usam `LocalChosenSettings`. Cartões somem por `Palette.flat`, em `Modifier.panel()`.
 
+### Estilo colorido
+`AppTheme.palette` devolve uma variação da paleta conforme a posição na composição (`Palette.at`). Itens em fila usam `AppTheme.paletteAt(i)`, para vizinhos não repetirem a cor. O contraste das 8 cores é coberto por `ColorfulTest`.
+
 ### Postagens e imagens
 `ComposeScreen` escreve status e tópicos; as regras ficam em `ComposeRules`. O AniList só aceita endereços de imagem, então `ImageHost` regrava a foto (sem local nem dados da câmera) e envia ao catbox.moe, depois do aviso na tela.
 

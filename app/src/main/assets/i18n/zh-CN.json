@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "精选 · {0} 部作品",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "仅保存在本设备。带描述、顺序和每部作品的备注。",
  "Lista de curadoria": "精选列表",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "列表为空。在作品页面的「添加到列表」中添加。",
  "Listas": "列表",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "带描述、顺序和每部作品备注的列表。仅保存在本设备。",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "AniList 列表仅对你列表中的作品显示。",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "关于 {0}",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "只保留必要内容：没有横幅、卡片、光晕和吉祥物。",
  "Tudo": "全部",
- "Usar link": "使用链接"
+ "Usar link": "使用链接",
+ "Colorido": "多彩",
+ "Cada parte da tela em uma cor diferente.": "屏幕的每个部分都用不同的颜色。",
+ "Marcar como privado": "设为私密",
+ "Privado: só você vê": "私密：仅自己可见",
+ "O 18+ nas listas de outras pessoas está desligado.": "他人列表中的 18+ 内容已关闭。",
+ "Ligar e mostrar": "开启并显示",
+ "Adicionar obras": "添加作品",
+ "Buscar pelo título": "按标题搜索",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "无法连接 AniList，仅显示你的列表。",
+ "Digite um título para buscar.": "输入要搜索的标题。",
+ "Esta lista ainda não tem obras.": "此列表还没有作品。",
+ "Dublado": "配音",
+ "Legendado": "字幕",
+ "Link {0}": "链接 {0}"
 }

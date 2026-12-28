@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "Curated · {0} titles",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "Stays on this device only. Has a description, an order and a note on each title.",
  "Lista de curadoria": "Curated list",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "Empty list. Add titles from each title's page, under \"Add to a list\".",
  "Listas": "Lists",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "Lists with a description, an order and a note on each title. They stay on this device only.",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "AniList lists only show up for titles that are on your list.",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "About {0}",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "Just the essentials: no banners, cards, glow or mascots.",
  "Tudo": "All",
- "Usar link": "Use link"
+ "Usar link": "Use link",
+ "Colorido": "Colorful",
+ "Cada parte da tela em uma cor diferente.": "Every part of the screen in a different color.",
+ "Marcar como privado": "Mark as private",
+ "Privado: só você vê": "Private: only you can see it",
+ "O 18+ nas listas de outras pessoas está desligado.": "18+ on other people's lists is off.",
+ "Ligar e mostrar": "Turn on and show",
+ "Adicionar obras": "Add titles",
+ "Buscar pelo título": "Search by title",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "Can't reach AniList. Showing only your list.",
+ "Digite um título para buscar.": "Type a title to search.",
+ "Esta lista ainda não tem obras.": "This list has no titles yet.",
+ "Dublado": "Dubbed",
+ "Legendado": "Subtitled",
+ "Link {0}": "Link {0}"
 }

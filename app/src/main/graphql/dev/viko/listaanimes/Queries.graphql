@@ -42,7 +42,7 @@ query MediaDetail($id: Int!) {
     studios { edges { isMain node { id name } } }
     staff(perPage: 12, sort: [RELEVANCE, ID]) { edges { role node { id name { full } image { medium } } } }
     tags { name rank isMediaSpoiler isGeneralSpoiler }
-    externalLinks { id url site type language color icon isDisabled }
+    externalLinks { id url site type language color icon notes isDisabled }
     relations { edges { relationType(version: 2) node { ...MediaCore } } }
     characters(perPage: 12, sort: [ROLE, RELEVANCE, ID]) { edges { role node { id name { full } image { medium } } } }
     recommendations(perPage: 12, sort: [RATING_DESC]) { nodes { mediaRecommendation { ...MediaCore } } }

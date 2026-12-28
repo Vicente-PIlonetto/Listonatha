@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "キュレーション · {0}作品",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "この端末だけに保存。説明・順番・作品ごとのメモ付き。",
  "Lista de curadoria": "キュレーションリスト",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "空のリストです。各作品のページの「リストに追加」から追加してください。",
  "Listas": "リスト",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "説明・順番・作品ごとのメモ付きのリスト。この端末だけに保存されます。",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "AniListのリストは、あなたのリストにある作品でのみ表示されます。",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "{0}について",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "必要なものだけ。バナー、カード、光、マスコットなし。",
  "Tudo": "すべて",
- "Usar link": "リンクを使う"
+ "Usar link": "リンクを使う",
+ "Colorido": "カラフル",
+ "Cada parte da tela em uma cor diferente.": "画面の各部分が違う色になります。",
+ "Marcar como privado": "非公開にする",
+ "Privado: só você vê": "非公開: 自分だけに表示",
+ "O 18+ nas listas de outras pessoas está desligado.": "他の人のリストの18+表示はオフです。",
+ "Ligar e mostrar": "オンにして表示",
+ "Adicionar obras": "作品を追加",
+ "Buscar pelo título": "タイトルで検索",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "AniListに接続できません。自分のリストだけを表示しています。",
+ "Digite um título para buscar.": "検索するタイトルを入力してください。",
+ "Esta lista ainda não tem obras.": "このリストにはまだ作品がありません。",
+ "Dublado": "吹き替え",
+ "Legendado": "字幕",
+ "Link {0}": "リンク {0}"
 }

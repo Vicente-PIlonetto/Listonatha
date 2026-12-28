@@ -30,12 +30,12 @@ fun statusColor(status: ListStatus, dark: Boolean): Color = if (A11y.colorblind)
     },
 ) else Color(
     when (status) {
-        ListStatus.CURRENT -> if (dark) 0xFF4FB3F0 else 0xFF1C79B8
-        ListStatus.PLANNING -> if (dark) 0xFFF2A65E else 0xFFB8641C
-        ListStatus.COMPLETED -> if (dark) 0xFF6FD07A else 0xFF2E8A3B
-        ListStatus.PAUSED -> if (dark) 0xFFF0CC4F else 0xFF9A7A0B
-        ListStatus.DROPPED -> if (dark) 0xFFEC6F82 else 0xFFB83248
-        ListStatus.REPEATING -> if (dark) 0xFFA98AF2 else 0xFF6B45C2
+        ListStatus.CURRENT -> if (dark) 0xFF4FB3F0 else 0xFF007AC0
+        ListStatus.PLANNING -> if (dark) 0xFFF2A65E else 0xFFBF5B00
+        ListStatus.COMPLETED -> if (dark) 0xFF6FD07A else 0xFF008A2A
+        ListStatus.PAUSED -> if (dark) 0xFFF0CC4F else 0xFFA07700
+        ListStatus.DROPPED -> if (dark) 0xFFEC6F82 else 0xFFD6124A
+        ListStatus.REPEATING -> if (dark) 0xFFA98AF2 else 0xFF6E2BEE
     },
 )
 
@@ -49,7 +49,7 @@ fun coverTint(hex: String?, dark: Boolean, fallback: Color): Color {
     ColorUtils.colorToHSL(argb, hsl)
     if (hsl[1] < 0.12f) return fallback // capa quase cinza: usa o destaque do tema
     // No claro, escurecer demais deixava a cor barrenta: mais saturação e um pouco mais de luz.
-    hsl[1] = if (dark) hsl[1].coerceIn(0.40f, 0.85f) else hsl[1].coerceIn(0.58f, 0.95f)
+    hsl[1] = if (dark) hsl[1].coerceIn(0.40f, 0.85f) else hsl[1].coerceIn(0.72f, 1f)
     hsl[2] = if (dark) hsl[2].coerceIn(0.62f, 0.75f) else hsl[2].coerceIn(0.38f, 0.47f)
     return Color(ColorUtils.HSLToColor(hsl))
 }

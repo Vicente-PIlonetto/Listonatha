@@ -31,6 +31,7 @@ You may use the app for personal purposes. Do not use the app to:
 - It talks to **AniList** (your list, profile and social features) and to **GitHub**, only to download the list of versions and the update file. Nothing of yours is sent to GitHub beyond what any internet request sends (such as your IP address).
 - Special scores, drafts, images picked from your gallery, episode history and settings stay **only on your phone**, kept separately per account. You can export and erase them at any time (backup in settings, or by uninstalling the app).
 - If you attach a photo to a post, thread or reply, it is sent to **catbox.moe**, because AniList only accepts image addresses. The app first removes the location and camera data (GIFs are sent as they are). The photo becomes **public** on that service, follows its rules and cannot be deleted from the app. If you prefer, paste the link of an image that is already online.
+- When a **YouTube** video plays inside the app, YouTube receives your IP address and device data, as on any site with one of its videos.
 - Text translation runs on the phone. The first time, the language model is downloaded from Google.
 - Data handling by AniList, GitHub and Google follows each one's privacy policy. Your rights as a data subject (Brazilian Law 13.709/2018, LGPD) regarding data stored on AniList must be exercised with AniList.
 

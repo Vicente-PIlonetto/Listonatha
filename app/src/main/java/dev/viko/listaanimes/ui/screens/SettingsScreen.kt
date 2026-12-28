@@ -1,6 +1,5 @@
 package dev.viko.listaanimes.ui.screens
 
-import androidx.compose.ui.unit.em
 import dev.viko.listaanimes.ui.components.panel
 import dev.viko.listaanimes.ui.components.Segmented
 import androidx.compose.material.icons.outlined.Accessibility
@@ -215,7 +214,6 @@ fun SettingsScreen(nav: Nav, section: String? = null) {
                             dev.viko.listaanimes.data.settings.Look.current(s),
                         ) { l -> scope.launch { c.settings.applyLook(l) } }
                     }
-                    VytraStyleGroup()
                     Group(null) {
                         dev.viko.listaanimes.ui.components.LinkRow(
                             t("Personalizar tudo"),
@@ -507,7 +505,7 @@ private fun ThemePicker(selected: ThemeMode, accent: dev.viko.listaanimes.data.s
                         val lineColor = androidx.compose.ui.graphics.Color(if (m == ThemeMode.SYSTEM) 0xFF8A857D else l.line)
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor))
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.5f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(lineColor.copy(alpha = 0.5f)))
-                        androidx.compose.foundation.layout.Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(if (l.dark) accent.dark else accent.light)))
+                        androidx.compose.foundation.layout.Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(if (l.dark && m != ThemeMode.SYSTEM) accent.dark else accent.light)))
                     }
                 }
                 Text(m.label, style = MaterialTheme.typography.labelMedium, color = if (sel) p.text else p.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
@@ -528,6 +526,7 @@ internal fun VytraStyleGroup() {
     val scope = rememberCoroutineScope()
     Group(t("Estilo")) {
         SwitchRow(t("Minimalista"), s.minimal, sub = t("Só o essencial: sem banners, cartões, brilho e mascotes.")) { v -> scope.launch { c.settings.setMinimal(v) } }
+        SwitchRow(t("Colorido"), s.colorful, sub = t("Cada parte da tela em uma cor diferente.")) { v -> scope.launch { c.settings.setColorful(v) } }
         if (!s.minimal) SwitchRow(t("Estilo Vytra"), s.vytraStyle, sub = t("Blocos retos, borda fina e luz em volta, na sua cor de destaque.")) { v -> scope.launch { c.settings.setVytraStyle(v) } }
     }
     if (s.vytraStyle && !s.minimal) Group(t("Transparência e brilho do Vytra")) {
@@ -644,9 +643,7 @@ internal fun SwitchRow(text: String, checked: Boolean, sub: String? = null, onCh
 fun Group(title: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val p = AppTheme.palette
     if (title != null) Text(
-        // No Vytra, em maiúsculas espaçadas, como os rótulos dos blocos.
-        if (p.edge != null) title.uppercase(dev.viko.listaanimes.i18n.I18n.locale) else title,
-        style = if (p.edge != null) MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em) else MaterialTheme.typography.labelMedium, color = p.textTertiary,
+        title, style = MaterialTheme.typography.labelMedium, color = p.textTertiary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
     ) else Spacer(Modifier.height(12.dp))
     Column(Modifier.fillMaxWidth(), content = content)

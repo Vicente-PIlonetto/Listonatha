@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "Подборка · {0} тайтлов",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "Хранится только на этом устройстве. С описанием, порядком и заметкой к каждому тайтлу.",
  "Lista de curadoria": "Подборка",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "Список пуст. Добавляйте тайтлы на их странице через «Добавить в список».",
  "Listas": "Списки",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "Списки с описанием, порядком и заметкой к каждому тайтлу. Хранятся только на этом устройстве.",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "Списки AniList доступны только для тайтлов из вашего списка.",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "О «{0}»",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "Только главное: без баннеров, карточек, свечения и маскотов.",
  "Tudo": "Всё",
- "Usar link": "Использовать ссылку"
+ "Usar link": "Использовать ссылку",
+ "Colorido": "Разноцветный",
+ "Cada parte da tela em uma cor diferente.": "Каждая часть экрана своего цвета.",
+ "Marcar como privado": "Сделать приватным",
+ "Privado: só você vê": "Приватно: видите только вы",
+ "O 18+ nas listas de outras pessoas está desligado.": "18+ в чужих списках отключено.",
+ "Ligar e mostrar": "Включить и показать",
+ "Adicionar obras": "Добавить тайтлы",
+ "Buscar pelo título": "Поиск по названию",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "Нет связи с AniList. Показан только ваш список.",
+ "Digite um título para buscar.": "Введите название для поиска.",
+ "Esta lista ainda não tem obras.": "В этом списке пока нет тайтлов.",
+ "Dublado": "Дубляж",
+ "Legendado": "Субтитры",
+ "Link {0}": "Ссылка {0}"
 }

@@ -186,7 +186,7 @@ class MediaRepository(
             },
             links = m.externalLinks.orEmpty().filterNotNull()
                 .filter { it.type == ExternalLinkType.STREAMING && it.isDisabled != true && it.url != null }
-                .map { StreamLink(it.site, it.url!!, it.language, it.color, it.icon) },
+                .map { StreamLink(it.site, it.url!!, it.language, it.color, it.icon, it.notes) },
             relations = m.relations?.edges.orEmpty().filterNotNull().mapNotNull { e ->
                 val node = e.node?.mediaCore?.toMedia() ?: return@mapNotNull null
                 RelationRef(e.relationType?.rawValue ?: "OTHER", node)

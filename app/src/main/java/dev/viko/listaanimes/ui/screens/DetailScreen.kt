@@ -817,8 +817,13 @@ private fun <T> RowsCard(items: List<T>, row: @Composable (T) -> Unit) {
 private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (StreamLink) -> Unit) {
     val ctx = LocalContext.current
     SectionHeader(t("Onde assistir"))
-    val sorted = links.sortedWith(compareByDescending<StreamLink> { it.site in mine }.thenBy { it.site })
-    RowsCard(sorted) { l ->
+    val groups = remember(links, mine) {
+        dev.viko.listaanimes.data.repo.streamGroups(links).sortedWith(compareByDescending<dev.viko.listaanimes.data.repo.StreamGroup> { it.site in mine }.thenBy { it.site })
+    }
+    RowsCard(groups) { g ->
+        val l = g.options.first()
+        val labels = remember(g) { dev.viko.listaanimes.data.repo.streamLabels(g.options, ::languageLabel) }
+        var choosing by remember(g) { mutableStateOf(false) }
         val state = remember(l.site) { dev.viko.listaanimes.ui.components.StreamingApps.state(ctx, l.site) }
         // Ícone: o do app instalado; senão, o que o AniList fornece para o site.
         val appIcon = remember(l.site) {
@@ -826,16 +831,22 @@ private fun WhereToWatch(links: List<StreamLink>, mine: Set<String>, open: (Stre
                 runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull()
             }
         }
-        ExternalAppRow(
+        // Mais de um link no mesmo serviço (dublado e legendado): uma linha só, e o toque pergunta qual.
+        Box {
+            androidx.compose.material3.DropdownMenu(choosing, { choosing = false }) {
+                g.options.forEachIndexed { i, o -> androidx.compose.material3.DropdownMenuItem({ Text(labels[i]) }, onClick = { choosing = false; open(o) }) }
+            }
+            ExternalAppRow(
             icon = appIcon, iconUrl = l.icon, letter = l.site.take(1),
-            name = l.site, detail = l.language?.let(::languageLabel),
+            name = l.site, detail = if (g.options.size > 1) labels.joinToString(" / ") else listOfNotNull(l.language, l.notes).takeIf { it.isNotEmpty() }?.let { labels[0] },
             action = when (state) {
                 dev.viko.listaanimes.ui.components.StreamingApps.State.INSTALLED -> t("Abrir no app")
                 dev.viko.listaanimes.ui.components.StreamingApps.State.STORE -> t("Play Store")
                 dev.viko.listaanimes.ui.components.StreamingApps.State.WEB -> t("Navegador")
             },
-            bold = l.site in mine, onClick = { open(l) },
-        )
+            bold = l.site in mine, onClick = { if (g.options.size > 1) choosing = true else open(l) },
+            )
+        }
     }
 }
 

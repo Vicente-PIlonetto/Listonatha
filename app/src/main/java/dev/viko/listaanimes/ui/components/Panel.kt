@@ -21,11 +21,21 @@ import kotlin.math.roundToInt
 @Composable
 fun themeShape(radius: Dp = 8.dp): RoundedCornerShape = RoundedCornerShape(AppTheme.palette.corner(radius))
 
+/** Quanto a sombra do Android se espalha para fora da forma: 3 desvios. Com menos, a luz sai cortada em quadrado. */
+internal fun haloPad(blur: Int): Int = kotlin.math.ceil(3 * (0.57735f * blur + 0.5f)).toInt()
+
+/** Lado da forma dentro da imagem: o que é pequeno fica no tamanho real; daí para cima, uma imagem só, esticada pelo meio. */
+internal fun haloInner(length: Int, radius: Int, pad: Int): Int = length.coerceIn(1, 2 * (radius + pad) + 2)
+
 /** Luz em volta da forma. O miolo fica vazio, para não sujar o que é transparente. */
 fun Modifier.halo(radius: Dp, color: Color, blur: Dp): Modifier = if (color.alpha == 0f) this else drawWithCache {
     val b = blur.roundToPx()
-    val patch = HaloCache.get(radius.roundToPx(), b, color.toArgb())
-    val area = android.graphics.Rect(-b, -b, size.width.roundToInt() + b, size.height.roundToInt() + b)
+    val r = radius.roundToPx()
+    val pad = haloPad(b)
+    val w = size.width.roundToInt()
+    val h = size.height.roundToInt()
+    val patch = HaloCache.get(HaloCache.Key(haloInner(w, r, pad), haloInner(h, r, pad), r, b, color.toArgb()))
+    val area = android.graphics.Rect(-pad, -pad, w + pad, h + pad)
     onDrawBehind { drawIntoCanvas { patch.draw(it.nativeCanvas, area) } }
 }
 
@@ -34,36 +44,39 @@ fun Modifier.halo(radius: Dp, color: Color, blur: Dp): Modifier = if (color.alph
  * Refazer a sombra em cada cartão e a cada quadro travava a rolagem.
  */
 private object HaloCache {
-    private val made = android.util.LruCache<Triple<Int, Int, Int>, android.graphics.NinePatch>(48)
+    data class Key(val w: Int, val h: Int, val r: Int, val blur: Int, val color: Int)
+    private class Halo(val patch: android.graphics.NinePatch, val kb: Int)
 
-    fun get(r: Int, b: Int, color: Int): android.graphics.NinePatch {
-        val key = Triple(r, b, color)
-        return made.get(key) ?: make(r, b, color).also { made.put(key, it) }
+    /** Até 8 MB de imagens. */
+    private val made = object : android.util.LruCache<Key, Halo>(8 * 1024) {
+        override fun sizeOf(key: Key, value: Halo) = value.kb
     }
 
-    private fun make(r: Int, b: Int, color: Int): android.graphics.NinePatch {
-        // Canto + sombra que entra pelo lado: depois disso a borda é igual e pode esticar.
-        val fixed = b * 2 + r
-        val side = fixed * 2 + 2
-        val bmp = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    fun get(key: Key): android.graphics.NinePatch = (made.get(key) ?: make(key).also { made.put(key, it) }).patch
+
+    private fun make(k: Key): Halo {
+        val pad = haloPad(k.blur)
+        val w = k.w + pad * 2
+        val h = k.h + pad * 2
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
-        val box = android.graphics.RectF(b.toFloat(), b.toFloat(), (side - b).toFloat(), (side - b).toFloat())
+        val box = android.graphics.RectF(pad.toFloat(), pad.toFloat(), (w - pad).toFloat(), (h - pad).toFloat())
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        paint.color = color or (0xFF shl 24)
-        paint.setShadowLayer(b.toFloat(), 0f, 0f, color)
-        canvas.drawRoundRect(box, r.toFloat(), r.toFloat(), paint)
+        paint.color = k.color or (0xFF shl 24)
+        paint.setShadowLayer(k.blur.toFloat(), 0f, 0f, k.color)
+        canvas.drawRoundRect(box, k.r.toFloat(), k.r.toFloat(), paint)
         paint.clearShadowLayer()
         paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-        canvas.drawRoundRect(box, r.toFloat(), r.toFloat(), paint)
-        return android.graphics.NinePatch(bmp, chunk(fixed, fixed + 2), null)
+        canvas.drawRoundRect(box, k.r.toFloat(), k.r.toFloat(), paint)
+        return Halo(android.graphics.NinePatch(bmp, chunk(w / 2 - 1, h / 2 - 1), null), bmp.byteCount / 1024 + 1)
     }
 
-    /** Formato Res_png_9patch: uma faixa que estica em cada direção, sem margem interna. */
-    private fun chunk(from: Int, to: Int): ByteArray {
+    /** Formato Res_png_9patch: 2 px do meio esticam em cada direção, sem margem interna. */
+    private fun chunk(x: Int, y: Int): ByteArray {
         val buf = java.nio.ByteBuffer.allocate(84).order(java.nio.ByteOrder.nativeOrder())
         buf.put(1).put(2).put(2).put(9)
         repeat(7) { buf.putInt(0) }
-        buf.putInt(from).putInt(to).putInt(from).putInt(to)
+        buf.putInt(x).putInt(x + 2).putInt(y).putInt(y + 2)
         repeat(9) { buf.putInt(1) }
         return buf.array()
     }

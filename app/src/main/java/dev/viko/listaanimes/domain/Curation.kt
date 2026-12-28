@@ -117,6 +117,16 @@ object CurationRules {
     /** "12 de 20 concluídas": quantas obras da lista estão como completas na lista da conta. */
     fun progress(l: CuratedList, completedIds: Set<Int>): Pair<Int, Int> = l.items.count { it.mediaId in completedIds } to l.items.size
 
+    private fun plain(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    /** Obras para adicionar: as da pessoa que combinam com a busca e, depois, as que o AniList achou. */
+    fun candidates(query: String, mine: List<Media>, found: List<Media>): List<Media> {
+        val words = plain(query).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return mine
+        val own = mine.filter { m -> plain(listOfNotNull(m.titleRomaji, m.titleEnglish, m.titleNative).joinToString(" ")).let { t -> words.all { it in t } } }
+        return (own + found).distinctBy { it.id }
+    }
+
     /** Retrato de uma obra para guardar na lista. */
     fun snapshot(m: Media): CuratedItem = CuratedItem(
         mediaId = m.id, kind = m.kind, titleRomaji = m.titleRomaji, titleEnglish = m.titleEnglish, titleNative = m.titleNative,

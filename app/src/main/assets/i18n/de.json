@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "Kuratiert · {0} Titel",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "Bleibt nur auf diesem Gerät. Mit Beschreibung, Reihenfolge und Notiz zu jedem Titel.",
  "Lista de curadoria": "Kuratierte Liste",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "Leere Liste. Füge Titel auf ihrer Seite über „Zu einer Liste hinzufügen“ hinzu.",
  "Listas": "Listen",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "Listen mit Beschreibung, Reihenfolge und Notiz zu jedem Titel. Sie bleiben nur auf diesem Gerät.",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "AniList-Listen erscheinen nur bei Titeln in deiner Liste.",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "Über {0}",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "Nur das Wesentliche: ohne Banner, Karten, Leuchten und Maskottchen.",
  "Tudo": "Alles",
- "Usar link": "Link verwenden"
+ "Usar link": "Link verwenden",
+ "Colorido": "Bunt",
+ "Cada parte da tela em uma cor diferente.": "Jeder Teil des Bildschirms in einer anderen Farbe.",
+ "Marcar como privado": "Als privat markieren",
+ "Privado: só você vê": "Privat: nur du siehst es",
+ "O 18+ nas listas de outras pessoas está desligado.": "18+ in Listen anderer Personen ist ausgeschaltet.",
+ "Ligar e mostrar": "Einschalten und anzeigen",
+ "Adicionar obras": "Titel hinzufügen",
+ "Buscar pelo título": "Nach Titel suchen",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "Keine Verbindung zu AniList. Nur deine Liste wird angezeigt.",
+ "Digite um título para buscar.": "Gib einen Titel ein.",
+ "Esta lista ainda não tem obras.": "Diese Liste hat noch keine Titel.",
+ "Dublado": "Synchronisiert",
+ "Legendado": "Untertitelt",
+ "Link {0}": "Link {0}"
 }

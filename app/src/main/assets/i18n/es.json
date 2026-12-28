@@ -1088,7 +1088,6 @@
  "Curadoria · {0} obras": "Curada · {0} obras",
  "Fica só neste aparelho. Tem descrição, ordem e nota em cada obra.": "Solo se guarda en este dispositivo. Tiene descripción, orden y nota en cada obra.",
  "Lista de curadoria": "Lista curada",
- "Lista vazia. Adicione obras pela página de cada uma, em \"Adicionar a uma lista\".": "Lista vacía. Añade obras desde la página de cada una, en «Añadir a una lista».",
  "Listas": "Listas",
  "Listas com descrição, ordem e nota em cada obra. Ficam só neste aparelho.": "Listas con descripción, orden y nota en cada obra. Solo se guardan en este dispositivo.",
  "Listas do AniList só aparecem para obras que estão na sua lista.": "Las listas de AniList solo aparecen para obras que están en tu lista.",
@@ -1322,5 +1321,19 @@
  "Sobre {0}": "Sobre {0}",
  "Só o essencial: sem banners, cartões, brilho e mascotes.": "Solo lo esencial: sin banners, tarjetas, brillo ni mascotas.",
  "Tudo": "Todo",
- "Usar link": "Usar enlace"
+ "Usar link": "Usar enlace",
+ "Colorido": "Colorido",
+ "Cada parte da tela em uma cor diferente.": "Cada parte de la pantalla en un color distinto.",
+ "Marcar como privado": "Marcar como privado",
+ "Privado: só você vê": "Privado: solo tú lo ves",
+ "O 18+ nas listas de outras pessoas está desligado.": "El contenido +18 en listas de otras personas está desactivado.",
+ "Ligar e mostrar": "Activar y mostrar",
+ "Adicionar obras": "Añadir obras",
+ "Buscar pelo título": "Buscar por título",
+ "Sem conexão com o AniList. Mostrando só a sua lista.": "Sin conexión con AniList. Se muestra solo tu lista.",
+ "Digite um título para buscar.": "Escribe un título para buscar.",
+ "Esta lista ainda não tem obras.": "Esta lista aún no tiene obras.",
+ "Dublado": "Doblado",
+ "Legendado": "Subtitulado",
+ "Link {0}": "Enlace {0}"
 }

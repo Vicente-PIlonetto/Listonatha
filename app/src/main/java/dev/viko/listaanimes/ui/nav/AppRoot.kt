@@ -353,7 +353,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars).only(WindowInsetsSides.Vertical)),
                     ) {
                         Spacer(Modifier.weight(1f))
-                        tabs.forEach { t ->
+                        tabs.forEachIndexed { i, t ->
+                                val p = AppTheme.paletteAt(i)
                             val selected = route == t.route
                             androidx.compose.material3.NavigationRailItem(
                                 selected = selected, onClick = { goTab(t.route) },
@@ -392,7 +393,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                     Column {
                         ThinDivider()
                         NavigationBar(containerColor = p.background.copy(alpha = p.barAlpha), tonalElevation = 0.dp) {
-                            tabs.forEach { t ->
+                            tabs.forEachIndexed { i, t ->
+                                val p = AppTheme.paletteAt(i)
                                 val selected = route == t.route
                                 NavigationBarItem(
                                     selected = selected,
@@ -429,6 +431,8 @@ fun AppRoot(openLink: dev.viko.listaanimes.domain.AppLink?, onLinkOpened: () -> 
                 onRemove = { quick = null; scope.launch { c.lists.remove(m.id) } },
                 onOpen = { quick = null; nav.detail(m.id) },
                 onScore = { quick = null; scoreFor = m },
+                isPrivate = quickRow?.entry?.isPrivate == true,
+                onPrivate = { on -> scope.launch { c.lists.setPrivate(m.id, on) } },
             )
         }
         scoreFor?.let { m ->

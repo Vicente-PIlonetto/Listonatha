@@ -347,6 +347,11 @@ class ListRepository(
         if (offer) offerUndo(before, sp, after)
     }
 
+    /** Marca ou desmarca uma obra como privada, sem mexer no resto. */
+    suspend fun setPrivate(mediaId: Int, on: Boolean) {
+        db.entries().get(mediaId)?.takeIf { it.isPrivate != on }?.let { saveKeepingSpecial(it.copy(isPrivate = on)) }
+    }
+
     /** Marca (ou desmarca) como privadas no AniList todas as entradas 18+ da conta. Devolve quantas mudaram. */
     suspend fun setAdultPrivate(on: Boolean): Int {
         val rows = db.entries().observeEverything().first().filter { it.media?.isAdult == true && it.entry.isPrivate != on }

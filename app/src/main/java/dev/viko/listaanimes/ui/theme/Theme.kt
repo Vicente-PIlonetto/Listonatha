@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +68,24 @@ data class Palette(
     val glow: Float = 0f,
     /** Modo minimalista: sem fundo de cartão. */
     val flat: Boolean = false,
+    /** Estilo colorido: cada parte da tela usa uma cor (ver [at]). */
+    val colorful: Boolean = false,
 ) {
+    private val variants: List<Palette> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val dark = background.luminance() < 0.5f
+        (if (dark) RAINBOW_DARK else RAINBOW_LIGHT).map { hue ->
+            fun Color.dye(t: Float) = androidx.compose.ui.graphics.lerp(this, hue.copy(alpha = alpha), t)
+            copy(
+                accent = hue, text = text.dye(0.35f), textSecondary = textSecondary.dye(if (dark) 0.5f else 0.8f), textTertiary = textTertiary.dye(0.5f),
+                divider = divider.dye(0.45f), surfaceAlt = surfaceAlt.dye(if (dark) 0.16f else 0.1f), solid = solid?.dye(if (dark) 0.16f else 0.1f),
+                edge = edge?.let { hue.copy(alpha = 0.45f) }, colorful = false,
+            )
+        }
+    }
+
+    /** As cores da parte [i]; fora do estilo colorido, sempre as mesmas. */
+    fun at(i: Int): Palette = if (colorful) variants[i.mod(variants.size)] else this
+
     /** Raio no formato do tema. Acima de 8 dp é retrato ou círculo: não muda. */
     fun corner(radius: Dp): Dp = if (edge != null && radius <= 8.dp) minOf(radius, 2.dp) else radius
 
@@ -92,6 +110,10 @@ data class Palette(
         }
     }
 }
+
+/** Uma volta no arco-íris; as claras são para fundo escuro e as fechadas, para fundo claro. */
+private val RAINBOW_DARK = listOf(0xFFFF7B7B, 0xFFFFA24C, 0xFFFFD93D, 0xFF6BE675, 0xFF3DDCD6, 0xFF6DB8FF, 0xFFBC9CFF, 0xFFFF7AC6).map { Color(it) }
+private val RAINBOW_LIGHT = listOf(0xFFBC0022, 0xFF9A4300, 0xFF715A00, 0xFF006C25, 0xFF006863, 0xFF0059BE, 0xFF7800F7, 0xFFB3006C).map { Color(it) }
 
 private object BackdropCache {
     private var key: Any? = null
@@ -293,15 +315,16 @@ fun ListaAnimesTheme(
     /** Estilo Vytra: quanto de transparência e luz; null = estilo desligado. */
     vytra: Glass? = null,
     minimal: Boolean = false,
+    colorful: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
     val ctx = LocalContext.current
     val black = mode == ThemeMode.OLED || mode == ThemeMode.OLED_PLUS || (dark && oled)
     val plus = mode == ThemeMode.OLED_PLUS
-    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, vytra, minimal) {
+    val target = remember(dark, accent, materialYou, black, plus, bleed, highContrast, colorblind, vytra, minimal, colorful) {
         // Alto contraste: sem transparência nem luz.
-        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { if (vytra == null) it else it.vytraStyled(dark, if (highContrast) Glass.OFF else vytra) }.copy(flat = minimal).let { b ->
+        buildPalette(ctx, dark, accent, materialYou, black, plus, bleed).let { if (vytra == null) it else it.vytraStyled(dark, if (highContrast) Glass.OFF else vytra) }.copy(flat = minimal, colorful = colorful && !highContrast).let { b ->
             // Alto contraste: textos de apoio quase na cor do texto e divisórias bem visíveis.
             if (!highContrast) b.copy(colorblind = colorblind) else b.copy(
                 text = if (dark) Color.White else Color.Black,
@@ -337,7 +360,12 @@ fun ListaAnimesTheme(
 }
 
 object AppTheme {
-    val palette: Palette @Composable get() = LocalPalette.current
+    /** No estilo colorido, cada lugar que pede as cores recebe uma: o hash da posição na tela não muda ao recompor. */
+    val palette: Palette
+        @Composable get() = LocalPalette.current.let { if (it.colorful) it.at((androidx.compose.runtime.currentCompositeKeyHash * -1640531527) ushr 16) else it }
+
+    /** Para itens em fila (abas, barra de baixo): vizinhos nunca repetem a cor. */
+    @Composable fun paletteAt(i: Int): Palette = LocalPalette.current.at(i)
 }
 
 /** Negrito (Acessibilidade): cada estilo um peso acima, até o Bold. */
