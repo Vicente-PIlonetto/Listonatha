@@ -51,6 +51,9 @@ data class Curation(
     fun list(id: String) = lists.firstOrNull { it.id == id }
 }
 
+/** Lugar de uma linha na tela durante o arraste: [index] na lista, topo e altura em pixels. */
+data class DragSlot(val index: Int, val offset: Int, val size: Int)
+
 object CurationRules {
     const val TITLE_MAX = 80
     const val DESCRIPTION_MAX = 2000
@@ -92,6 +95,17 @@ object CurationRules {
         val m = l.items.toMutableList()
         m.add(to, m.removeAt(from))
         return l.copy(items = m)
+    }
+
+    /**
+     * Para onde vai a linha [from] com o topo em [top]: a última vizinha cujo meio ela já cobriu. Compara a borda que
+     * avança (e não o centro) para linhas de alturas diferentes não ficarem trocando de lugar com o dedo parado.
+     */
+    fun dragTarget(slots: List<DragSlot>, from: Int, top: Float, size: Int): Int {
+        fun mid(s: DragSlot) = s.offset + s.size / 2f
+        return slots.filter { it.index > from && top + size > mid(it) }.maxOfOrNull { it.index }
+            ?: slots.filter { it.index < from && top < mid(it) }.minOfOrNull { it.index }
+            ?: from
     }
 
     fun setNote(l: CuratedList, mediaId: Int, note: String): CuratedList =

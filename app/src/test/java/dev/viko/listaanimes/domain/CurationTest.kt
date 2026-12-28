@@ -61,4 +61,23 @@ class CurationTest {
         assertTrue(CurationRules.decode("{ nada").lists.isEmpty())
         assertTrue(CurationRules.decode(null).lists.isEmpty())
     }
+
+    // ---------- Arrastar para reordenar ----------
+
+    private fun slots(vararg sizes: Int): List<DragSlot> { var y = 0; return sizes.mapIndexed { i, h -> DragSlot(i, y, h).also { y += h } } }
+
+    @Test fun dragStaysUntilHalfOfTheNeighbour() = assertEquals(2, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 2, top = 160f, size = 100))
+    @Test fun dragUpCrossesSeveralPositionsAtOnce() = assertEquals(0, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 3, top = 10f, size = 100))
+    @Test fun dragDownCrossesSeveralPositionsAtOnce() = assertEquals(3, CurationRules.dragTarget(slots(100, 100, 100, 100), from = 0, top = 260f, size = 100))
+    @Test fun dragPastTheEndsStopsAtTheEnds() {
+        assertEquals(0, CurationRules.dragTarget(slots(100, 100, 100), from = 1, top = -900f, size = 100))
+        assertEquals(2, CurationRules.dragTarget(slots(100, 100, 100), from = 1, top = 900f, size = 100))
+    }
+    @Test fun dragWithOneItemStays() = assertEquals(0, CurationRules.dragTarget(slots(100), from = 0, top = 500f, size = 100))
+    /** Linha baixa passando por uma alta: depois de trocar, a mesma posição do dedo não pode trocar de volta. */
+    @Test fun dragDoesNotFlickerBetweenDifferentHeights() {
+        val top = 130f
+        assertEquals(1, CurationRules.dragTarget(slots(80, 240), from = 0, top = top, size = 80))
+        assertEquals(1, CurationRules.dragTarget(slots(240, 80), from = 1, top = top, size = 80))
+    }
 }
