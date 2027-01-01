@@ -4,6 +4,15 @@ All notable changes to Listonatha, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.7.0-beta1]
+
+### Added
+- First steps show a working mini version of the app that follows each choice, with a new text step and a last step to try the gestures. You can open them again from Settings.
+- Text font: the app's own, the phone's or a serif one.
+
+### Changed
+- Private messages show only in Conversations, no longer among a profile's activities.
+
 ## [1.6.0] - 2026-12-28
 
 Everything from betas 2 to 4, plus the changes below.

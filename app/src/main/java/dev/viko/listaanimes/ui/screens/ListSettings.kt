@@ -146,12 +146,12 @@ private fun LayoutTile(label: String, icon: ImageVector, on: Boolean, modifier: 
 
 /** Cada idioma com um título da própria lista escrito nele: dá para escolher sem saber o que é "romaji". */
 @Composable
-internal fun TitleLanguagePicker(selected: TitleLanguage, onSelect: (TitleLanguage) -> Unit) {
+internal fun TitleLanguagePicker(selected: TitleLanguage, sample: Media? = null, onSelect: (TitleLanguage) -> Unit) {
     val p = AppTheme.palette
     val c = LocalContainer.current
     val flow = remember(c) { c.lists.observe(MediaKind.ANIME) }
     val all by flow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val example = remember(all) { PreviewPicks.example(all.mapNotNull { it.media }) }
+    val example = remember(all, sample) { sample ?: PreviewPicks.example(all.mapNotNull { it.media }) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TitleLanguage.entries.forEach { l ->
             val on = l == selected

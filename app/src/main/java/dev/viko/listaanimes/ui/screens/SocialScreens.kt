@@ -127,7 +127,7 @@ fun ActivityItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if
 fun ReplyItem.toggled() = copy(isLiked = !isLiked, likeCount = likeCount + if (isLiked) -1 else 1)
 
 class FeedViewModel(private val c: AppContainer, following: Boolean, userId: Int? = null, postsOnly: Boolean = false, kind: dev.viko.listaanimes.data.repo.FeedKind = if (postsOnly) dev.viko.listaanimes.data.repo.FeedKind.POSTS else dev.viko.listaanimes.data.repo.FeedKind.ALL) :
-    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, kind = kind) }) {
+    PagedViewModel<ActivityItem>({ page -> c.social.feed(page, following, userId, kind = kind).let { it.copy(items = dev.viko.listaanimes.data.repo.ConversationRules.outsideChat(it.items)) } }) {
     val message = MutableStateFlow<String?>(null)
 
     fun like(item: ActivityItem) = viewModelScope.launch {

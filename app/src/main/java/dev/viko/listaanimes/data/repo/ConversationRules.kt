@@ -52,6 +52,9 @@ object ConversationRules {
         .replace(TITLE_URL) { m -> names[m.groupValues[1].toIntOrNull()] ?: title }
         .replace(Regex("""\s+"""), " ").trim()
 
+    /** As mensagens privadas ficam só em Conversas; o AniList as devolve no meio das atividades para quem participa. */
+    fun outsideChat(items: List<ActivityItem>): List<ActivityItem> = items.filterNot { it.kind == ActivityKind.MESSAGE && it.isPrivate }
+
     /** Limites do AniList para uma mensagem. */
     fun canSend(text: String): Boolean = text.trim().length in MIN..MAX
 }

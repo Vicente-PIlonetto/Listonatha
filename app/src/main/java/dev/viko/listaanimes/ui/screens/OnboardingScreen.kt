@@ -58,7 +58,7 @@ class OnboardingStore(ctx: Context) {
         set(v) { prefs.edit().putInt("onboarding_step", v).commit() }
 }
 
-/** Primeiros passos: idioma, tema e como a lista aparece. Tudo pode mudar depois em Configurações. [preview]: aberto pelo debug, não guarda o passo. */
+/** Primeiros passos: idioma, tema, texto, lista e um teste dos gestos, com o app em miniatura mudando junto. Tudo pode mudar depois em Configurações. [preview]: aberto pelo debug, não guarda o passo. */
 @Composable
 fun OnboardingScreen(preview: Boolean = false, onDone: () -> Unit) {
     val ctx = LocalContext.current
@@ -70,6 +70,9 @@ fun OnboardingScreen(preview: Boolean = false, onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(if (preview) 0 else store.step) }
     fun go(to: Int) { step = to; if (!preview) store.step = to }
     fun finish() { if (!preview) store.done = true; onDone() }
+    val demo = remember { DemoState() }
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(step) { scroll.scrollTo(0) }
     BackHandler(enabled = step > 0) { go(step - 1) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) scope.launch { c.settings.setNotifyEpisodes(true) } }
 
@@ -77,11 +80,14 @@ fun OnboardingScreen(preview: Boolean = false, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(Onboarding.STEPS) { i -> Box(Modifier.weight(1f).height(3.dp).background(if (i <= step) p.accent else p.divider)) }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        MiniApp(demo, Modifier.padding(horizontal = 20.dp))
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
             val (title, sub) = when (step) {
                 0 -> t("Em que idioma?") to t("O app reabre rapidinho ao trocar.")
                 1 -> t("Escolha um tema") to t("Muda na hora. Depois dá para ajustar cada detalhe.")
-                else -> t("Como você quer a sua lista?") to t("Tudo isso também está em Configurações.")
+                2 -> t("Como fica melhor de ler?") to t("Veja a miniatura mudar a cada escolha.")
+                3 -> t("Como você quer a sua lista?") to t("Tudo isso também está em Configurações.")
+                else -> t("Agora experimente") to t("São obras de exemplo: pode mexer à vontade na miniatura.")
             }
             Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp))
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp))
@@ -92,18 +98,24 @@ fun OnboardingScreen(preview: Boolean = false, onDone: () -> Unit) {
                     LookPicker(Look.available(emptySet(), poke), Look.current(s)) { l -> scope.launch { c.settings.applyLook(l) } }
                     VytraStyleGroup()
                 }
-                else -> {
+                2 -> {
+                    TextOptions()
+                    Text(t("Idioma dos títulos"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+                    TitleLanguagePicker(s.titleLanguage, sample = dev.viko.listaanimes.domain.OnboardingDemo.entries.first().media) { l -> scope.launch { c.settings.setTitleLanguage(l, fromAccount = false) } }
+                }
+                3 -> {
                     SwitchRow(t("Capas em grade"), s.gridLayout, sub = t("Desligado, as obras aparecem em linhas.")) { v -> scope.launch { c.settings.setGridLayout(v) } }
                     SwitchRow(t("Avisar quando sair episódio"), s.notifyEpisodes, sub = t("Só das obras que você está vendo.")) { v ->
                         if (v && Build.VERSION.SDK_INT >= 33 && !Notifier.hasPermission(ctx)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else scope.launch { c.settings.setNotifyEpisodes(v) }
                     }
                 }
+                else -> DemoTasks(demo.done)
             }
         }
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) TextButton(onClick = { go(step - 1) }) { Text(t("Voltar"), color = p.textSecondary) }
-            else TextButton(onClick = ::finish) { Text(t("Pular"), color = p.textSecondary) }
+            if (step < Onboarding.STEPS - 1) TextButton(onClick = ::finish) { Text(t("Pular"), color = p.textSecondary) }
             Spacer(Modifier.weight(1f))
             Button(
                 onClick = { if (step == Onboarding.STEPS - 1) finish() else go(step + 1) }, shape = themeShape(), modifier = Modifier.height(48.dp).buttonGlow(),

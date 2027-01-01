@@ -62,6 +62,7 @@ import dev.viko.listaanimes.ui.nav.LocalContainer
 import dev.viko.listaanimes.ui.nav.startLogin
 import dev.viko.listaanimes.ui.theme.AppTheme
 import dev.viko.listaanimes.ui.theme.Mono
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.SystemUpdate
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -342,7 +343,13 @@ private fun UpdateCheckRow() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var status by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<dev.viko.listaanimes.domain.UpdateDecision.Optional?>(null) }
+    var steps by remember { mutableStateOf(false) }
+    if (steps) androidx.compose.ui.window.Dialog(
+        onDismissRequest = { steps = false },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) { OnboardingScreen(preview = true) { steps = false } }
     Group(null) {
+        LinkRow(t("Rever os primeiros passos"), sub = t("Idioma, tema, texto e lista, com o app em miniatura."), icon = androidx.compose.material.icons.Icons.Outlined.PlayCircle) { steps = true }
         LinkRow(t("Procurar atualização"), sub = status, icon = androidx.compose.material.icons.Icons.Outlined.SystemUpdate) {
             status = t("Procurando…")
             scope.launch {

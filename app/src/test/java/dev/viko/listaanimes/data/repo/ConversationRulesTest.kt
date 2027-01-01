@@ -72,4 +72,11 @@ class ConversationRulesTest {
         assertEquals("esse é bom Obra", ConversationRules.preview(text, emptyMap(), "Obra", "Imagem"))
         assertEquals("Imagem", ConversationRules.preview("img100%(https://x.y/a.png)", emptyMap(), "Obra", "Imagem"))
     }
+
+    @Test fun privateMessagesStayOutOfTheFeeds() {
+        val a = UserRef(1, "a", null); val b = UserRef(2, "b", null)
+        val post = ActivityItem(3, ActivityKind.TEXT, a, text = "oi", createdAt = 3, replyCount = 0, likeCount = 0, isLiked = false)
+        val list = listOf(msg(1, a, b, 1), msg(2, a, b, 2, private = false), post)
+        assertEquals(listOf(2, 3), ConversationRules.outsideChat(list).map { it.id })
+    }
 }

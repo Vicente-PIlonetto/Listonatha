@@ -58,6 +58,10 @@ enum class Accent(val label: String, val light: Long, val dark: Long) {
 @Serializable
 enum class Glass(val label: String) { OFF(t("Nenhuma")), LIGHT(t("Leve")), STRONG(t("Forte")) }
 
+/** Fonte dos textos. Os números continuam na de largura fixa, para as colunas não dançarem. */
+@Serializable
+enum class AppFont(val label: String) { APP(t("Padrão")), PHONE(t("Do celular")), SERIF(t("Serifada")) }
+
 @Serializable
 data class Settings(
     val titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
@@ -133,6 +137,8 @@ data class Settings(
     val colorblind: Boolean = false,
     /** Textos em negrito no app todo. */
     val boldText: Boolean = false,
+    /** Fonte dos textos do app. */
+    val font: AppFont = AppFont.APP,
     /** Lista: barra de progresso embaixo de cada obra. */
     val progressBar: Boolean = true,
     /** A Mimi aparecendo de surpresa pela interface (easter egg). */
@@ -241,6 +247,7 @@ class SettingsRepository(private val context: Context) {
         val highContrast = booleanPreferencesKey("a11y_high_contrast")
         val colorblind = booleanPreferencesKey("a11y_colorblind")
         val boldText = booleanPreferencesKey("a11y_bold")
+        val font = stringPreferencesKey("font")
         val progressBar = booleanPreferencesKey("progress_bar")
         val mimiEggs = booleanPreferencesKey("mimi_eggs")
         val eggsFound = stringSetPreferencesKey("eggs_found")
@@ -325,6 +332,7 @@ class SettingsRepository(private val context: Context) {
             highContrast = p[K.highContrast] ?: false,
             colorblind = p[K.colorblind] ?: false,
             boldText = p[K.boldText] ?: false,
+            font = AppFont.entries.firstOrNull { it.name == p[K.font] } ?: AppFont.APP,
             progressBar = p[K.progressBar] ?: true,
             mimiEggs = p[K.mimiEggs] ?: true,
             eggsFound = p[K.eggsFound] ?: emptySet(),
@@ -490,6 +498,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setHighContrast(v: Boolean) = context.dataStore.edit { it[K.highContrast] = v }
     suspend fun setColorblind(v: Boolean) = context.dataStore.edit { it[K.colorblind] = v }
     suspend fun setBoldText(v: Boolean) = context.dataStore.edit { it[K.boldText] = v }
+    suspend fun setFont(v: AppFont) = context.dataStore.edit { it[K.font] = v.name }
     suspend fun setProgressBar(v: Boolean) = context.dataStore.edit { it[K.progressBar] = v }
     suspend fun setMimiEggs(v: Boolean) = context.dataStore.edit { it[K.mimiEggs] = v }
     suspend fun setDevTools(v: Boolean) = context.dataStore.edit { it[K.devTools] = v }
@@ -634,6 +643,7 @@ class SettingsRepository(private val context: Context) {
         it[K.highContrast] = s.highContrast
         it[K.colorblind] = s.colorblind
         it[K.boldText] = s.boldText
+        it[K.font] = s.font.name
         it[K.progressBar] = s.progressBar
         it[K.mimiEggs] = s.mimiEggs
         it[K.showAdult] = s.showAdult

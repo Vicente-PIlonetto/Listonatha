@@ -1082,12 +1082,7 @@ private fun AccessibilitySection(s: dev.viko.listaanimes.data.settings.Settings)
         Text(t("Assim fica o texto de apoio, como sinopses e descrições."), style = MaterialTheme.typography.bodySmall, color = p.textTertiary)
     }
     Group(t("Texto")) {
-        Text(t("Tamanho do texto"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
-        val sizes = listOf(1f to t("Normal"), 1.15f to t("Grande"), 1.3f to t("Maior"))
-        Segmented(sizes.map { it.second }, sizes.indexOfFirst { kotlin.math.abs(it.first - s.textScale) < 0.01f }.coerceAtLeast(0), { i ->
-            scope.launch { c.settings.setTextScale(sizes[i].first) }
-        }, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-        SwitchRow(t("Texto em negrito"), s.boldText, sub = t("Deixa todos os textos do app mais grossos.")) { v -> scope.launch { c.settings.setBoldText(v) } }
+        TextOptions()
     }
     Group(t("Cores")) {
         SwitchRow(t("Alto contraste"), s.highContrast, sub = t("Textos de apoio e divisórias mais fortes.")) { v -> scope.launch { c.settings.setHighContrast(v) } }

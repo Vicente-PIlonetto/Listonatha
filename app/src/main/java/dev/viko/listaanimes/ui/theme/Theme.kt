@@ -226,9 +226,16 @@ private fun scheme(p: Palette, dark: Boolean, onAccentOverride: Color? = null): 
     )
 }
 
-private fun typography(): Typography {
+/** A família de cada opção de fonte. */
+val dev.viko.listaanimes.data.settings.AppFont.family: FontFamily get() = when (this) {
+    dev.viko.listaanimes.data.settings.AppFont.APP -> PlexSans
+    dev.viko.listaanimes.data.settings.AppFont.PHONE -> FontFamily.Default
+    dev.viko.listaanimes.data.settings.AppFont.SERIF -> FontFamily.Serif
+}
+
+private fun typography(family: FontFamily): Typography {
     fun s(size: Int, weight: FontWeight = FontWeight.Normal, line: Int = (size * 1.35).toInt()) =
-        TextStyle(fontFamily = PlexSans, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+        TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
     return Typography(
         displaySmall = s(30, FontWeight.SemiBold),
         headlineLarge = s(28, FontWeight.SemiBold),
@@ -312,6 +319,7 @@ fun ListaAnimesTheme(
     highContrast: Boolean = false,
     colorblind: Boolean = false,
     bold: Boolean = false,
+    font: dev.viko.listaanimes.data.settings.AppFont = dev.viko.listaanimes.data.settings.AppFont.APP,
     /** Estilo Vytra: quanto de transparência e luz; null = estilo desligado. */
     vytra: Glass? = null,
     minimal: Boolean = false,
@@ -352,7 +360,7 @@ fun ListaAnimesTheme(
     CompositionLocalProvider(LocalPalette provides p, androidx.compose.ui.platform.LocalDensity provides density) {
         // Bleach: texto #16151B nos botões preenchidos com o lavanda #DAD8E5.
         val onAccent = if (dark && accent == Accent.BLEACH && !materialYou) Color(0xFF16151B) else null
-        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = typography().let { if (bold) it.bolder() else it }, shapes = if (p.edge != null) VytraShapes else MaterialTheme.shapes) {
+        MaterialTheme(colorScheme = scheme(p, dark, onAccent), typography = remember(font, bold) { typography(font.family).let { if (bold) it.bolder() else it } }, shapes = if (p.edge != null) VytraShapes else MaterialTheme.shapes) {
             // Cor padrão dos textos e ícones (antes vinha do Scaffold).
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides p.text, content = content)
         }
